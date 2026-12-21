@@ -247,6 +247,31 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[] | "\(.name) \(.size) bytes"'
 
+      # A phone cannot easily download a 40 MB asset from a private repo, and a chat app cannot
+      # take one file that large. The same APK goes onto the release as parts under 20 MB, so it can
+      # be handed over one part at a time; joining them gives the byte-identical APK.
+      - name: Attach the arm64 APK to the release as parts under 20 MB
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          APK="$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)"
+          NAME="$(basename "$APK")"
+          WORK="$RUNNER_TEMP/parts"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          split -b 14000000 -d --suffix-length=2 "$APK" "$WORK/${NAME}.part"
+          if [ "$(cat "$WORK"/*.part* | sha256sum | cut -d' ' -f1)" != "$(sha256sum "$APK" | cut -d' ' -f1)" ]; then
+            echo "::error::the split parts do not rejoin to the APK"
+            exit 1
+          fi
+          for part in "$WORK"/*.part*; do
+            echo "uploading $(basename "$part") ($(stat -c %s "$part") bytes)"
+            gh release upload "$TAG" "$part" --repo "$GITHUB_REPOSITORY" --clobber
+          done
+          echo "sha256 of $NAME: $(sha256sum "$APK" | cut -d' ' -f1)"
+
   smoke:
     name: Release APK smoke test (emulator)
     needs: build
