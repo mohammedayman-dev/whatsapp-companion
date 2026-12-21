@@ -2544,10 +2544,14 @@ class WaRealtimeService : Service() {
         if (!isSync && !msg.isFromMe) {
             clearTypingOnIncomingMessage(msg.chatJid)
         }
-        if (dao.getChat(msg.chatJid)?.avatarPath.isNullOrBlank()) {
+        // One read of the chat row serves the avatar check, the timestamp check and the alert
+        // decisions below. This used to read the same row three times per message, which is three
+        // SQLite queries for every message of a history sync.
+        val chatAfterInsert = dao.getChat(msg.chatJid)
+        if (chatAfterInsert?.avatarPath.isNullOrBlank()) {
             requestSingleAvatarIfNeeded(msg.chatJid)
         }
-        val preExistingChatTs = dao.getChat(msg.chatJid)?.lastMessageTimestamp ?: 0L
+        val preExistingChatTs = chatAfterInsert?.lastMessageTimestamp ?: 0L
         if (isGrp && insertedNew && !isSync && !msg.isFromMe) {
             val statusSnap = _bridgeStatus.value
             if (UnreadMentionManager.doesMessageMentionMe(
@@ -2575,7 +2579,7 @@ class WaRealtimeService : Service() {
                     .onFailure { Log.w(TAG, "Auto markRead failed for ${msg.id}: ${it.message}") }
             }
         }
-        val targetChat = dao.getChat(msg.chatJid)
+        val targetChat = chatAfterInsert
         val suppressHiddenAlerts = AppLockManager.shouldSuppressAlertsForChat(targetChat?.isLocked == true)
         val isMedia = msg.msgType in setOf("IMAGE", "VIDEO", "AUDIO", "PTT", "DOCUMENT", "STICKER") ||
             msg.mimeType.startsWith("image/", ignoreCase = true) ||
@@ -2608,14 +2612,18 @@ class WaRealtimeService : Service() {
         }
         if (insertedNew && !isSync && !msg.isFromMe && !isActiveChat && !msg.chatJid.endsWith("@newsletter")) {
             if (!suppressHiddenAlerts) {
-                postIncomingMessageNotification(msg, isGrp)
+                postIncomingMessageNotification(msg, isGrp, chatAfterInsert)
             }
         }
     }
 
-    private suspend fun postIncomingMessageNotification(msg: MessageEntity, isGroup: Boolean) {
+    private suspend fun postIncomingMessageNotification(
+        msg: MessageEntity,
+        isGroup: Boolean,
+        /** The chat row read after the message was written, instead of a fourth read here. */
+        chat: ChatEntity?
+    ) {
         if (msg.chatJid == "status@broadcast" || msg.chatJid.endsWith("@newsletter")) return
-        val chat = dao.getChat(msg.chatJid)
         if (chat?.isMuted == true || chat?.isArchived == true) return
         // #569: a chat deleted while muted comes back muted.
         if (chat != null) {
