@@ -1142,6 +1142,14 @@ class WaRealtimeService : Service() {
     @Volatile
     private var lastForegroundStatusLine: String? = null
 
+    /**
+     * How many 401 "logged out" events in a row have been treated as a dropped socket instead of a
+     * real sign-out. Reset on every CONNECTED, capped by [MAX_TRANSIENT_UNAUTHORIZED_RETRIES], so a
+     * genuinely dead session still ends up signed out after a couple of honest attempts.
+     */
+    @Volatile
+    private var consecutiveUnauthorizedLogouts = 0
+
     private val foregroundLock = Any()
 
     /**
@@ -1615,10 +1623,36 @@ class WaRealtimeService : Service() {
                 if (pendingViewOnceMigration == null && own.endsWith("@s.whatsapp.net") && ownLid.endsWith("@lid")) {
                     rememberAndPersistAlias(applicationContext, lidJid = ownLid, pnJid = own)
                 }
+                // A 401 is usually the server dropping one socket, not the account being signed out.
+                // Retry it a couple of times before the teardown below clears the identity and
+                // deletes the session files, so a network hiccup cannot cost the user their link.
+                if (st == "LOGGED_OUT" && code.trim() == "401" &&
+                    consecutiveUnauthorizedLogouts < MAX_TRANSIENT_UNAUTHORIZED_RETRIES
+                ) {
+                    consecutiveUnauthorizedLogouts++
+                    val attempt = consecutiveUnauthorizedLogouts
+                    terminalSyncHalted = false
+                    com.wa.beastclient.core.logging.AppLogManager.log(
+                        "INFO",
+                        "ConnectionMode",
+                        "[DIAG] 401 treated as a dropped socket (attempt=$attempt) - reconnecting instead of signing out"
+                    )
+                    _bridgeStatus.value = _bridgeStatus.value.copy(
+                        connectionState = "RECONNECTING",
+                        isLoggedIn = true,
+                        lastError = null
+                    )
+                    serviceScope.launch {
+                        delay(UNAUTHORIZED_RETRY_DELAY_MS * attempt)
+                        runCatching { Whatsbridge.connectClient() }
+                    }
+                    return
+                }
                 when (st) {
                     "CONNECTED" -> {
                         terminalSyncHalted = false
                         rateLimitedUntilElapsedMs = 0L
+                        consecutiveUnauthorizedLogouts = 0
                     }
                     "LOGGED_OUT", "TEMPORARY_BAN", "STREAM_REPLACED" -> {
                         terminalSyncHalted = true
@@ -4178,6 +4212,12 @@ class WaRealtimeService : Service() {
         private var lastExpVersionAutoCheckElapsedMs: Long = 0L
         @Volatile
         private var lastWebOutdatedRetryElapsedMs: Long = 0L
+
+        /** 401 retries before the app accepts that the session really is gone. */
+        private const val MAX_TRANSIENT_UNAUTHORIZED_RETRIES = 2
+
+        /** Base delay between those retries; grows with the attempt number. */
+        private const val UNAUTHORIZED_RETRY_DELAY_MS = 20_000L
 
         internal fun shouldReinitForUnlinkedReload(connectionState: String): Boolean {
             return connectionState in setOf(
