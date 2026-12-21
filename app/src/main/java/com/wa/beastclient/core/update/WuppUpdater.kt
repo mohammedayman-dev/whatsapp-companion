@@ -266,8 +266,7 @@ object WuppUpdater {
 
             return result.fold(
                 onSuccess = { release ->
-                    val current = BuildConfig.VERSION_NAME
-                    if (release != null && isNewerVersion(release.versionName, current)) {
+                    if (release != null && isNewerThanInstalled(appCtx, release)) {
                         val existingReady = findExistingDownloadedApk(appCtx, release)
                         val nextState = if (existingReady != null) {
                             UpdateUiState.ReadyToInstall(release, existingReady.absolutePath)
@@ -281,7 +280,10 @@ object WuppUpdater {
                         }
                         nextState
                     } else {
-                        val upToDate = UpdateUiState.UpToDate(current, System.currentTimeMillis())
+                        val upToDate = UpdateUiState.UpToDate(
+                            InstalledVersion.read(appCtx).versionName,
+                            System.currentTimeMillis()
+                        )
                         _state.value = upToDate
                         upToDate
                     }
@@ -777,6 +779,21 @@ object WuppUpdater {
             .setContentIntent(pendingIntent)
             .build()
         nm.notify(UPDATE_NOTIFICATION_ID, notification)
+    }
+
+    /**
+     * Whether [release] is actually newer than what is installed.
+     *
+     * Releases are tagged `build-NN` and the installed version code carries the same build number,
+     * so the comparison uses those numbers. Comparing the tag text with the version name - which is
+     * what happened before - read "build-43" as version 43 and reported an update every time.
+     */
+    fun isNewerThanInstalled(context: Context, release: AppReleaseInfo): Boolean {
+        val installed = InstalledVersion.read(context)
+        val releaseBuild = InstalledVersion.buildNumberFromTag(release.tagName)
+        val installedBuild = installed.buildNumber
+        if (releaseBuild != null && installedBuild != null) return releaseBuild > installedBuild
+        return isNewerVersion(release.versionName, installed.versionName)
     }
 
     fun isNewerVersion(remote: String, current: String): Boolean {

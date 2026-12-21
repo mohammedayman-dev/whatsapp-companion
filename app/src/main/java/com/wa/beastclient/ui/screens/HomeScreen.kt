@@ -8868,8 +8868,8 @@ private fun ToolsVaultTab(
                             else appString(R.string.home_downloading, st.release.tagName)
                         }
                         is UpdateUiState.ReadyToInstall -> appString(R.string.home_ready_tap_to_install, st.release.tagName)
-                        is UpdateUiState.Error -> if (!st.silent) st.message else appString(R.string.home_installed_v, BuildConfig.VERSION_NAME)
-                        UpdateUiState.Idle -> appString(R.string.home_installed_v, BuildConfig.VERSION_NAME)
+                        is UpdateUiState.Error -> if (!st.silent) st.message else appString(R.string.home_installed_v, com.wa.beastclient.core.update.InstalledVersion.label(context))
+                        UpdateUiState.Idle -> appString(R.string.home_installed_v, com.wa.beastclient.core.update.InstalledVersion.label(context))
                     }
                     val updateBadge = when (updateState) {
                         is UpdateUiState.UpdateAvailable -> "NEW"
@@ -8983,7 +8983,7 @@ private fun ToolsVaultTab(
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.CodeBranch,
                             title = appString(R.string.home_github_repository),
-                            subtitle = "${BuildConfig.GITHUB_REPO} · v${BuildConfig.VERSION_NAME}",
+                            subtitle = "${BuildConfig.GITHUB_REPO} · v${com.wa.beastclient.core.update.InstalledVersion.label(context)}",
                             position = ExpressiveSegmentPosition.BOTTOM,
                             onClick = {
                                 val repo = BuildConfig.GITHUB_REPO.trim().trim('/')
@@ -9006,7 +9006,7 @@ private fun ToolsVaultTab(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Wupp · v${BuildConfig.VERSION_NAME}",
+                        text = "Wupp · v${com.wa.beastclient.core.update.InstalledVersion.label(context)}",
                         color = colors.textSecondary.copy(alpha = 0.6f),
                         fontSize = WuppTextSize.BodySmall,
                         fontWeight = FontWeight.Medium
