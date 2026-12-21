@@ -145,9 +145,9 @@ private fun formatFileBytes(bytes: Long): String {
     val kb = bytes / 1024.0
     val mb = kb / 1024.0
     return when {
-        mb >= 1.0 -> String.format(Locale.US, "%.1f MB", mb)
-        kb >= 1.0 -> String.format(Locale.US, "%.0f KB", kb)
-        else -> "$bytes B"
+        mb >= 1.0 -> String.format(Locale.getDefault(), "%.1f MB", mb)
+        kb >= 1.0 -> String.format(Locale.getDefault(), "%.0f KB", kb)
+        else -> String.format(Locale.getDefault(), "%d B", bytes)
     }
 }
 

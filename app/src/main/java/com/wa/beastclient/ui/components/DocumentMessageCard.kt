@@ -216,10 +216,12 @@ internal fun buildDocumentExportFileName(msg: MessageEntity, localFile: File): S
 
 internal fun formatDocumentFileSize(bytes: Long): String {
     if (bytes <= 0L) return ""
+    val locale = Locale.getDefault()
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return "${max(1, kb.roundToInt())} KB"
+    if (kb < 1024.0) return String.format(locale, "%d KB", max(1, kb.roundToInt()))
     val mb = kb / 1024.0
-    return if (mb >= 100.0) "${mb.roundToInt()} MB" else String.format(Locale.US, "%.1f MB", mb)
+    return if (mb >= 100.0) String.format(locale, "%d MB", mb.roundToInt())
+    else String.format(locale, "%.1f MB", mb)
 }
 
 internal fun formatDocumentMetaLine(

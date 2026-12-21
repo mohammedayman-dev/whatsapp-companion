@@ -9471,10 +9471,11 @@ private fun decodeQuotedThumbnailBitmap(path: String, isVideo: Boolean): ImageBi
 
 private fun formatMediaSizeLabel(bytes: Long): String {
     if (bytes <= 0L) return ""
+    val locale = Locale.getDefault()
     return if (bytes >= 1024L * 1024L) {
-        String.format(Locale.US, " · %.1f MB", bytes.toDouble() / (1024.0 * 1024.0))
+        String.format(locale, " · %.1f MB", bytes.toDouble() / (1024.0 * 1024.0))
     } else {
-        " · ${maxOf(1L, bytes / 1024L)} KB"
+        String.format(locale, " · %d KB", maxOf(1L, bytes / 1024L))
     }
 }
 
@@ -9482,7 +9483,7 @@ private fun formatVideoDuration(seconds: Int): String {
     val s = seconds.coerceAtLeast(0)
     val mins = s / 60
     val rem = s % 60
-    return String.format(Locale.US, "%d:%02d", mins, rem)
+    return String.format(Locale.getDefault(), "%d:%02d", mins, rem)
 }
 
 internal data class SenderDisplayInfo(

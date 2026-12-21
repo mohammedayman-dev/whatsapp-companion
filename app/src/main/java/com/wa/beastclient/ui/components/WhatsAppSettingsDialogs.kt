@@ -80,11 +80,12 @@ import com.wa.beastclient.R
 
 internal fun formatBytesCompact(bytes: Long): String {
     val safe = bytes.coerceAtLeast(0L)
+    val locale = Locale.getDefault()
     return when {
-        safe < 1024L -> "$safe B"
-        safe < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", safe / 1024.0)
-        safe < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f MB", safe / (1024.0 * 1024.0))
-        else -> String.format(Locale.US, "%.2f GB", safe / (1024.0 * 1024.0 * 1024.0))
+        safe < 1024L -> String.format(locale, "%d B", safe)
+        safe < 1024L * 1024L -> String.format(locale, "%.1f KB", safe / 1024.0)
+        safe < 1024L * 1024L * 1024L -> String.format(locale, "%.1f MB", safe / (1024.0 * 1024.0))
+        else -> String.format(locale, "%.2f GB", safe / (1024.0 * 1024.0 * 1024.0))
     }
 }
 

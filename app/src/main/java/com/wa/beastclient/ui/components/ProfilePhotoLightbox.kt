@@ -297,7 +297,7 @@ fun ProfilePhotoLightbox(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = appString(R.string.profile_photo_lightbox_scale_tap_to_reset, String.format(Locale.US, "%.1f", zoomState.contentTransformation.scaleMetadata.userZoom)),
+                        text = appString(R.string.profile_photo_lightbox_scale_tap_to_reset, String.format(Locale.getDefault(), "%.1f", zoomState.contentTransformation.scaleMetadata.userZoom)),
                         color = Color.White,
                         fontSize = WuppTextSize.BodySmall,
                         fontWeight = FontWeight.Medium
