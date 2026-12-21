@@ -96,6 +96,9 @@ import com.wa.beastclient.ui.theme.contrastingContentColor
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.wa.beastclient.ui.theme.LocalWuppGlassIntensity
+import com.wa.beastclient.ui.theme.applyToAlpha
+import com.wa.beastclient.ui.theme.scaleBlur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
@@ -384,9 +387,12 @@ fun WuppGlassContainer(
 
     val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
     val hasLiveBackdrop = backdropState?.live == true
-    val surfaceAlpha = surfaceAlphaOverride ?: resolveLiquidGlassSurfaceAlpha(
-        isDark = colors.isDark,
-        renderEffectSupported = hasLiveBackdrop
+    val glassIntensity = LocalWuppGlassIntensity.current
+    val surfaceAlpha = glassIntensity.applyToAlpha(
+        surfaceAlphaOverride ?: resolveLiquidGlassSurfaceAlpha(
+            isDark = colors.isDark,
+            renderEffectSupported = hasLiveBackdrop
+        )
     )
     val surfaceTint = surfaceTintOverride ?: if (colors.isDark) Color(0xFF14181C) else Color(0xFFF7F9FC)
 
@@ -398,8 +404,8 @@ fun WuppGlassContainer(
                 effects = {
                     if (hasLiveBackdrop) {
                         vibrancy()
-                        blur(blurRadius.toPx())
-                        if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
+                        blur(glassIntensity.scaleBlur(blurRadius).toPx())
+                        if (refractionHeight > 0.dp && refractionAmount > 0.dp && glassIntensity.scale > 0f) {
                             lens(
                                 refractionHeight = refractionHeight.toPx(),
                                 refractionAmount = refractionAmount.toPx(),
@@ -585,6 +591,7 @@ fun WuppGlassTopBar(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = LocalWaColors.current
+    val glassIntensity = LocalWuppGlassIntensity.current
     val hasLiveBackdrop = !classicMode && backdropState?.live == true
     val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
     val barTint = resolveChromeBarTintColor(colors)
@@ -594,6 +601,7 @@ fun WuppGlassTopBar(
         renderEffectSupported = hasLiveBackdrop,
         classicMode = classicMode
     ).let { if (showBottomDivider) it else maxOf(it, if (colors.isDark) 0.84f else 0.88f) }
+        .let { glassIntensity.applyToAlpha(it) }
 
     val glassBgModifier = if (classicMode) {
         Modifier.background(colors.appSurface)
@@ -624,7 +632,7 @@ fun WuppGlassTopBar(
                 shape = { RectangleShape },
                 effects = {
                     if (hasLiveBackdrop) {
-                        blur(16.dp.toPx())
+                        blur(glassIntensity.scaleBlur(16.dp).toPx())
                     }
                 },
                 highlight = {
@@ -719,6 +727,7 @@ fun WuppGlassBottomBar(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalWaColors.current
+    val glassIntensity = LocalWuppGlassIntensity.current
     val hasLiveBackdrop = !classicMode && backdropState?.live == true
     val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
     val barTint = resolveChromeBarTintColor(colors)
@@ -732,7 +741,7 @@ fun WuppGlassBottomBar(
     val glassBgModifier = if (classicMode) {
         Modifier.background(colors.appSurface)
     } else {
-        val scrimAlpha = if (hasLiveBackdrop) barAlpha * 0.78f else barAlpha
+        val scrimAlpha = glassIntensity.applyToAlpha(if (hasLiveBackdrop) barAlpha * 0.78f else barAlpha)
         Modifier.drawBehind {
             val brush = if (fadeBottom) {
                 Brush.verticalGradient(

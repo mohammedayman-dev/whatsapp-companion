@@ -74,6 +74,7 @@ import com.wa.beastclient.domain.stealth.StealthMatrixManager
 import com.wa.beastclient.ui.components.StagedOutboundMedia
 import com.wa.beastclient.ui.components.probeVideoMetadata
 import com.wa.beastclient.ui.theme.LocaleHelper
+import com.wa.beastclient.ui.theme.WuppGlassIntensity
 import com.wa.beastclient.ui.theme.WuppThemeMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1231,6 +1232,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleGhostPresence() {
         val next = !stealthConfig.value.ghostPresence
         viewModelScope.launch { WaRealtimeService.setGhostPresence(next) }
+    }
+
+    fun setGlassIntensity(intensity: WuppGlassIntensity) {
+        StealthMatrixManager.updateConfig { it.copy(glassIntensity = intensity) }
     }
 
     fun setThemeMode(themeMode: WuppThemeMode) {

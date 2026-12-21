@@ -19,6 +19,7 @@ import com.wa.beastclient.ui.theme.WuppAccentColor
 import com.wa.beastclient.ui.theme.WuppBubbleStyle
 import com.wa.beastclient.ui.theme.WuppClockFormat
 import com.wa.beastclient.ui.theme.WuppFontStyle
+import com.wa.beastclient.ui.theme.WuppGlassIntensity
 import com.wa.beastclient.ui.theme.WuppThemeMode
 import com.wa.beastclient.ui.theme.colorsForTheme
 import com.wa.beastclient.ui.theme.WuppTickStyle
@@ -201,6 +202,7 @@ data class GlobalStealthConfig(
     /** Messages forwarded from Wupp go out as new messages, without WhatsApp's "Forwarded" label. */
     val hideForwardedFlag: Boolean = false,
     val themeMode: WuppThemeMode = WuppThemeMode.AMOLED,
+    val glassIntensity: WuppGlassIntensity = WuppGlassIntensity.BALANCED,
     val accentColor: WuppAccentColor = WuppAccentColor.DEFAULT,
     val useSystemFont: Boolean = false,
     val quickReactionEmojis: List<String> = StealthMatrixManager.DEFAULT_QUICK_REACTIONS,
@@ -422,6 +424,7 @@ object StealthMatrixManager {
     private const val KEY_HIDE_FORWARDED_FLAG = "hide_forwarded_flag"
     private const val KEY_DARK_THEME = "dark_theme"
     private const val KEY_THEME_MODE = "app_theme_mode"
+    private const val KEY_GLASS_INTENSITY = "app_glass_intensity"
     private const val KEY_ACCENT_COLOR = "app_accent_color"
     private const val KEY_CHAT_WALLPAPER_URI = "chat_wallpaper_uri"
     private const val KEY_CHAT_WALLPAPER_DIM = "chat_wallpaper_dim"
@@ -638,6 +641,9 @@ object StealthMatrixManager {
                 prefs.getString(KEY_THEME_MODE, null),
                 prefs.getBoolean(KEY_DARK_THEME, true)
             ),
+            glassIntensity = WuppGlassIntensity.fromStorageKey(
+                prefs.getString(KEY_GLASS_INTENSITY, null)
+            ),
             accentColor = WuppAccentColor.fromStorageKey(prefs.getString(KEY_ACCENT_COLOR, null)),
             useSystemFont = prefs.getBoolean(KEY_USE_SYSTEM_FONT, false),
             quickReactionEmojis = parseQuickReactions(prefs.getString(KEY_QUICK_REACTIONS, null)),
@@ -765,6 +771,7 @@ object StealthMatrixManager {
                 .putBoolean(KEY_DISAPPEARING_IMMUNITY, updated.disappearingImmunity)
                 .putBoolean(KEY_HIDE_FORWARDED_FLAG, updated.hideForwardedFlag)
                 .putString(KEY_THEME_MODE, updated.themeMode.storageKey)
+                .putString(KEY_GLASS_INTENSITY, updated.glassIntensity.storageKey)
                 .putString(KEY_ACCENT_COLOR, updated.accentColor.storageKey)
                 .putBoolean(
                     KEY_DARK_THEME,

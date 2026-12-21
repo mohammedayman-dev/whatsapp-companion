@@ -2507,7 +2507,9 @@ fun HomeScreen(
                     onSelectTickStyle = { viewModel.setTickStyle(it) },
                     bubbleStyle = stealth.bubbleStyle,
                     onSelectBubbleStyle = { viewModel.setBubbleStyle(it) },
-                    themeMode = stealth.themeMode
+                    themeMode = stealth.themeMode,
+                    glassIntensity = stealth.glassIntensity,
+                    onSelectGlassIntensity = { viewModel.setGlassIntensity(it) }
                 )
             },
             onDismiss = { showThemePickerDialog = false },
@@ -8129,7 +8131,9 @@ private fun ToolsVaultTab(
                                             onSelectTickStyle = { viewModel.setTickStyle(it) },
                                             bubbleStyle = stealth.bubbleStyle,
                                             onSelectBubbleStyle = { viewModel.setBubbleStyle(it) },
-                                            themeMode = stealth.themeMode
+                                            themeMode = stealth.themeMode,
+                                            glassIntensity = stealth.glassIntensity,
+                                            onSelectGlassIntensity = { viewModel.setGlassIntensity(it) }
                                         )
                                     },
                                     selectedAccent = stealth.accentColor,

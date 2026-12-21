@@ -549,6 +549,7 @@ fun WuppTheme(
     iconPack: com.wa.beastclient.ui.icons.WuppIconPack = com.wa.beastclient.ui.icons.WuppIconPack.AUTO,
     tickStyle: WuppTickStyle = WuppTickStyle.AUTO,
     bubbleStyle: WuppBubbleStyle = WuppBubbleStyle.AUTO,
+    glassIntensity: WuppGlassIntensity = WuppGlassIntensity.BALANCED,
     assetManager: AssetManager,
     content: @Composable () -> Unit
 ) {
@@ -704,7 +705,8 @@ fun WuppTheme(
         LocalWuppBubbleRadiusDp provides bubbleCornerRadiusDp.coerceIn(4, 24),
         com.wa.beastclient.ui.icons.LocalWuppIconPack provides look.iconPack,
         LocalWuppTickStyle provides look.tickStyle,
-        LocalWuppBubbleStyle provides look.bubbleStyle
+        LocalWuppBubbleStyle provides look.bubbleStyle,
+        LocalWuppGlassIntensity provides glassIntensity
     ) {
         MaterialExpressiveTheme(
             colorScheme = m3Scheme,

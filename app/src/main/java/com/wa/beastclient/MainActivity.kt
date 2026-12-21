@@ -480,6 +480,7 @@ open class MainActivity : FragmentActivity() {
 
             WuppTheme(
                 themeMode = stealth.themeMode,
+                glassIntensity = stealth.glassIntensity,
                 accentColor = stealth.accentColor,
                 pureBlackOled = stealth.pureBlackOled,
                 dynamicColors = stealth.dynamicMaterialYou,

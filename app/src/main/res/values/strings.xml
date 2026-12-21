@@ -2317,4 +2317,11 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <!-- Appearance: how strong the Liquid Glass effect is -->
+    <string name="glass_intensity_title">Glass effect</string>
+    <string name="glass_intensity_caption">How much the floating bars and panels blur what is behind them</string>
+    <string name="glass_intensity_off">Off</string>
+    <string name="glass_intensity_subtle">Subtle</string>
+    <string name="glass_intensity_balanced">Balanced</string>
+    <string name="glass_intensity_strong">Strong</string>
 </resources>

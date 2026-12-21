@@ -43,6 +43,8 @@ import com.wa.beastclient.ui.icons.Icon
 import com.wa.beastclient.ui.icons.LocalWuppIconPack
 import com.wa.beastclient.ui.icons.WuppIconPack
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.WuppGlassIntensity
+import com.wa.beastclient.ui.theme.applyToAlpha
 import com.wa.beastclient.ui.theme.LocalWuppBubbleRadiusDp
 import com.wa.beastclient.ui.theme.WuppBubbleStyle
 import com.wa.beastclient.ui.theme.WuppRadius
@@ -70,6 +72,8 @@ fun StyleStudioSection(
     bubbleStyle: WuppBubbleStyle,
     onSelectBubbleStyle: (WuppBubbleStyle) -> Unit,
     themeMode: WuppThemeMode = WuppThemeMode.AMOLED,
+    glassIntensity: WuppGlassIntensity = WuppGlassIntensity.BALANCED,
+    onSelectGlassIntensity: ((WuppGlassIntensity) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val themeLook = themeMode.look()
@@ -110,7 +114,46 @@ fun StyleStudioSection(
                 }
             }
         }
+
+        if (onSelectGlassIntensity != null) {
+            StudioLabel(stringResource(R.string.glass_intensity_title))
+            StudioRow {
+                WuppGlassIntensity.entries.forEach { level ->
+                    StudioCard(
+                        selected = level == glassIntensity,
+                        compact = true,
+                        onClick = { onSelectGlassIntensity(level) }
+                    ) {
+                        GlassIntensityPreview(level)
+                        Spacer(Modifier.height(6.dp))
+                        StudioCardTitle(level.label, level == glassIntensity)
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.glass_intensity_caption),
+                color = LocalWaColors.current.textSecondary,
+                fontSize = WuppTextSize.Caption,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
+}
+
+/** A small frosted tile drawn at the level it offers, so the choice is visible before it is picked. */
+@Composable
+private fun GlassIntensityPreview(level: WuppGlassIntensity) {
+    val colors = LocalWaColors.current
+    val tileShape = RoundedCornerShape(WuppRadius.Small)
+    val tint = if (colors.isDark) 0.44f else 0.56f
+    Box(
+        modifier = Modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(tileShape)
+            .background(colors.elevatedBar.copy(alpha = level.applyToAlpha(tint)))
+            .border(0.75.dp, colors.divider, tileShape)
+    )
 }
 
 @Composable
