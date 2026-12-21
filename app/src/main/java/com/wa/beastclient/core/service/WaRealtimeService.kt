@@ -4427,8 +4427,12 @@ class WaRealtimeService : Service() {
         private fun clearNotificationsAndSessionUiState(appCtx: Context) {
             val mgr = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             notificationThreads.keys.toList().forEach { jid ->
-                runCatching { mgr?.cancel(notificationIdForChat(jid)) }; refreshMessageGroupSummary(mgr)
+                runCatching { mgr?.cancel(notificationIdForChat(jid)) }
             }
+            // One summary refresh for the whole sweep. This used to run inside the loop, so a
+            // logout with thirty notified chats listed every active notification through the
+            // binder and rebuilt the group summary thirty times to end up at the same result.
+            refreshMessageGroupSummary(mgr)
             notificationThreads.clear()
             lastChatHistoryAnchorMs.clear()
             sentStatusReceiptIds.clear()
