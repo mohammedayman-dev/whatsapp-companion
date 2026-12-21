@@ -5293,9 +5293,28 @@ class WaRealtimeService : Service() {
         private var rateLimitedUntilElapsedMs: Long = 0L
 
         internal fun shouldSkipBackgroundReconnect(): Boolean =
-            StealthMatrixManager.config.value.offlineMode ||
-                terminalSyncHalted ||
-                SystemClock.elapsedRealtime() < rateLimitedUntilElapsedMs
+            isBackgroundReconnectBlocked(
+                offlineMode = StealthMatrixManager.config.value.offlineMode,
+                terminalSyncHalted = terminalSyncHalted,
+                nowElapsedMs = SystemClock.elapsedRealtime(),
+                rateLimitedUntilElapsedMs = rateLimitedUntilElapsedMs
+            )
+
+        /**
+         * Whether the background watchdog has to stay its hand. Three separate reasons block it and
+         * each one is enough on its own: the user asked for offline mode, the session ended for good
+         * (signed out, banned, replaced by another device), or the server told us to back off and
+         * that window has not passed. Reconnecting through any of them makes things worse: offline
+         * mode is ignored, a dead session hammers the server, and a rate limit gets extended.
+         */
+        internal fun isBackgroundReconnectBlocked(
+            offlineMode: Boolean,
+            terminalSyncHalted: Boolean,
+            nowElapsedMs: Long,
+            rateLimitedUntilElapsedMs: Long
+        ): Boolean = offlineMode ||
+            terminalSyncHalted ||
+            nowElapsedMs < rateLimitedUntilElapsedMs
 
         /**
          * Adapts background socket watchdog cadence to connection and screen state so idle
