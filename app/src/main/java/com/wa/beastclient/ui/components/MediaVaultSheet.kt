@@ -153,7 +153,12 @@ private fun formatFileBytes(bytes: Long): String {
 
 private fun formatVaultDate(epochMs: Long): String {
     if (epochMs <= 0L) return ""
-    return SimpleDateFormat("MMM d · h:mm a", Locale.getDefault()).format(Date(epochMs))
+    val use24Hour = com.wa.beastclient.domain.stealth.StealthMatrixManager.defaultUse24Hour()
+    val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+        dateSkeleton = "MMMd",
+        timeSkeleton = if (use24Hour) "Hm" else "hm"
+    )
+    return com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, epochMs)
 }
 
 /**

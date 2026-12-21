@@ -178,7 +178,10 @@ private fun isSameDay(a: Long, b: Long): Boolean {
 fun callLogDayLabel(epochMs: Long, now: Long = System.currentTimeMillis()): String = when {
     isSameDay(epochMs, now) -> appString(R.string.call_log_today)
     isSameDay(epochMs, now - 86_400_000L) -> appString(R.string.call_log_yesterday)
-    else -> com.wa.beastclient.core.i18n.DateFormatCache.format("EEEE, d MMM", epochMs)
+    else -> com.wa.beastclient.core.i18n.DateFormatCache.format(
+        com.wa.beastclient.core.i18n.LocaleDatePatterns.forSkeleton("EEEdMMM"),
+        epochMs
+    )
 }
 
 fun callDirectionIcon(info: CallLogInfo): ImageVector = when {

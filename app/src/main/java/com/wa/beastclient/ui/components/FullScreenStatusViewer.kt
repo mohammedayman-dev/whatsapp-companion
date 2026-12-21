@@ -1156,6 +1156,12 @@ private fun formatStatusRelativeTime(
         diffMin == 1L -> appString(R.string.full_screen_status_viewer_1_minute_ago)
         diffMin < 60L -> appString(R.string.full_screen_status_viewer_minutes_ago, diffMin)
         diffMin < 24 * 60L -> appString(R.string.full_screen_status_viewer_today) + SimpleDateFormat(timePat, Locale.getDefault()).format(Date(epochMs))
-        else -> SimpleDateFormat("MMM d, $timePat", Locale.getDefault()).format(Date(epochMs))
+        else -> SimpleDateFormat(
+            com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+                dateSkeleton = "MMMd",
+                timeSkeleton = if (use24Hour) "Hm" else "hm"
+            ),
+            Locale.getDefault()
+        ).format(Date(epochMs))
     }
 }

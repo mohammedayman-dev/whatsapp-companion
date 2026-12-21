@@ -140,10 +140,11 @@ internal fun buildMessageHistoryEntries(
 private fun formatHistoryTimestamp(epochMs: Long, includeSeconds: Boolean, use24Hour: Boolean): String {
     if (epochMs <= 0L) return ""
     val pattern = when {
-        use24Hour && includeSeconds -> "MMM d, HH:mm:ss"
-        use24Hour -> "MMM d, HH:mm"
-        includeSeconds -> "MMM d, h:mm:ss a"
-        else -> "MMM d, h:mm a"
+        use24Hour && includeSeconds ->
+            com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime("MMMd", "Hms")
+        use24Hour -> com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime("MMMd", "Hm")
+        includeSeconds -> com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime("MMMd", "hms")
+        else -> com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime("MMMd", "hm")
     }
     return com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, epochMs)
 }

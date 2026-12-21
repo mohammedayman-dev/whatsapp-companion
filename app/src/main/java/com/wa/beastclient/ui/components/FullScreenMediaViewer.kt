@@ -231,7 +231,10 @@ fun FullScreenMediaViewer(
     val use24Hour = LocalWuppUse24Hour.current
     val formattedTime = remember(current.timestamp, use24Hour) {
         if (current.timestamp > 0L) {
-            val pattern = if (use24Hour) "MMMM d, HH:mm" else "MMMM d, h:mm a"
+            val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+                dateSkeleton = "MMMMd",
+                timeSkeleton = if (use24Hour) "Hm" else "hm"
+            )
             SimpleDateFormat(pattern, Locale.getDefault()).format(Date(current.timestamp))
         } else {
             ""
