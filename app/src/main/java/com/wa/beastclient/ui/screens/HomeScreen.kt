@@ -342,6 +342,8 @@ import com.wa.beastclient.ui.components.FullScreenMediaViewer
 import com.wa.beastclient.ui.components.FullScreenStatusViewer
 import com.wa.beastclient.ui.components.GalleryVisibilityContactsDialog
 import com.wa.beastclient.ui.components.ProfileEditorDialog
+import com.wa.beastclient.ui.components.ChatBackupDialog
+import com.wa.beastclient.ui.components.ChatBackupMode
 import com.wa.beastclient.ui.components.SettingsBackupDialog
 import com.wa.beastclient.ui.components.SettingsBackupMode
 import com.wa.beastclient.ui.components.SettingsProfileHeaderCard
@@ -7092,6 +7094,7 @@ private fun ToolsVaultTab(
     // #349: (feature key, feature name, what to do after Continue)
     var pendingExperimental by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var settingsBackupMode by rememberSaveable { mutableStateOf<SettingsBackupMode?>(null) }
+    var chatBackupMode by rememberSaveable { mutableStateOf<ChatBackupMode?>(null) }
     LaunchedEffect(editProfileRequestNonce) {
         if (editProfileRequestNonce > 0) {
             showProfileEditorDialog = true
@@ -8907,6 +8910,20 @@ private fun ToolsVaultTab(
                             onClick = { settingsBackupMode = SettingsBackupMode.RESTORE }
                         )
                         ExpressiveSegmentedActionRow(
+                            icon = WuppGlyphs.CloudUp,
+                            title = appString(R.string.chat_backup_row_title),
+                            subtitle = appString(R.string.chat_backup_row_subtitle),
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onClick = { chatBackupMode = ChatBackupMode.BACKUP }
+                        )
+                        ExpressiveSegmentedActionRow(
+                            icon = WuppGlyphs.CloudDown,
+                            title = appString(R.string.chat_restore_row_title),
+                            subtitle = appString(R.string.chat_restore_row_subtitle),
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onClick = { chatBackupMode = ChatBackupMode.RESTORE }
+                        )
+                        ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Bug,
                             title = appString(R.string.home_report_a_bug_issue),
                             subtitle = appString(R.string.home_open_a_pre_filled_bug_report),
@@ -9247,6 +9264,13 @@ private fun ToolsVaultTab(
                     Text(stringResource(R.string.common_cancel), color = colors.textSecondary)
                 }
             }
+        )
+    }
+
+    chatBackupMode?.let { backupMode ->
+        ChatBackupDialog(
+            mode = backupMode,
+            onDismiss = { chatBackupMode = null }
         )
     }
 

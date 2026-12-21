@@ -2346,4 +2346,26 @@
     <string name="chat_translate">Translate</string>
     <string name="chat_translate_pick_language">Translate to</string>
     <string name="chat_translate_cancel">Cancel</string>
+
+    <!-- Encrypted chat and media backup -->
+    <string name="chat_backup_row_title">Back up chats and media</string>
+    <string name="chat_backup_row_subtitle">One encrypted file with your messages and the media they came with</string>
+    <string name="chat_restore_row_title">Restore chats and media</string>
+    <string name="chat_restore_row_subtitle">Load messages and media from an encrypted backup file</string>
+    <string name="chat_backup_title">Back up chats and media</string>
+    <string name="chat_backup_intro">Saves your messages, chats, contacts and the media they came with into one file, locked with a passphrase you choose. Nothing leaves the phone.</string>
+    <string name="chat_backup_include_media">Include media</string>
+    <string name="chat_backup_include_media_note">Photos, videos, voice notes, stickers and the private vaults. Turn this off for a much smaller file that only holds the chats.</string>
+    <string name="chat_backup_passphrase">Passphrase</string>
+    <string name="chat_backup_passphrase_confirm">Type it again</string>
+    <string name="chat_backup_passphrase_warning">At least 8 characters. The passphrase is never stored: if you lose it, the file cannot be opened, not even by us.</string>
+    <string name="chat_backup_choose_file">Choose where to save</string>
+    <string name="chat_restore_choose_file">Choose the backup file</string>
+    <string name="chat_backup_done">Backup saved: %1$s MB, %2$d files.</string>
+    <string name="chat_backup_failed">The backup could not be written.</string>
+    <string name="chat_backup_close">Close</string>
+    <string name="chat_restore_title">Restore chats and media</string>
+    <string name="chat_restore_intro">Replaces this account\'s chats and media with the contents of an encrypted backup. Type the passphrase you used when you made the file.</string>
+    <string name="chat_restore_done">Restored %1$d files.</string>
+    <string name="chat_restore_restart_note">Close Wupp completely and open it again to load the restored chats.</string>
 </resources>

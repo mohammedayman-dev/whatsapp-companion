@@ -220,6 +220,10 @@ abstract class WaUiDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
+            // A restore staged by the chat backup screen lands here, before Room opens the file.
+            if (INSTANCE == null) {
+                runCatching { com.wa.beastclient.domain.backup.ChatBackupManager.applyPendingRestore(context.applicationContext) }
+            }
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
