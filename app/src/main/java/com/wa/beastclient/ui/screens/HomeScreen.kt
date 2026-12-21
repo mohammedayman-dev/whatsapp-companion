@@ -3944,6 +3944,15 @@ private fun ChatsTabContent(
             ),
         contentPadding = PaddingValues(bottom = bottomPadding)
     ) {
+        item(key = "chats_at_a_glance") {
+            ChatsAtAGlanceStrip(
+                chatCount = visibleChatsForCounts.size,
+                unreadChats = visibleChatsForCounts.count { it.unreadCount > 0 },
+                unreadMessages = visibleChatsForCounts.sumOf { it.unreadCount },
+                pinnedCount = visibleChatsForCounts.count { it.isPinned },
+                isLive = bridgeStatus.isLoggedIn
+            )
+        }
         // 14-Day Primary Heartbeat countdown warning banner (>= 10 days elapsed)
         if (heartbeat.isWarningActive) {
             item(key = "heartbeat_warning") {
@@ -10173,3 +10182,78 @@ private fun DirectoryPerson.toPickerChat(): ChatEntity = ChatEntity(
     lastMessageTimestamp = lastMessageTimestamp
 )
 
+/**
+ * The first thing on the chats tab: how much is waiting, in one glance.
+ *
+ * Unread counts only ever come from chats the user can already see, so the strip never leaks a
+ * locked chat that the list is hiding.
+ */
+@Composable
+private fun ChatsAtAGlanceStrip(
+    chatCount: Int,
+    unreadChats: Int,
+    unreadMessages: Int,
+    pinnedCount: Int,
+    isLive: Boolean
+) {
+    val colors = LocalWaColors.current
+    val accent = colors.brightGreen
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(WuppRadius.XLarge))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        accent.copy(alpha = if (colors.isDark) 0.20f else 0.14f),
+                        colors.elevatedBar
+                    )
+                )
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = when {
+                    unreadMessages > 0 -> appString(R.string.home_glance_unread, unreadMessages, unreadChats)
+                    chatCount > 0 -> appString(R.string.home_glance_all_read)
+                    else -> appString(R.string.home_glance_empty)
+                },
+                color = colors.textPrimary,
+                fontSize = WuppTextSize.Title,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Text(
+                text = appString(R.string.home_glance_subtitle, chatCount, pinnedCount),
+                color = colors.textSecondary,
+                fontSize = WuppTextSize.BodySmall,
+                maxLines = 1
+            )
+        }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.elevatedBar.copy(alpha = 0.55f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (isLive) accent else colors.warningAmber)
+            )
+            Text(
+                text = if (isLive) appString(R.string.home_glance_live) else appString(R.string.home_glance_offline),
+                color = colors.textSecondary,
+                fontSize = WuppTextSize.Micro,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}

@@ -2378,4 +2378,12 @@
     <string name="chat_translate_hide">Hide translations</string>
     <string name="chat_translate_nothing">Nothing to translate here yet.</string>
     <string name="chat_translate_done">Translated %1$d messages</string>
+
+    <!-- Chats tab at-a-glance strip -->
+    <string name="home_glance_unread">%1$d unread in %2$d chats</string>
+    <string name="home_glance_all_read">All caught up</string>
+    <string name="home_glance_empty">No chats yet</string>
+    <string name="home_glance_subtitle">%1$d chats · %2$d pinned</string>
+    <string name="home_glance_live">Live</string>
+    <string name="home_glance_offline">Offline</string>
 </resources>
