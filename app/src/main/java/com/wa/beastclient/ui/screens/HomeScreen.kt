@@ -3820,9 +3820,10 @@ private val DEFAULT_AVATAR_FG_DARK = Color(0xFF8696A0)
 private val DEFAULT_AVATAR_BG_LIGHT = Color(0xFFDFE5E7)
 private val DEFAULT_AVATAR_FG_LIGHT = Color(0xFFFFFFFF)
 
-@Composable
 /** What the home search results are narrowed to: everything, plain text, or media. */
 internal enum class HomeSearchResultFilter { ALL, MESSAGES, MEDIA }
+
+@Composable
 
 private fun ChatsTabContent(
     chats: List<ChatEntity>,
