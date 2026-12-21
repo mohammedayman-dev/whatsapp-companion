@@ -32,7 +32,7 @@ class MessageSelectionBarLayoutTest {
 
     @Test
     fun outgoingTextInDmHasMessageInfoDirectlyVisible() {
-        // available: REPLY, FORWARD, MESSAGE_INFO, PIN_UNPIN, EDIT, COPY, DELETE (7 items → overflow)
+        // available: REPLY, FORWARD, MESSAGE_INFO, PIN_UNPIN, EDIT, COPY, TRANSLATE, DELETE (8 → overflow)
         val layout = resolveSelectionBarLayout(
             msg = msg(isFromMe = true, msgType = "TEXT", body = "hi"),
             isChannel = false,
@@ -53,7 +53,8 @@ class MessageSelectionBarLayoutTest {
         assertEquals(
             listOf(
                 SelectionBarAction.EDIT,
-                SelectionBarAction.COPY
+                SelectionBarAction.COPY,
+                SelectionBarAction.TRANSLATE
             ),
             layout.overflowActions
         )
@@ -107,6 +108,7 @@ class MessageSelectionBarLayoutTest {
             listOf(
                 SelectionBarAction.EDIT,
                 SelectionBarAction.COPY,
+                SelectionBarAction.TRANSLATE,
                 SelectionBarAction.EDIT_HISTORY
             ),
             layout.overflowActions
@@ -115,7 +117,7 @@ class MessageSelectionBarLayoutTest {
 
     @Test
     fun documentWithCaptionInDmKeepsDirectBarCappedAndOverflowsLowerPriorityActions() {
-        // available: REPLY, FORWARD, MESSAGE_INFO, PIN_UNPIN, SAVE_MEDIA, COPY, OPEN_DOCUMENT, DELETE (8 items)
+        // available: REPLY, FORWARD, MESSAGE_INFO, PIN_UNPIN, SAVE_MEDIA, COPY, TRANSLATE, OPEN_DOCUMENT, DELETE (9 items)
         val layout = resolveSelectionBarLayout(
             msg = msg(isFromMe = false, msgType = "DOCUMENT", body = "report.pdf", localMediaPath = "/tmp/report.pdf"),
             isChannel = false,
@@ -137,6 +139,7 @@ class MessageSelectionBarLayoutTest {
             listOf(
                 SelectionBarAction.SAVE_MEDIA,
                 SelectionBarAction.COPY,
+                SelectionBarAction.TRANSLATE,
                 SelectionBarAction.OPEN_DOCUMENT
             ),
             layout.overflowActions

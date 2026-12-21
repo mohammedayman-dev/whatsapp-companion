@@ -27,6 +27,7 @@ import org.junit.Test
  * The backup file is plain readable JSON. Nothing in it is encrypted, and app lock secrets, the
  * vault lock and wallpaper paths are deliberately left out.
  */
+@RunWith(RobolectricTestRunner::class)
 class SettingsBackupRestoreRoundTripTest {
 
     @Before
