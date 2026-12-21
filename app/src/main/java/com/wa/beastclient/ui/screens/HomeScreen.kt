@@ -258,6 +258,9 @@ import com.wa.beastclient.domain.appearance.HomeAppearanceManager
 import com.wa.beastclient.domain.appearance.DEFAULT_NAV_TAB_ORDER
 import com.wa.beastclient.domain.appearance.sanitizeNavTabOrder
 import com.wa.beastclient.domain.appearance.moveNavTab
+import com.wa.beastclient.ui.components.WuppGroupedDivider
+import com.wa.beastclient.ui.components.WuppGroupedRow
+import com.wa.beastclient.ui.components.WuppGroupedSection
 import com.wa.beastclient.ui.components.NavBarEditorDialog
 import com.wa.beastclient.ui.components.setNavTabVisible
 import com.wa.beastclient.domain.appearance.HomeBadgeStyle
@@ -7449,77 +7452,23 @@ private fun ToolsVaultTab(
 
             if (!isSearching && selectedCategory == SettingsCategory.ALL) {
                 item(key = "settings_landing_categories") {
-                    val cardBg = if (colors.isDark) Color(0xFF1A1B1E) else colors.elevatedBar
-                    val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.divider
                     val landingCategories = SettingsCategory.entries.filter { it != SettingsCategory.ALL }
-                    Surface(
-                        shape = RoundedCornerShape(WuppRadius.XLarge),
-                        color = cardBg,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            landingCategories.forEachIndexed { idx, category ->
-                                val showDot = when (category) {
-                                    SettingsCategory.PRIVACY -> privacyDotActive
-                                    SettingsCategory.UPDATES -> updatesDotActive
-                                    else -> false
-                                }
-                                // Plain line icons, no colored tiles: lighter and closer to the system settings.
-                                val itemTint = colors.accentGreen
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { openCategory(category) }
-                                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = category.icon,
-                                        contentDescription = null,
-                                        tint = colors.textPrimary.copy(alpha = 0.82f),
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = category.label,
-                                            color = colors.textPrimary,
-                                            fontSize = WuppTextSize.BodyLarge,
-                                            fontWeight = FontWeight.Normal
-                                        )
-                                        if (category.subtitle.isNotBlank()) {
-                                            Text(
-                                                text = category.subtitle,
-                                                color = colors.textSecondary,
-                                                fontSize = WuppTextSize.BodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    if (showDot) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(itemTint)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                    }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = colors.textSecondary.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                if (idx < landingCategories.lastIndex) {
-                                    HorizontalDivider(
-                                        color = dividerColor,
-                                        thickness = 0.5.dp,
-                                        modifier = Modifier.padding(start = 54.dp)
-                                    )
-                                }
+                    WuppGroupedSection {
+                        landingCategories.forEachIndexed { idx, category ->
+                            val showDot = when (category) {
+                                SettingsCategory.PRIVACY -> privacyDotActive
+                                SettingsCategory.UPDATES -> updatesDotActive
+                                else -> false
+                            }
+                            WuppGroupedRow(
+                                label = category.label,
+                                icon = category.icon,
+                                subtitle = category.subtitle.takeIf { it.isNotBlank() },
+                                showDot = showDot,
+                                onClick = { openCategory(category) }
+                            )
+                            if (idx < landingCategories.lastIndex) {
+                                WuppGroupedDivider()
                             }
                         }
                     }
