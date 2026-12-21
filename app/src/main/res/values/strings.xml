@@ -2332,4 +2332,7 @@
     <string name="custom_themes_name_hint">Theme name</string>
     <string name="custom_themes_save_confirm">Save</string>
     <string name="custom_themes_cancel">Cancel</string>
+    <!-- Chat row swipe actions -->
+    <string name="chat_swipe_archive">Archive chat</string>
+    <string name="chat_swipe_pin">Pin chat</string>
 </resources>

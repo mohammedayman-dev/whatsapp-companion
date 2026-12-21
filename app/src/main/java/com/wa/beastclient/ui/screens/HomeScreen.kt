@@ -2036,6 +2036,8 @@ fun HomeScreen(
                                     onSelectList = { id -> viewModel.selectChatList(id, groupsTab = isGroupsTab) },
                                     onEditList = { list -> chatListEditor = list to isGroupsTab },
                                     onSearchChange = { viewModel.updateHomeSearch(it) },
+                                    onSwipeArchiveChat = { chat -> viewModel.archiveChats(listOf(chat.jid), true) },
+                                    onSwipePinChat = { chat -> viewModel.togglePinChat(chat) },
                                     heartbeat = heartbeat,
                                     bridgeStatus = bridgeStatus,
                                     onSelectChip = { chip ->
@@ -3825,6 +3827,8 @@ private fun ChatsTabContent(
     onSelectList: (String) -> Unit = {},
     onEditList: (com.wa.beastclient.domain.lists.ChatList?) -> Unit = {},
     onSearchChange: (String) -> Unit,
+    onSwipeArchiveChat: ((ChatEntity) -> Unit)? = null,
+    onSwipePinChat: ((ChatEntity) -> Unit)? = null,
     heartbeat: com.wa.beastclient.domain.stealth.PrimaryHeartbeatStatus,
     bridgeStatus: com.wa.beastclient.core.service.BridgeStatus,
     onSelectChip: (HomeFilterChip) -> Unit,
@@ -4302,6 +4306,10 @@ private fun ChatsTabContent(
             items(chats, key = { it.jid }) { chat ->
                 // A chat that gets a new message glides to the top instead of jumping there.
                 Column(modifier = Modifier.then(if (reducedMotion) Modifier else Modifier.animateItem(placementSpec = homeRowPlacementSpec()))) {
+                    com.wa.beastclient.ui.components.SwipeActionRow(
+                        onSwipeToPin = onSwipePinChat?.let { action -> { action(chat) } },
+                        onSwipeToArchive = onSwipeArchiveChat?.let { action -> { action(chat) } }
+                    ) {
                     ChatListRow(
                         chat = chat,
                         selected = chat.jid == singleSelectedChatJid || chat.jid in selectedChatJids,
@@ -4315,6 +4323,7 @@ private fun ChatsTabContent(
                         onRowLongClick = { onChatLongClick(chat) },
                         onBoundsChanged = { rect -> onRowBoundsChanged(chat.jid, rect) }
                     )
+                    }
                     if (homeAppearance.showRowDividers) {
                         HorizontalDivider(
                             color = colors.divider.copy(alpha = 0.65f),
