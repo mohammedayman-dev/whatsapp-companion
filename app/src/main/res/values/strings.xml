@@ -2368,4 +2368,14 @@
     <string name="chat_restore_intro">Replaces this account\'s chats and media with the contents of an encrypted backup. Type the passphrase you used when you made the file.</string>
     <string name="chat_restore_done">Restored %1$d files.</string>
     <string name="chat_restore_restart_note">Close Wupp completely and open it again to load the restored chats.</string>
+
+    <!-- Home-screen widget -->
+    <string name="chat_widget_label">Wupp chats</string>
+    <string name="chat_widget_description">Your newest chats with their last message and unread count. Locked chats stay hidden.</string>
+
+    <!-- Translate a whole chat in place -->
+    <string name="chat_translate_chat">Translate this chat</string>
+    <string name="chat_translate_hide">Hide translations</string>
+    <string name="chat_translate_nothing">Nothing to translate here yet.</string>
+    <string name="chat_translate_done">Translated %1$d messages</string>
 </resources>

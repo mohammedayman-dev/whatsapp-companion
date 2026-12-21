@@ -1369,6 +1369,37 @@ fun ChatScreen(
     // Translations shown inline under their message, and the message waiting for a language pick.
     val messageTranslations by MessageTranslationManager.translations.collectAsStateWithLifecycle()
     var translateLanguageDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
+    // Whole-chat translation waiting for the user to pick a language.
+    var pendingChatTranslation by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var showTranslateLanguagePicker by remember { mutableStateOf(false) }
+    // Translates the newest messages of this chat in place, so the part on screen fills in first.
+    val startChatTranslation: () -> Unit = {
+        val pairs = pagedItems.itemSnapshotList.items
+            .asSequence()
+            .filter { it.msgType == "TEXT" && !it.isFromMe && it.body.isNotBlank() }
+            .take(40)
+            .map { it.id to it.body }
+            .toList()
+        when {
+            pairs.isEmpty() -> Toast.makeText(
+                context,
+                context.getString(R.string.chat_translate_nothing),
+                Toast.LENGTH_SHORT
+            ).show()
+            !MessageTranslationManager.hasChosenTargetLanguage() -> {
+                pendingChatTranslation = pairs
+                showTranslateLanguagePicker = true
+            }
+            else -> scope.launch {
+                MessageTranslationManager.translateConversation(pairs)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.chat_translate_done, pairs.size),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     var callInfoDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var showScheduleDialog by remember { mutableStateOf(false) }
     var showQuickSchedule by remember { mutableStateOf(false) }
@@ -2315,6 +2346,26 @@ fun ChatScreen(
                                     )
                                 }
                             }
+                            val translateInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .expressivePressScale(translateInteraction, pressedScale = 0.88f)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = translateInteraction,
+                                        indication = null,
+                                        onClick = { startChatTranslation() }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = appString(R.string.chat_translate_chat),
+                                    tint = if (messageTranslations.isEmpty()) colors.textPrimary else colors.brightGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                             Box {
                                 val moreInteraction = remember { MutableInteractionSource() }
                                 Box(
@@ -2361,6 +2412,24 @@ fun ChatScreen(
                                             showSearchInChat = !showSearchInChat
                                         }
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(appString(R.string.chat_translate_chat)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Translate, null) },
+                                        onClick = {
+                                            showOverflow = false
+                                            startChatTranslation()
+                                        }
+                                    )
+                                    if (messageTranslations.isNotEmpty()) {
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.chat_translate_hide)) },
+                                            leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                                            onClick = {
+                                                showOverflow = false
+                                                MessageTranslationManager.hideAllTranslations()
+                                            }
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.chat_peek_mark_read)) },
                                         leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
@@ -5969,17 +6038,34 @@ fun ChatScreen(
         )
     }
 
-    translateLanguageDialogTarget?.let { targetMsg ->
+    if (showTranslateLanguagePicker || translateLanguageDialogTarget != null) {
         com.wa.beastclient.ui.components.TranslationLanguageDialog(
             currentLanguageCode = MessageTranslationManager.targetLanguage(),
             onPick = { languageCode ->
                 MessageTranslationManager.setTargetLanguage(languageCode)
+                val single = translateLanguageDialogTarget
+                val wholeChat = pendingChatTranslation
                 translateLanguageDialogTarget = null
+                pendingChatTranslation = null
+                showTranslateLanguagePicker = false
                 scope.launch {
-                    MessageTranslationManager.translateMessage(targetMsg.id, targetMsg.body)
+                    if (single != null) {
+                        MessageTranslationManager.translateMessage(single.id, single.body)
+                    } else if (wholeChat != null) {
+                        MessageTranslationManager.translateConversation(wholeChat)
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.chat_translate_done, wholeChat.size),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             },
-            onDismiss = { translateLanguageDialogTarget = null }
+            onDismiss = {
+                translateLanguageDialogTarget = null
+                pendingChatTranslation = null
+                showTranslateLanguagePicker = false
+            }
         )
     }
 
