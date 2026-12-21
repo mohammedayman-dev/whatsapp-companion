@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.LocalWuppGlassIntensity
+import com.wa.beastclient.ui.theme.applyToAlpha
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -105,7 +107,7 @@ fun SwipeToReplyBox(
                     scaleX = 0.6f + 0.4f * shown
                     scaleY = scaleX
                 }
-                .background(colors.elevatedBar.copy(alpha = 0.9f), CircleShape),
+                .background(colors.elevatedBar.copy(alpha = LocalWuppGlassIntensity.current.applyToAlpha(0.9f)), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(

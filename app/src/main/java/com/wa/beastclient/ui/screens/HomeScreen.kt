@@ -2509,7 +2509,11 @@ fun HomeScreen(
                     onSelectBubbleStyle = { viewModel.setBubbleStyle(it) },
                     themeMode = stealth.themeMode,
                     glassIntensity = stealth.glassIntensity,
-                    onSelectGlassIntensity = { viewModel.setGlassIntensity(it) }
+                    onSelectGlassIntensity = { viewModel.setGlassIntensity(it) },
+                    customThemes = stealth.customThemes,
+                    onApplyCustomTheme = { viewModel.applyCustomTheme(it) },
+                    onSaveCustomTheme = { viewModel.saveCustomTheme(it) },
+                    onDeleteCustomTheme = { viewModel.deleteCustomTheme(it.id) }
                 )
             },
             onDismiss = { showThemePickerDialog = false },
@@ -8133,7 +8137,11 @@ private fun ToolsVaultTab(
                                             onSelectBubbleStyle = { viewModel.setBubbleStyle(it) },
                                             themeMode = stealth.themeMode,
                                             glassIntensity = stealth.glassIntensity,
-                                            onSelectGlassIntensity = { viewModel.setGlassIntensity(it) }
+                                            onSelectGlassIntensity = { viewModel.setGlassIntensity(it) },
+                                            customThemes = stealth.customThemes,
+                                            onApplyCustomTheme = { viewModel.applyCustomTheme(it) },
+                                            onSaveCustomTheme = { viewModel.saveCustomTheme(it) },
+                                            onDeleteCustomTheme = { viewModel.deleteCustomTheme(it.id) }
                                         )
                                     },
                                     selectedAccent = stealth.accentColor,

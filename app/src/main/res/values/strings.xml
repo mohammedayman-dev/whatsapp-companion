@@ -2324,4 +2324,12 @@
     <string name="glass_intensity_subtle">Subtle</string>
     <string name="glass_intensity_balanced">Balanced</string>
     <string name="glass_intensity_strong">Strong</string>
+    <!-- Appearance: themes the user saves themselves -->
+    <string name="custom_themes_title">My themes</string>
+    <string name="custom_themes_save">Save current look</string>
+    <string name="custom_themes_delete">Delete</string>
+    <string name="custom_themes_dialog_title">Name this theme</string>
+    <string name="custom_themes_name_hint">Theme name</string>
+    <string name="custom_themes_save_confirm">Save</string>
+    <string name="custom_themes_cancel">Cancel</string>
 </resources>

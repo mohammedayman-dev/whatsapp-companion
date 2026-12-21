@@ -45,6 +45,8 @@ import com.wa.beastclient.R
 import com.wa.beastclient.data.db.MessageEntity
 import com.wa.beastclient.data.db.WaDao
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.LocalWuppGlassIntensity
+import com.wa.beastclient.ui.theme.applyToAlpha
 import com.wa.beastclient.ui.theme.WaColors
 import com.wa.beastclient.ui.theme.WuppTextSize
 import com.wa.beastclient.ui.theme.WuppRadius
@@ -73,7 +75,9 @@ fun PinnedMessageBanner(
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 4.dp),
         shape = RoundedCornerShape(WuppRadius.Medium),
-        color = colors.elevatedBar.copy(alpha = 0.94f),
+        color = colors.elevatedBar.copy(
+            alpha = LocalWuppGlassIntensity.current.applyToAlpha(0.94f)
+        ),
         shadowElevation = 2.dp
     ) {
         Row(

@@ -24,9 +24,16 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +50,9 @@ import com.wa.beastclient.ui.icons.Icon
 import com.wa.beastclient.ui.icons.LocalWuppIconPack
 import com.wa.beastclient.ui.icons.WuppIconPack
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.WuppCustomTheme
 import com.wa.beastclient.ui.theme.WuppGlassIntensity
+import com.wa.beastclient.ui.theme.colorsForTheme
 import com.wa.beastclient.ui.theme.applyToAlpha
 import com.wa.beastclient.ui.theme.LocalWuppBubbleRadiusDp
 import com.wa.beastclient.ui.theme.WuppBubbleStyle
@@ -74,8 +83,14 @@ fun StyleStudioSection(
     themeMode: WuppThemeMode = WuppThemeMode.AMOLED,
     glassIntensity: WuppGlassIntensity = WuppGlassIntensity.BALANCED,
     onSelectGlassIntensity: ((WuppGlassIntensity) -> Unit)? = null,
+    customThemes: List<WuppCustomTheme> = emptyList(),
+    onApplyCustomTheme: ((WuppCustomTheme) -> Unit)? = null,
+    onSaveCustomTheme: ((String) -> Unit)? = null,
+    onDeleteCustomTheme: ((WuppCustomTheme) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    var showSaveThemeDialog by remember { mutableStateOf(false) }
+    var newThemeName by remember { mutableStateOf("") }
     val themeLook = themeMode.look()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StudioLabel(stringResource(R.string.style_studio_icons))
@@ -136,6 +151,129 @@ fun StyleStudioSection(
                 fontSize = WuppTextSize.Caption,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (onSaveCustomTheme != null || customThemes.isNotEmpty()) {
+            StudioLabel(stringResource(R.string.custom_themes_title))
+            StudioRow {
+                customThemes.forEach { theme ->
+                    StudioCard(
+                        selected = false,
+                        compact = true,
+                        onClick = { onApplyCustomTheme?.invoke(theme) }
+                    ) {
+                        CustomThemePreview(theme)
+                        Spacer(Modifier.height(6.dp))
+                        StudioCardTitle(theme.name, false)
+                        if (onDeleteCustomTheme != null) {
+                            Text(
+                                text = stringResource(R.string.custom_themes_delete),
+                                color = LocalWaColors.current.textSecondary,
+                                fontSize = WuppTextSize.Caption,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clickable { onDeleteCustomTheme(theme) }
+                                    .padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+                if (onSaveCustomTheme != null) {
+                    StudioCard(
+                        selected = false,
+                        compact = true,
+                        onClick = { newThemeName = ""; showSaveThemeDialog = true }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 46.dp, height = 26.dp)
+                                .clip(RoundedCornerShape(WuppRadius.Small))
+                                .background(LocalWaColors.current.pillActiveBg.copy(alpha = 0.6f))
+                                .border(0.75.dp, LocalWaColors.current.divider, RoundedCornerShape(WuppRadius.Small)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "+",
+                                color = LocalWaColors.current.textPrimary,
+                                fontSize = WuppTextSize.Title
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        StudioCardTitle(stringResource(R.string.custom_themes_save), false)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSaveThemeDialog && onSaveCustomTheme != null) {
+        AlertDialog(
+            onDismissRequest = { showSaveThemeDialog = false },
+            containerColor = LocalWaColors.current.elevatedBar,
+            title = {
+                Text(
+                    text = stringResource(R.string.custom_themes_dialog_title),
+                    color = LocalWaColors.current.textPrimary
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = newThemeName,
+                    onValueChange = { newThemeName = it.take(32) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.custom_themes_name_hint)) }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSaveCustomTheme(newThemeName)
+                        showSaveThemeDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.custom_themes_save_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveThemeDialog = false }) {
+                    Text(stringResource(R.string.custom_themes_cancel))
+                }
+            }
+        )
+    }
+}
+
+/** A swatch of the saved theme: its base surface, its accent dot and its bubble colour. */
+@Composable
+private fun CustomThemePreview(theme: WuppCustomTheme) {
+    val previewColors = colorsForTheme(
+        mode = theme.baseTheme,
+        accent = theme.accent,
+        customOutgoingBubbleArgb = theme.outgoingBubbleArgb,
+        customIncomingBubbleArgb = theme.incomingBubbleArgb
+    )
+    val swatchShape = RoundedCornerShape(WuppRadius.Small)
+    Box(
+        modifier = Modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(swatchShape)
+            .background(previewColors.appSurface)
+            .border(0.75.dp, previewColors.divider, swatchShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(WuppRadius.XSmall))
+                    .background(previewColors.brightGreen)
+            )
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(WuppRadius.XSmall))
+                    .background(previewColors.outgoingBubble)
             )
         }
     }

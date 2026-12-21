@@ -74,6 +74,7 @@ import com.wa.beastclient.domain.stealth.StealthMatrixManager
 import com.wa.beastclient.ui.components.StagedOutboundMedia
 import com.wa.beastclient.ui.components.probeVideoMetadata
 import com.wa.beastclient.ui.theme.LocaleHelper
+import com.wa.beastclient.ui.theme.WuppCustomTheme
 import com.wa.beastclient.ui.theme.WuppGlassIntensity
 import com.wa.beastclient.ui.theme.WuppThemeMode
 import kotlinx.coroutines.CancellationException
@@ -1232,6 +1233,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleGhostPresence() {
         val next = !stealthConfig.value.ghostPresence
         viewModelScope.launch { WaRealtimeService.setGhostPresence(next) }
+    }
+
+    /** Saves the look that is on screen right now as a named theme of the user's own. */
+    fun saveCustomTheme(name: String) {
+        val trimmed = name.trim().take(32)
+        if (trimmed.isEmpty()) return
+        StealthMatrixManager.updateConfig { config ->
+            val theme = WuppCustomTheme(
+                id = "custom-" + java.util.UUID.randomUUID().toString().take(8),
+                name = trimmed,
+                baseThemeKey = config.themeMode.storageKey,
+                accentKey = config.accentColor.storageKey,
+                outgoingBubbleArgb = config.customOutgoingBubbleArgb,
+                incomingBubbleArgb = config.customIncomingBubbleArgb,
+                glassIntensityKey = config.glassIntensity.storageKey,
+                bubbleCornerRadiusDp = config.bubbleCornerRadiusDp
+            )
+            config.copy(customThemes = config.customThemes + theme)
+        }
+    }
+
+    /** Applies a saved theme by writing the settings it recorded, leaving the theme list alone. */
+    fun applyCustomTheme(theme: WuppCustomTheme) {
+        StealthMatrixManager.updateConfig { config ->
+            config.copy(
+                themeMode = theme.baseTheme,
+                accentColor = theme.accent,
+                customOutgoingBubbleArgb = theme.outgoingBubbleArgb,
+                customIncomingBubbleArgb = theme.incomingBubbleArgb,
+                glassIntensity = theme.glassIntensity,
+                bubbleCornerRadiusDp = theme.bubbleCornerRadiusDp.coerceIn(4, 24)
+            )
+        }
+    }
+
+    fun deleteCustomTheme(themeId: String) {
+        StealthMatrixManager.updateConfig { config ->
+            config.copy(customThemes = config.customThemes.filterNot { it.id == themeId })
+        }
     }
 
     fun setGlassIntensity(intensity: WuppGlassIntensity) {
