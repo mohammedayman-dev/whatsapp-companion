@@ -22,7 +22,17 @@ object InstalledVersion {
             get() = buildNumberFromVersionCode(versionCode)
     }
 
+    @Volatile
+    private var cached: Info? = null
+
     fun read(context: Context): Info {
+        cached?.let { return it }
+        return synchronized(this) {
+            cached ?: readFromPackageManager(context).also { cached = it }
+        }
+    }
+
+    private fun readFromPackageManager(context: Context): Info {
         val packageName = context.packageName
         val info = runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 33) {

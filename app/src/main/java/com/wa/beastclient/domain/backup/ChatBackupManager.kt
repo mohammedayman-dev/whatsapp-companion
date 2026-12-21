@@ -77,8 +77,8 @@ object ChatBackupManager {
         val cipherStream = ChatBackupCodec.encryptingStream(counting, passphrase)
         var written = 0
         ZipOutputStream(cipherStream).use { zip ->
-            files.forEachIndexed { index, (relative, file) ->
-                onProgress("Backing up ${index + 1} of ${files.size}: $relative")
+            for ((relative, file) in files) {
+                onProgress("Backing up ${written + 1} of ${files.size}: $relative")
                 val entry = ZipEntry(relative)
                 entry.time = file.lastModified()
                 zip.putNextEntry(entry)
@@ -167,6 +167,36 @@ object ChatBackupManager {
         marker.delete()
         true
     }.getOrDefault(false)
+
+    /**
+     * The files to put in the archive, as paths relative to the account folder.
+     *
+     * The database always goes in. Media folders go in only when the user asked for them, and the
+     * write-ahead log, the shared-memory file and the restore marker are always left out: the first
+     * two are folded into the database by the checkpoint, and the marker belongs to this phone.
+     */
+    private fun collectFiles(dataDir: File, includeMedia: Boolean): List<Pair<String, File>> {
+        val out = ArrayList<Pair<String, File>>()
+        val mediaRoots = setOf("media", "vault", "stickers", "models")
+        fun walk(dir: File, prefix: String) {
+            val children = dir.listFiles() ?: return
+            for (child in children) {
+                val name = child.name
+                if (name == PENDING_MARKER) continue
+                if (name.endsWith("-wal") || name.endsWith("-shm")) continue
+                if (name.endsWith(".restore")) continue
+                val relative = if (prefix.isEmpty()) name else "$prefix/$name"
+                if (child.isDirectory) {
+                    if (!includeMedia && prefix.isEmpty() && name in mediaRoots) continue
+                    walk(child, relative)
+                } else if (child.length() > 0 || name == DB_NAME) {
+                    out.add(relative to child)
+                }
+            }
+        }
+        walk(dataDir, "")
+        return out
+    }
 
     private class CountingOutputStream(out: OutputStream) : FilterOutputStream(out) {
         var count: Long = 0
