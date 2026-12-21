@@ -1259,13 +1259,9 @@ class WaRealtimeService : Service() {
                 return@launch
             }
             if (!hasValidatedInternet()) return@launch
-            val cooldownMs = when (watchdogConsecutiveFailures) {
-                0 -> 60_000L
-                1 -> 120_000L
-                else -> 300_000L
-            }
+            val cooldownMs = computeWatchdogReconnectCooldownMs(watchdogConsecutiveFailures)
             val now = SystemClock.elapsedRealtime()
-            if (now - lastWatchdogReconnectMs < cooldownMs) return@launch
+            if (!shouldNudgeReconnectNow(now, lastWatchdogReconnectMs, cooldownMs)) return@launch
             lastWatchdogReconnectMs = now
             watchdogConsecutiveFailures = (watchdogConsecutiveFailures + 1).coerceAtMost(5)
             Log.i(TAG, "Self-healing socket reconnect (attempt=$watchdogConsecutiveFailures)")
@@ -5314,6 +5310,30 @@ class WaRealtimeService : Service() {
             connectionState == "CONNECTED" -> if (isInteractive) 60_000L else 180_000L
             else -> 45_000L
         }
+
+        /**
+         * How long the watchdog waits before a self-healing reconnect. The first gap is short so a
+         * socket that dropped for a moment comes back quickly; after that it backs off, because a
+         * phone with no usable link should stop hammering the server. The caller caps the failure
+         * count at 5, so the last step is the floor.
+         */
+        internal fun computeWatchdogReconnectCooldownMs(consecutiveFailures: Int): Long =
+            when (consecutiveFailures.coerceAtLeast(0)) {
+                0 -> 60_000L
+                1 -> 120_000L
+                else -> 300_000L
+            }
+
+        /**
+         * Whether the watchdog may reconnect now. A last attempt of 0 means none since the process
+         * started, and the cooldown still applies then, so a fresh start does not reconnect in a
+         * burst before the link has had a chance to come up.
+         */
+        internal fun shouldNudgeReconnectNow(
+            nowElapsedMs: Long,
+            lastAttemptElapsedMs: Long,
+            cooldownMs: Long
+        ): Boolean = nowElapsedMs - lastAttemptElapsedMs >= cooldownMs
 
         /** Shortest gap between two reactions to network changes, so a flapping network can't loop. */
         internal const val NETWORK_REACTION_GAP_MS = 10_000L
