@@ -2342,4 +2342,8 @@
     <!-- Per-chat lock -->
     <string name="chat_lock_prompt_title">Unlock this chat</string>
     <string name="chat_lock_prompt_cancel">Cancel</string>
+    <!-- Message translation (on-device) -->
+    <string name="chat_translate">Translate</string>
+    <string name="chat_translate_pick_language">Translate to</string>
+    <string name="chat_translate_cancel">Cancel</string>
 </resources>
