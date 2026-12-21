@@ -114,6 +114,7 @@ import androidx.compose.material.icons.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Description
@@ -297,6 +298,7 @@ import com.wa.beastclient.domain.contacts.DeviceContactFallbackResolver
 import com.wa.beastclient.domain.contacts.MemberLabelStore
 import com.wa.beastclient.domain.contacts.ParticipantDisplayResolver
 import com.wa.beastclient.domain.security.AppLockManager
+import com.wa.beastclient.domain.translate.MessageTranslationManager
 import com.wa.beastclient.domain.stealth.CallBackendMode
 import com.wa.beastclient.domain.stealth.ReadPopupPosition
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
@@ -424,6 +426,7 @@ fun ChatScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { MessageTranslationManager.init(context) }
 
     val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1363,6 +1366,9 @@ fun ChatScreen(
     var showShareLocationSheet by remember { mutableStateOf(false) }
     var showCreatePollDialog by remember { mutableStateOf(false) }
     var callMessageActionTarget by remember { mutableStateOf<MessageEntity?>(null) }
+    // Translations shown inline under their message, and the message waiting for a language pick.
+    val messageTranslations by MessageTranslationManager.translations.collectAsStateWithLifecycle()
+    var translateLanguageDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var callInfoDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var showScheduleDialog by remember { mutableStateOf(false) }
     var showQuickSchedule by remember { mutableStateOf(false) }
@@ -1692,6 +1698,17 @@ fun ChatScreen(
                 actionMenuTarget = null
                 showMoreReactionEmojis = false
             }
+            SelectionBarAction.TRANSLATE -> {
+                actionMenuTarget = null
+                showMoreReactionEmojis = false
+                if (MessageTranslationManager.hasChosenTargetLanguage()) {
+                    scope.launch {
+                        MessageTranslationManager.translateMessage(selectedMsg.id, selectedMsg.body)
+                    }
+                } else {
+                    translateLanguageDialogTarget = selectedMsg
+                }
+            }
             SelectionBarAction.SAVE_MEDIA -> {
                 val mediaPath = selectedMsg.localMediaPath
                 if (!mediaPath.isNullOrBlank()) {
@@ -1760,6 +1777,7 @@ fun ChatScreen(
             SelectionBarAction.PIN_UNPIN -> Icons.Rounded.PushPin
             SelectionBarAction.EDIT -> Icons.Rounded.Edit
             SelectionBarAction.COPY -> Icons.Rounded.ContentCopy
+            SelectionBarAction.TRANSLATE -> Icons.Rounded.Translate
             SelectionBarAction.SAVE_MEDIA -> Icons.Rounded.Download
             SelectionBarAction.MESSAGE_INFO -> Icons.Rounded.Info
             SelectionBarAction.EDIT_HISTORY -> Icons.Rounded.History
@@ -1780,6 +1798,7 @@ fun ChatScreen(
             }
             SelectionBarAction.EDIT -> appString(R.string.scheduled_messages_edit)
             SelectionBarAction.COPY -> appString(R.string.ui_git_hub_copy)
+            SelectionBarAction.TRANSLATE -> appString(R.string.chat_translate)
             SelectionBarAction.SAVE_MEDIA -> if (isSelectedDoc) {
                 context.getString(R.string.chat_doc_save_downloads)
             } else {
@@ -2956,6 +2975,7 @@ fun ChatScreen(
                                     )
                                 } else {
                                     SwipeToReplyBox(onReply = { startReplyTo(msg) }) {
+                                        Column {
                                         MessageBubbleRow(
                                             msg = msg,
                                             isGroup = chat?.isGroup == true,
@@ -3019,6 +3039,14 @@ fun ChatScreen(
                                             onOpenAlbum = { albumPageIds = albumItems.map { it.id } },
                                             onLongPressAlbum = { toggleAlbumSelection(albumItems) }
                                         )
+                                        messageTranslations[msg.id]?.let { translated ->
+                                            com.wa.beastclient.ui.components.TranslatedMessageLine(
+                                                text = translated,
+                                                isOutgoing = msg.isFromMe,
+                                                onHide = { com.wa.beastclient.domain.translate.MessageTranslationManager.hideTranslation(msg.id) }
+                                            )
+                                        }
+                                        }
                                     }
                                 }
                                 // Turned down several times while connected: one tap sends it again.
@@ -5941,6 +5969,20 @@ fun ChatScreen(
         )
     }
 
+    translateLanguageDialogTarget?.let { targetMsg ->
+        com.wa.beastclient.ui.components.TranslationLanguageDialog(
+            currentLanguageCode = MessageTranslationManager.targetLanguage(),
+            onPick = { languageCode ->
+                MessageTranslationManager.setTargetLanguage(languageCode)
+                translateLanguageDialogTarget = null
+                scope.launch {
+                    MessageTranslationManager.translateMessage(targetMsg.id, targetMsg.body)
+                }
+            },
+            onDismiss = { translateLanguageDialogTarget = null }
+        )
+    }
+
     callMessageActionTarget?.let { callMsg ->
         val defaultVideo = resolveCallMessageIsVideo(callMsg.body)
         ModalBottomSheet(
@@ -6694,6 +6736,8 @@ internal enum class SelectionBarAction {
     OPEN_DOCUMENT,
     /** Opens the text in a sheet where any part of it can be selected and copied (#465). */
     SELECT_TEXT,
+    /** Translates the message on the phone and shows the text under it. */
+    TRANSLATE,
     DELETE
 }
 
@@ -6722,6 +6766,7 @@ internal fun resolveSelectionBarLayout(
             add(SelectionBarAction.SAVE_MEDIA)
         }
         if (msg.body.isNotBlank()) add(SelectionBarAction.COPY)
+        if (msg.body.isNotBlank()) add(SelectionBarAction.TRANSLATE)
         if (!msg.localMediaPath.isNullOrBlank() && isDocument) {
             add(SelectionBarAction.OPEN_DOCUMENT)
         }
@@ -6753,6 +6798,7 @@ internal fun resolveFloatingContextActions(
             add(SelectionBarAction.FORWARD)
         }
         if (msg.body.isNotBlank()) add(SelectionBarAction.COPY)
+        if (msg.body.isNotBlank()) add(SelectionBarAction.TRANSLATE)
         if (msg.isFromMe && msg.msgType == "TEXT") add(SelectionBarAction.EDIT)
         add(SelectionBarAction.DELETE)
         add(SelectionBarAction.MESSAGE_INFO)
