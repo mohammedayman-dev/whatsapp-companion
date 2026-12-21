@@ -206,6 +206,10 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
 
+    // Home-screen widget (Glance).
+    implementation("androidx.glance:glance-appwidget:1.2.0")
+    implementation("androidx.glance:glance-material3:1.2.0")
+
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.core:core-telecom:1.1.0")
     implementation("androidx.graphics:graphics-shapes:1.1.0")

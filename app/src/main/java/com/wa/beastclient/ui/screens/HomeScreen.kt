@@ -342,6 +342,8 @@ import com.wa.beastclient.ui.components.FullScreenMediaViewer
 import com.wa.beastclient.ui.components.FullScreenStatusViewer
 import com.wa.beastclient.ui.components.GalleryVisibilityContactsDialog
 import com.wa.beastclient.ui.components.ProfileEditorDialog
+import com.wa.beastclient.ui.components.ChatBackupDialog
+import com.wa.beastclient.ui.components.ChatBackupMode
 import com.wa.beastclient.ui.components.SettingsBackupDialog
 import com.wa.beastclient.ui.components.SettingsBackupMode
 import com.wa.beastclient.ui.components.SettingsProfileHeaderCard
@@ -3942,6 +3944,15 @@ private fun ChatsTabContent(
             ),
         contentPadding = PaddingValues(bottom = bottomPadding)
     ) {
+        item(key = "chats_at_a_glance") {
+            ChatsAtAGlanceStrip(
+                chatCount = visibleChatsForCounts.size,
+                unreadChats = visibleChatsForCounts.count { it.unreadCount > 0 },
+                unreadMessages = visibleChatsForCounts.sumOf { it.unreadCount },
+                pinnedCount = visibleChatsForCounts.count { it.isPinned },
+                isLive = bridgeStatus.isLoggedIn
+            )
+        }
         // 14-Day Primary Heartbeat countdown warning banner (>= 10 days elapsed)
         if (heartbeat.isWarningActive) {
             item(key = "heartbeat_warning") {
@@ -7092,6 +7103,7 @@ private fun ToolsVaultTab(
     // #349: (feature key, feature name, what to do after Continue)
     var pendingExperimental by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var settingsBackupMode by rememberSaveable { mutableStateOf<SettingsBackupMode?>(null) }
+    var chatBackupMode by rememberSaveable { mutableStateOf<ChatBackupMode?>(null) }
     LaunchedEffect(editProfileRequestNonce) {
         if (editProfileRequestNonce > 0) {
             showProfileEditorDialog = true
@@ -8907,6 +8919,20 @@ private fun ToolsVaultTab(
                             onClick = { settingsBackupMode = SettingsBackupMode.RESTORE }
                         )
                         ExpressiveSegmentedActionRow(
+                            icon = WuppGlyphs.CloudUp,
+                            title = appString(R.string.chat_backup_row_title),
+                            subtitle = appString(R.string.chat_backup_row_subtitle),
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onClick = { chatBackupMode = ChatBackupMode.BACKUP }
+                        )
+                        ExpressiveSegmentedActionRow(
+                            icon = WuppGlyphs.CloudDown,
+                            title = appString(R.string.chat_restore_row_title),
+                            subtitle = appString(R.string.chat_restore_row_subtitle),
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onClick = { chatBackupMode = ChatBackupMode.RESTORE }
+                        )
+                        ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Bug,
                             title = appString(R.string.home_report_a_bug_issue),
                             subtitle = appString(R.string.home_open_a_pre_filled_bug_report),
@@ -9247,6 +9273,13 @@ private fun ToolsVaultTab(
                     Text(stringResource(R.string.common_cancel), color = colors.textSecondary)
                 }
             }
+        )
+    }
+
+    chatBackupMode?.let { backupMode ->
+        ChatBackupDialog(
+            mode = backupMode,
+            onDismiss = { chatBackupMode = null }
         )
     }
 
@@ -10149,3 +10182,78 @@ private fun DirectoryPerson.toPickerChat(): ChatEntity = ChatEntity(
     lastMessageTimestamp = lastMessageTimestamp
 )
 
+/**
+ * The first thing on the chats tab: how much is waiting, in one glance.
+ *
+ * Unread counts only ever come from chats the user can already see, so the strip never leaks a
+ * locked chat that the list is hiding.
+ */
+@Composable
+private fun ChatsAtAGlanceStrip(
+    chatCount: Int,
+    unreadChats: Int,
+    unreadMessages: Int,
+    pinnedCount: Int,
+    isLive: Boolean
+) {
+    val colors = LocalWaColors.current
+    val accent = colors.brightGreen
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(WuppRadius.XLarge))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        accent.copy(alpha = if (colors.isDark) 0.20f else 0.14f),
+                        colors.elevatedBar
+                    )
+                )
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = when {
+                    unreadMessages > 0 -> appString(R.string.home_glance_unread, unreadMessages, unreadChats)
+                    chatCount > 0 -> appString(R.string.home_glance_all_read)
+                    else -> appString(R.string.home_glance_empty)
+                },
+                color = colors.textPrimary,
+                fontSize = WuppTextSize.Title,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Text(
+                text = appString(R.string.home_glance_subtitle, chatCount, pinnedCount),
+                color = colors.textSecondary,
+                fontSize = WuppTextSize.BodySmall,
+                maxLines = 1
+            )
+        }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.elevatedBar.copy(alpha = 0.55f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (isLive) accent else colors.warningAmber)
+            )
+            Text(
+                text = if (isLive) appString(R.string.home_glance_live) else appString(R.string.home_glance_offline),
+                color = colors.textSecondary,
+                fontSize = WuppTextSize.Micro,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
