@@ -2346,8 +2346,6 @@
     <string name="chat_translate">Translate</string>
     <string name="chat_translate_pick_language">Translate to</string>
     <string name="chat_translate_cancel">Cancel</string>
-</resources>
-
     <!-- Encrypted chat and media backup -->
     <string name="chat_backup_row_title">Back up chats and media</string>
     <string name="chat_backup_row_subtitle">One encrypted file with your messages and the media they came with</string>
@@ -2401,3 +2399,4 @@
     <string name="chat_emoji_picker_dock_gif_tag_fire">Fire</string>
     <string name="chat_emoji_picker_dock_gif_tag_party">Party</string>
     <string name="wallpaper_zoom_drag_hint">Zoom (%1$.1fx) · drag preview to pan</string>
+</resources>
