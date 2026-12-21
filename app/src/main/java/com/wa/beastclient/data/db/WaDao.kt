@@ -1508,6 +1508,28 @@ interface WaDao {
     )
     suspend fun updateProfileHistoryContactName(jid: String, jidUser: String, name: String)
 
+    /**
+     * Writes one person's new name everywhere it is stored, in one transaction.
+     *
+     * A contacts sync or a pushname update calls this once per changed name. Each of the five
+     * updates used to be its own commit, and each commit wakes the observers of its table, so a
+     * sync with hundreds of changed names ran thousands of commits and chat-list invalidations
+     * back to back on the same database the UI is reading.
+     */
+    @Transaction
+    suspend fun propagateContactName(
+        jid: String,
+        jidUser: String,
+        name: String,
+        overwriteStatus: Boolean
+    ) {
+        updateSenderNameForJid(jid, jidUser, name)
+        updateGroupReceiptParticipantName(jid, jidUser, name)
+        updateStatusSenderNameForJid(jid, jidUser, name, overwrite = overwriteStatus)
+        updatePresenceLogContactName(jid, jidUser, name)
+        updateProfileHistoryContactName(jid, jidUser, name)
+    }
+
     suspend fun mergeDuplicateChatAlias(canonicalJid: String, duplicateJid: String) {
         if (canonicalJid.isBlank() || duplicateJid.isBlank() || canonicalJid == duplicateJid) return
         if (canonicalJid.endsWith("@g.us") || canonicalJid.endsWith("@newsletter") || canonicalJid == "status@broadcast") return

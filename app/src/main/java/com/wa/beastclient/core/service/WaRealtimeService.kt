@@ -608,11 +608,8 @@ class WaRealtimeService : Service() {
             val clean = stripJidDevice(target)
             if (clean.isBlank()) continue
             val user = clean.substringBefore("@")
-            dao.updateSenderNameForJid(clean, user, name)
-            dao.updateGroupReceiptParticipantName(clean, user, name)
-            dao.updateStatusSenderNameForJid(clean, user, name, overwrite = overwriteStatus)
-            dao.updatePresenceLogContactName(clean, user, name)
-            dao.updateProfileHistoryContactName(clean, user, name)
+            // One transaction per name instead of five commits that each wake an observer.
+            dao.propagateContactName(clean, user, name, overwriteStatus)
         }
     }
 
