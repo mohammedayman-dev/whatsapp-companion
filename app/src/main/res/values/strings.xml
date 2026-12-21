@@ -2339,4 +2339,7 @@
     <string name="home_search_filter_all">All</string>
     <string name="home_search_filter_messages">Messages</string>
     <string name="home_search_filter_media">Media</string>
+    <!-- Per-chat lock -->
+    <string name="chat_lock_prompt_title">Unlock this chat</string>
+    <string name="chat_lock_prompt_cancel">Cancel</string>
 </resources>

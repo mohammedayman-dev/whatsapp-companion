@@ -310,6 +310,8 @@ import com.wa.beastclient.domain.stealth.CallPipTapAction
 import com.wa.beastclient.domain.stealth.GlobalStealthConfig
 import com.wa.beastclient.domain.stealth.ReadPopupPosition
 import com.wa.beastclient.domain.stealth.ReadPopupScope
+import com.wa.beastclient.domain.security.AppLockMode
+import com.wa.beastclient.domain.security.ChatLockSession
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
 import com.wa.beastclient.ui.HomeFilterChip
 import com.wa.beastclient.ui.calling.ActiveCallFloatingBar
@@ -1883,13 +1885,37 @@ fun HomeScreen(
         val handleAvatarClick: (ChatEntity) -> Unit = { chat ->
             if (chatSelectionState.hasAnySelection) toggleSelection(chat) else quickContactTarget = chat
         }
+        val openChatNow: (ChatEntity) -> Unit = { chat ->
+            // Names start loading while the chat slides in, not after it has opened.
+            viewModel.prewarmChatNames(chat.jid)
+            onOpenChat(chat.jid)
+        }
         val handleChatClick: (ChatEntity) -> Unit = { chat ->
             if (chatSelectionState.hasAnySelection) {
                 toggleSelection(chat)
             } else {
-                // Names start loading while the chat slides in, not after it has opened.
-                viewModel.prewarmChatNames(chat.jid)
-                onOpenChat(chat.jid)
+                val activity = context.findFragmentActivity()
+                val needsChatUnlock = chat.isLocked &&
+                    appLockConfig.mode != AppLockMode.OFF &&
+                    !ChatLockSession.isUnlocked(chat.jid) &&
+                    activity != null &&
+                    ChatLockSession.canAuthenticate(context)
+                if (needsChatUnlock && activity != null) {
+                    launchDeviceAuthPrompt(
+                        activity = activity,
+                        title = appString(R.string.chat_lock_prompt_title),
+                        subtitle = chat.name,
+                        cancelText = appString(R.string.chat_lock_prompt_cancel),
+                        keyguardFallbackLauncher = { _ -> },
+                        onAuthenticated = {
+                            ChatLockSession.markUnlocked(chat.jid)
+                            openChatNow(chat)
+                        },
+                        onErrorMessage = { _ -> }
+                    )
+                } else {
+                    openChatNow(chat)
+                }
             }
         }
         val revealIfLockedFilter: (HomeFilterChip) -> Unit = { chip ->
