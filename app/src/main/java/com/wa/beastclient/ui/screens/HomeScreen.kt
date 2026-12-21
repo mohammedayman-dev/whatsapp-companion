@@ -258,6 +258,9 @@ import com.wa.beastclient.domain.appearance.HomeAppearanceManager
 import com.wa.beastclient.domain.appearance.DEFAULT_NAV_TAB_ORDER
 import com.wa.beastclient.domain.appearance.sanitizeNavTabOrder
 import com.wa.beastclient.domain.appearance.moveNavTab
+import com.wa.beastclient.ui.components.WuppGroupedDivider
+import com.wa.beastclient.ui.components.WuppGroupedRow
+import com.wa.beastclient.ui.components.WuppGroupedSection
 import com.wa.beastclient.ui.components.NavBarEditorDialog
 import com.wa.beastclient.ui.components.setNavTabVisible
 import com.wa.beastclient.domain.appearance.HomeBadgeStyle
@@ -7390,57 +7393,22 @@ private fun ToolsVaultTab(
                 }
 
                 item(key = "patch_ios_quick_group_card") {
-                    val cardBg = if (colors.isDark) Color(0xFF1A1B1E) else colors.elevatedBar
-                    val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.divider
-                    Surface(
-                        shape = RoundedCornerShape(WuppRadius.XLarge),
-                        color = cardBg,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            val quickRows = listOf(
-                                Triple(WuppGlyphs.QuickStarred, appString(R.string.ui_home_starred_messages), onOpenStarredChats),
-                                Triple(WuppGlyphs.QuickHistory, if (savedHistoryCount > 0) appString(R.string.home_message_history, savedHistoryCount) else appString(R.string.ui_home_message_history), onOpenMessageHistory),
-                                Triple(WuppGlyphs.QuickVault, appString(R.string.ui_home_media_vault), onOpenMediaVault),
-                                Triple(WuppGlyphs.QuickStickers, if (customStickerCount > 0) appString(R.string.home_sticker_studio, customStickerCount) else appString(R.string.ui_home_sticker_studio), onOpenStickerStudio),
-                                Triple(WuppGlyphs.QuickQr, appString(R.string.home_my_qr_code_amp_scan), onOpenContactQr)
+                    val quickRows = listOf(
+                        Triple(WuppGlyphs.QuickStarred, appString(R.string.ui_home_starred_messages), onOpenStarredChats),
+                        Triple(WuppGlyphs.QuickHistory, if (savedHistoryCount > 0) appString(R.string.home_message_history, savedHistoryCount) else appString(R.string.ui_home_message_history), onOpenMessageHistory),
+                        Triple(WuppGlyphs.QuickVault, appString(R.string.ui_home_media_vault), onOpenMediaVault),
+                        Triple(WuppGlyphs.QuickStickers, if (customStickerCount > 0) appString(R.string.home_sticker_studio, customStickerCount) else appString(R.string.ui_home_sticker_studio), onOpenStickerStudio),
+                        Triple(WuppGlyphs.QuickQr, appString(R.string.home_my_qr_code_amp_scan), onOpenContactQr)
+                    )
+                    WuppGroupedSection(title = appString(R.string.settings_section_quick_actions)) {
+                        quickRows.forEachIndexed { idx, (icon, label, action) ->
+                            WuppGroupedRow(
+                                label = label,
+                                icon = icon,
+                                onClick = action
                             )
-                            quickRows.forEachIndexed { idx, (icon, label, action) ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(onClick = action)
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = colors.textPrimary.copy(alpha = 0.82f),
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Text(
-                                        text = label,
-                                        color = colors.textPrimary,
-                                        fontSize = WuppTextSize.BodyLarge,
-                                        fontWeight = FontWeight.Normal,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = colors.textSecondary.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                if (idx < quickRows.lastIndex) {
-                                    HorizontalDivider(
-                                        color = dividerColor,
-                                        thickness = 0.5.dp,
-                                        modifier = Modifier.padding(start = 54.dp)
-                                    )
-                                }
+                            if (idx < quickRows.lastIndex) {
+                                WuppGroupedDivider()
                             }
                         }
                     }
@@ -7449,77 +7417,23 @@ private fun ToolsVaultTab(
 
             if (!isSearching && selectedCategory == SettingsCategory.ALL) {
                 item(key = "settings_landing_categories") {
-                    val cardBg = if (colors.isDark) Color(0xFF1A1B1E) else colors.elevatedBar
-                    val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.divider
                     val landingCategories = SettingsCategory.entries.filter { it != SettingsCategory.ALL }
-                    Surface(
-                        shape = RoundedCornerShape(WuppRadius.XLarge),
-                        color = cardBg,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            landingCategories.forEachIndexed { idx, category ->
-                                val showDot = when (category) {
-                                    SettingsCategory.PRIVACY -> privacyDotActive
-                                    SettingsCategory.UPDATES -> updatesDotActive
-                                    else -> false
-                                }
-                                // Plain line icons, no colored tiles: lighter and closer to the system settings.
-                                val itemTint = colors.accentGreen
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { openCategory(category) }
-                                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = category.icon,
-                                        contentDescription = null,
-                                        tint = colors.textPrimary.copy(alpha = 0.82f),
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = category.label,
-                                            color = colors.textPrimary,
-                                            fontSize = WuppTextSize.BodyLarge,
-                                            fontWeight = FontWeight.Normal
-                                        )
-                                        if (category.subtitle.isNotBlank()) {
-                                            Text(
-                                                text = category.subtitle,
-                                                color = colors.textSecondary,
-                                                fontSize = WuppTextSize.BodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    if (showDot) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(itemTint)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                    }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = colors.textSecondary.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                if (idx < landingCategories.lastIndex) {
-                                    HorizontalDivider(
-                                        color = dividerColor,
-                                        thickness = 0.5.dp,
-                                        modifier = Modifier.padding(start = 54.dp)
-                                    )
-                                }
+                    WuppGroupedSection {
+                        landingCategories.forEachIndexed { idx, category ->
+                            val showDot = when (category) {
+                                SettingsCategory.PRIVACY -> privacyDotActive
+                                SettingsCategory.UPDATES -> updatesDotActive
+                                else -> false
+                            }
+                            WuppGroupedRow(
+                                label = category.label,
+                                icon = category.icon,
+                                subtitle = category.subtitle.takeIf { it.isNotBlank() },
+                                showDot = showDot,
+                                onClick = { openCategory(category) }
+                            )
+                            if (idx < landingCategories.lastIndex) {
+                                WuppGroupedDivider()
                             }
                         }
                     }
