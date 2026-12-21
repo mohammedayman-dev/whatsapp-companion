@@ -104,7 +104,10 @@ fun ScheduleMessageDialog(
         val c = Calendar.getInstance().apply {
             set(scheduledYear, scheduledMonth, scheduledDay)
         }
-        SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()).format(c.time)
+        SimpleDateFormat(
+            com.wa.beastclient.core.i18n.LocaleDatePatterns.forSkeleton("yMMMEd"),
+            Locale.getDefault()
+        ).format(c.time)
     }
 
     val formattedTime = remember(scheduledHour, scheduledMinute) {

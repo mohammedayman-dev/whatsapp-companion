@@ -93,6 +93,7 @@ import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import java.util.Locale
 
 @Composable
 fun ThemeSelectorGrid(
@@ -1152,7 +1153,10 @@ fun WallpaperPickerDialog(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Zoom (${String.format("%.1f", activeScale)}x) · drag preview to pan",
+                                    text = stringResource(
+                                        R.string.wallpaper_zoom_drag_hint,
+                                        String.format(Locale.getDefault(), "%.1f", activeScale)
+                                    ),
                                     color = colors.textSecondary,
                                     fontSize = WuppTextSize.Label
                                 )

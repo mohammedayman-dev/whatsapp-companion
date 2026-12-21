@@ -1154,7 +1154,14 @@ private fun formatStatusRelativeTime(
         diffMin == 1L -> appString(R.string.full_screen_status_viewer_1_minute_ago)
         diffMin < 60L -> appString(R.string.full_screen_status_viewer_minutes_ago, diffMin)
         diffMin < 24 * 60L -> appString(R.string.full_screen_status_viewer_today) + com.wa.beastclient.core.i18n.DateFormatCache.format(timePat, epochMs)
-        // Cached formatter: this runs for the status on screen every time the viewer settles.
-        else -> com.wa.beastclient.core.i18n.DateFormatCache.format("MMM d, $timePat", epochMs)
+        // Cached formatter, but the pattern itself comes from the phone's locale so the date reads
+        // the way that language writes dates.
+        else -> com.wa.beastclient.core.i18n.DateFormatCache.format(
+            com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+                dateSkeleton = "MMMd",
+                timeSkeleton = if (use24Hour) "Hm" else "hm"
+            ),
+            epochMs
+        )
     }
 }

@@ -2220,4 +2220,82 @@
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
     </plurals>
+    <!-- Strings added in English after the last Arabic sweep -->
+    <string name="glass_intensity_title">تأثير الزجاج</string>
+    <string name="glass_intensity_caption">مدى ضبابية الأشرطة واللوحات العائمة لما خلفها</string>
+    <string name="glass_intensity_off">إيقاف</string>
+    <string name="glass_intensity_subtle">خفيف</string>
+    <string name="glass_intensity_balanced">متوازن</string>
+    <string name="glass_intensity_strong">قوي</string>
+    <string name="custom_themes_title">سماتي</string>
+    <string name="custom_themes_save">حفظ المظهر الحالي</string>
+    <string name="custom_themes_delete">حذف</string>
+    <string name="custom_themes_dialog_title">اسم هذه السمة</string>
+    <string name="custom_themes_name_hint">اسم السمة</string>
+    <string name="custom_themes_save_confirm">حفظ</string>
+    <string name="custom_themes_cancel">إلغاء</string>
+    <string name="chat_swipe_archive">أرشفة الدردشة</string>
+    <string name="chat_swipe_pin">تثبيت الدردشة</string>
+    <string name="home_search_filter_all">الكل</string>
+    <string name="home_search_filter_messages">الرسائل</string>
+    <string name="home_search_filter_media">الوسائط</string>
+    <string name="chat_lock_prompt_title">فتح هذه الدردشة</string>
+    <string name="chat_lock_prompt_cancel">إلغاء</string>
+    <string name="chat_translate">ترجمة</string>
+    <string name="chat_translate_pick_language">ترجمة إلى</string>
+    <string name="chat_translate_cancel">إلغاء</string>
+    <!-- Labels that used to be English literals in the code -->
+    <string name="ui_contact_info_video">الفيديو</string>
+    <string name="chat_emoji_picker_dock_gif_tag_trending">الأكثر رواجًا</string>
+    <string name="chat_emoji_picker_dock_gif_tag_love">حب</string>
+    <string name="chat_emoji_picker_dock_gif_tag_haha">ضحك</string>
+    <string name="chat_emoji_picker_dock_gif_tag_sad">حزن</string>
+    <string name="chat_emoji_picker_dock_gif_tag_applause">تصفيق</string>
+    <string name="chat_emoji_picker_dock_gif_tag_dance">رقص</string>
+    <string name="chat_emoji_picker_dock_gif_tag_shock">صدمة</string>
+    <string name="chat_emoji_picker_dock_gif_tag_cheer">تشجيع</string>
+    <string name="chat_emoji_picker_dock_gif_tag_facepalm">تحسّر</string>
+    <string name="chat_emoji_picker_dock_gif_tag_fire">نار</string>
+    <string name="chat_emoji_picker_dock_gif_tag_party">حفلة</string>
+    <string name="wallpaper_zoom_drag_hint">التكبير (%1$.1fx) · اسحب المعاينة للتحريك</string>
+
+    <!-- النسخ الاحتياطي المشفّر للمحادثات والوسائط -->
+    <string name="chat_backup_row_title">نسخ المحادثات والوسائط احتياطيًا</string>
+    <string name="chat_backup_row_subtitle">ملف واحد مشفّر يحتوي رسائلك والوسائط المرفقة بها</string>
+    <string name="chat_restore_row_title">استعادة المحادثات والوسائط</string>
+    <string name="chat_restore_row_subtitle">استعد الرسائل والوسائط من ملف نسخة احتياطية مشفّر</string>
+    <string name="chat_backup_title">نسخ المحادثات والوسائط احتياطيًا</string>
+    <string name="chat_backup_intro">يحفظ رسائلك ومحادثاتك وجهات اتصالك والوسائط المرفقة بها في ملف واحد مقفل بكلمة مرور تختارها. لا يخرج شيء من الهاتف.</string>
+    <string name="chat_backup_include_media">تضمين الوسائط</string>
+    <string name="chat_backup_include_media_note">الصور ومقاطع الفيديو والرسائل الصوتية والملصقات والخزائن الخاصة. أوقف هذا الخيار للحصول على ملف أصغر بكثير يحتوي المحادثات فقط.</string>
+    <string name="chat_backup_passphrase">كلمة المرور</string>
+    <string name="chat_backup_passphrase_confirm">اكتبها مرة أخرى</string>
+    <string name="chat_backup_passphrase_warning">ثمانية أحرف على الأقل. لا تُحفظ كلمة المرور أبدًا: إذا فقدتها فلن يمكن فتح الملف، ولا حتى من قِبلنا.</string>
+    <string name="chat_backup_choose_file">اختر مكان الحفظ</string>
+    <string name="chat_restore_choose_file">اختر ملف النسخة الاحتياطية</string>
+    <string name="chat_backup_done">تم حفظ النسخة الاحتياطية: %1$s ميجابايت، %2$d ملفًا.</string>
+    <string name="chat_backup_failed">تعذّرت كتابة النسخة الاحتياطية.</string>
+    <string name="chat_backup_close">إغلاق</string>
+    <string name="chat_restore_title">استعادة المحادثات والوسائط</string>
+    <string name="chat_restore_intro">يستبدل محادثات هذا الحساب ووسائطه بمحتوى نسخة احتياطية مشفّرة. اكتب كلمة المرور التي استخدمتها عند إنشاء الملف.</string>
+    <string name="chat_restore_done">تمت استعادة %1$d ملفًا.</string>
+    <string name="chat_restore_restart_note">أغلق Wupp تمامًا ثم افتحه مرة أخرى لتحميل المحادثات المستعادة.</string>
+
+    <!-- أداة المحادثات على الشاشة الرئيسية -->
+    <string name="chat_widget_label">محادثات Wupp</string>
+    <string name="chat_widget_description">أحدث محادثاتك مع آخر رسالة وعدد غير المقروء. تبقى المحادثات المقفلة مخفية.</string>
+
+    <!-- ترجمة المحادثة كاملة -->
+    <string name="chat_translate_chat">ترجمة هذه المحادثة</string>
+    <string name="chat_translate_hide">إخفاء الترجمات</string>
+    <string name="chat_translate_nothing">لا يوجد شيء لترجمته بعد.</string>
+    <string name="chat_translate_done">تمت ترجمة %1$d رسالة</string>
+
+    <!-- شريط النظرة السريعة في تبويب المحادثات -->
+    <string name="home_glance_unread">%1$d غير مقروء في %2$d محادثة</string>
+    <string name="home_glance_all_read">لا جديد</string>
+    <string name="home_glance_empty">لا توجد محادثات بعد</string>
+    <string name="home_glance_subtitle">%1$d محادثة · %2$d مثبّتة</string>
+    <string name="home_glance_live">متصل</string>
+    <string name="home_glance_offline">غير متصل</string>
 </resources>

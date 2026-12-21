@@ -143,17 +143,22 @@ private fun formatFileBytes(bytes: Long): String {
     val kb = bytes / 1024.0
     val mb = kb / 1024.0
     return when {
-        mb >= 1.0 -> String.format(Locale.US, "%.1f MB", mb)
-        kb >= 1.0 -> String.format(Locale.US, "%.0f KB", kb)
-        else -> "$bytes B"
+        mb >= 1.0 -> String.format(Locale.getDefault(), "%.1f MB", mb)
+        kb >= 1.0 -> String.format(Locale.getDefault(), "%.0f KB", kb)
+        else -> String.format(Locale.getDefault(), "%d B", bytes)
     }
 }
 
 private fun formatVaultDate(epochMs: Long): String {
     if (epochMs <= 0L) return ""
-    // Cached formatter: this runs once per row of the vault grid and its lists, so building a
-    // SimpleDateFormat here was a locale-data load and a Calendar allocation per row on scroll.
-    return com.wa.beastclient.core.i18n.DateFormatCache.format("MMM d · h:mm a", epochMs)
+    // Cached formatter: this runs once per row of the vault grid and its lists. The pattern comes
+    // from the phone's locale, so the date reads the way that language writes dates.
+    val use24Hour = com.wa.beastclient.domain.stealth.StealthMatrixManager.defaultUse24Hour()
+    val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+        dateSkeleton = "MMMd",
+        timeSkeleton = if (use24Hour) "Hm" else "hm"
+    )
+    return com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, epochMs)
 }
 
 /**

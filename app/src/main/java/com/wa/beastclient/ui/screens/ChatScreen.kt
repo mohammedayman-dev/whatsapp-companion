@@ -396,9 +396,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sin
@@ -6128,11 +6126,16 @@ fun ChatScreen(
             when {
                 callMsg.durationSec in 1..59 -> appString(R.string.chat_sec, callMsg.durationSec)
                 callMsg.durationSec >= 60 -> appString(R.string.chat_min, (callMsg.durationSec + 30) / 60)
-                else -> "No answer"
+                else -> appString(R.string.call_text_no_answer)
             }
-        } ?: "No answer"
-        val formattedTime = remember(callMsg.timestamp) {
-            SimpleDateFormat("MMM d, yyyy · h:mm:ss a", Locale.getDefault()).format(Date(callMsg.timestamp))
+        } ?: appString(R.string.call_text_no_answer)
+        val callInfoUse24Hour = StealthMatrixManager.defaultUse24Hour()
+        val formattedTime = remember(callMsg.timestamp, callInfoUse24Hour) {
+            val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+                dateSkeleton = "yMMMd",
+                timeSkeleton = if (callInfoUse24Hour) "Hms" else "hms"
+            )
+            com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, callMsg.timestamp)
         }
         AlertDialog(
             onDismissRequest = { callInfoDialogTarget = null },
@@ -8537,7 +8540,10 @@ private fun formatChatDateHeader(timestamp: Long): String {
             target.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) -> appString(R.string.chat_today)
         target.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
             target.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> appString(R.string.chat_yesterday)
-        else -> com.wa.beastclient.core.i18n.DateFormatCache.format("MMMM d, yyyy", timestamp)
+        else -> com.wa.beastclient.core.i18n.DateFormatCache.format(
+            com.wa.beastclient.core.i18n.LocaleDatePatterns.forSkeleton("yMMMMd"),
+            timestamp
+        )
     }
 }
 
@@ -9465,10 +9471,11 @@ private fun decodeQuotedThumbnailBitmap(path: String, isVideo: Boolean): ImageBi
 
 private fun formatMediaSizeLabel(bytes: Long): String {
     if (bytes <= 0L) return ""
+    val locale = Locale.getDefault()
     return if (bytes >= 1024L * 1024L) {
-        String.format(Locale.US, " · %.1f MB", bytes.toDouble() / (1024.0 * 1024.0))
+        String.format(locale, " · %.1f MB", bytes.toDouble() / (1024.0 * 1024.0))
     } else {
-        " · ${maxOf(1L, bytes / 1024L)} KB"
+        String.format(locale, " · %d KB", maxOf(1L, bytes / 1024L))
     }
 }
 
@@ -9476,7 +9483,7 @@ private fun formatVideoDuration(seconds: Int): String {
     val s = seconds.coerceAtLeast(0)
     val mins = s / 60
     val rem = s % 60
-    return String.format(Locale.US, "%d:%02d", mins, rem)
+    return String.format(Locale.getDefault(), "%d:%02d", mins, rem)
 }
 
 internal data class SenderDisplayInfo(
@@ -10038,7 +10045,7 @@ private fun GroupParticipantActionSheet(
                 )
                 ParticipantQuickActionButton(
                     icon = Icons.Rounded.Videocam,
-                    label = "Video",
+                    label = appString(R.string.ui_contact_info_video),
                     onClick = onVideoCall
                 )
                 ParticipantQuickActionButton(

@@ -476,7 +476,10 @@ internal fun formatMessageDateTime(
 ): String {
     if (epochMs <= 0L) return ""
     val normalizedMs = if (epochMs < 10_000_000_000L) epochMs * 1000L else epochMs
-    val dateStr = com.wa.beastclient.core.i18n.DateFormatCache.format("dd MMM yyyy", normalizedMs)
+    val dateStr = com.wa.beastclient.core.i18n.DateFormatCache.format(
+        com.wa.beastclient.core.i18n.LocaleDatePatterns.forSkeleton("yMMMd"),
+        normalizedMs
+    )
     val clockStr = formatMessageClock(normalizedMs, includeSeconds = showSeconds, use24Hour = use24Hour)
     return if (clockStr.isNotBlank()) "$dateStr · $clockStr" else dateStr
 }

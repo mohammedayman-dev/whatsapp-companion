@@ -145,6 +145,9 @@ fun formatRecurrenceLabel(repeatType: ScheduledRepeatType, customDays: List<Int>
 
 fun formatScheduledDateTime(epochMs: Long, is24Hour: Boolean = false): String {
     if (epochMs <= 0L) return appString(R.string.scheduled_message_models_not_set)
-    val pattern = if (is24Hour) "MMM d, yyyy · HH:mm" else "MMM d, yyyy · h:mm a"
+    val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+        dateSkeleton = "yMMMd",
+        timeSkeleton = if (is24Hour) "Hm" else "hm"
+    )
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(epochMs))
 }

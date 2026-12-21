@@ -10031,7 +10031,10 @@ fun formatFullDateTime(
     use24Hour: Boolean = StealthMatrixManager.defaultUse24Hour()
 ): String {
     if (epochMs <= 0L) return ""
-    val pattern = if (use24Hour) "MMM d · HH:mm" else "MMM d · h:mm a"
+    val pattern = com.wa.beastclient.core.i18n.LocaleDatePatterns.dateTime(
+        dateSkeleton = "MMMd",
+        timeSkeleton = if (use24Hour) "Hm" else "hm"
+    )
     return com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, epochMs)
 }
 
