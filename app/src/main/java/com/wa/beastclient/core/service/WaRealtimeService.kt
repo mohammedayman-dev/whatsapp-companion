@@ -28,6 +28,7 @@ import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import androidx.core.content.LocusIdCompat
+import androidx.room.withTransaction
 import com.wa.beastclient.BubbleChatActivity
 import com.wa.beastclient.MainActivity
 import com.wa.beastclient.BuildConfig
@@ -742,8 +743,8 @@ class WaRealtimeService : Service() {
                 dao.clearGroupJidChatSenderPreviews()
                 healGroupLastSenderNames()
                 healDuplicateLidChatsLocally(queryRustBridge = false)
-                dao.getChatsWithReactionPreview().forEach { chat ->
-                    val latest = dao.getLatestMessageForChat(chat.jid) ?: return@forEach
+                inBatches(dao.getChatsWithReactionPreview()) { chat ->
+                    val latest = dao.getLatestMessageForChat(chat.jid) ?: return@inBatches
                     val realPreview = WaDao.previewTextFor(latest)
                     if (!realPreview.contains(" reacted ")) {
                         val latestSenderName = if (latest.isFromMe) "" else latest.senderName.ifBlank { latest.senderJid.substringBefore("@") }
@@ -761,7 +762,7 @@ class WaRealtimeService : Service() {
                         )
                     }
                 }
-                dao.getChatsWithBlankPreview().forEach { chat ->
+                inBatches(dao.getChatsWithBlankPreview()) { chat ->
                     val latest = dao.getLatestMessageForChat(chat.jid)
                     if (latest != null) {
                         val latestSenderName = if (latest.isFromMe) "" else latest.senderName.ifBlank { latest.senderJid.substringBefore("@") }
@@ -779,7 +780,7 @@ class WaRealtimeService : Service() {
                         )
                     }
                 }
-                dao.getAllChatsOnce().forEach { chat ->
+                inBatches(dao.getAllChatsOnce()) { chat ->
                     if (DeviceContactFallbackResolver.isUsableDisplayName(chat.name, chat.jid)) {
                         pushnameCache[chat.jid] = chat.name
                     } else if (!chat.isGroup) {
@@ -797,6 +798,26 @@ class WaRealtimeService : Service() {
                 }
                 DeviceContactFallbackResolver.backfillMissingContactNames(applicationContext, dao)
                 purgeExpiredEphemeralIfNeeded()
+            }
+        }
+    }
+
+    /**
+     * Runs [block] over [items] with one Room transaction per [CHAT_HEAL_BATCH] items.
+     *
+     * The heal passes above rewrite one chats row at a time. Each write outside a transaction is
+     * its own commit, and each commit wakes every observer of the chats table: on an account with
+     * a few thousand chats the first seconds after launch spent thousands of fsyncs writing them
+     * and re-ran the chat list query just as often, which is what the Home list was rebuilding
+     * through while the app opened. Batching keeps transactions short so the bridge can still
+     * insert incoming messages between them.
+     */
+    private suspend fun <T> inBatches(items: List<T>, block: suspend (T) -> Unit) {
+        if (items.isEmpty()) return
+        val db = WaUiDatabase.getInstance(applicationContext)
+        for (batch in items.chunked(CHAT_HEAL_BATCH)) {
+            db.withTransaction {
+                for (item in batch) block(item)
             }
         }
     }
@@ -5760,6 +5781,9 @@ class WaRealtimeService : Service() {
          * closed app doesn't leave dots forever.
          */
         const val TYPING_SAFETY_TIMEOUT_MS = 25_000L
+
+        /** Chats rewritten per transaction by [inBatches] during startup maintenance. */
+        private const val CHAT_HEAL_BATCH = 200
 
         private val _typingSenderNames = MutableStateFlow<Map<String, String>>(emptyMap())
 
