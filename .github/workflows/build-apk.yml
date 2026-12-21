@@ -116,6 +116,35 @@ jobs:
           WUPP_KEY_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
         run: gradle assembleRelease -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
 
+      # The universal APK is for phones we cannot identify. x86_64 is only in the build for the
+      # emulator smoke test, so trim it and re-sign with the same key: 114 MB becomes about 85 MB.
+      - name: Trim the emulator-only ABI out of the universal APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          WUPP_KEYSTORE_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
+          WUPP_KEY_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
+          WUPP_KEY_ALIAS: ${{ secrets.WUPP_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          UNIVERSAL="$(ls app/build/outputs/apk/release/*universal*.apk)"
+          WORK="$RUNNER_TEMP/universal"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          cp "$UNIVERSAL" "$WORK/trimmed.apk"
+          zip -q -d "$WORK/trimmed.apk" 'lib/x86_64/*' 'lib/x86/*' 'META-INF/*.RSA' 'META-INF/*.SF' 'META-INF/*.MF'
+          if unzip -l "$WORK/trimmed.apk" | grep -qE 'lib/(x86_64|x86)/'; then
+            echo "::error::emulator-only libraries are still in the universal APK"
+            exit 1
+          fi
+          "$BT/zipalign" -P 16 -f 4 "$WORK/trimmed.apk" "$WORK/aligned.apk"
+          "$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/signing/release.jks" \
+            --ks-key-alias "$WUPP_KEY_ALIAS" \
+            --ks-pass env:WUPP_KEYSTORE_PASSWORD \
+            --key-pass env:WUPP_KEY_PASSWORD \
+            --out "$UNIVERSAL" "$WORK/aligned.apk"
+          echo "universal APK trimmed: $(du -h "$UNIVERSAL" | cut -f1)"
+
       - name: Verify every release APK is signed with the one key and keeps the Rust bridge
         if: github.ref == 'refs/heads/main'
         run: |
