@@ -83,6 +83,10 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
 
+      # Unit tests run on every push, so a regression fails the build instead of shipping.
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
+
       - name: Upload debug APK
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
