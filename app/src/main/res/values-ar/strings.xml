@@ -1660,13 +1660,13 @@
     <string name="settings_category_account_subtitle">الملف الشخصي، الجهاز المرتبط، خصوصية واتساب</string>
     <string name="settings_category_privacy_subtitle">وضع الشبح، العلامتان الزرقاوان، قفل التطبيق</string>
     <string name="settings_category_calls_subtitle">محرك VoIP، الحماية من المكالمات، التسجيل</string>
-    <string name="settings_category_media_label">الوسائط والتخزين</string>
-    <string name="settings_category_media_subtitle">التنزيل التلقائي، الخزنات، الملصقات</string>
+    <string name="settings_category_media_label">الدردشات والوسائط</string>
+    <string name="settings_category_media_subtitle">سلوك الدردشة، التنزيل، الخزنات، الملصقات</string>
     <string name="settings_category_appearance_label">المظهر</string>
     <string name="settings_category_appearance_subtitle">السمات، الخلفية، شريط التنقل</string>
     <string name="settings_category_alerts_subtitle">التنبيهات، المعاينات، الاهتزاز</string>
-    <string name="settings_category_updates_label">المساعدة والتحديثات</string>
-    <string name="settings_category_updates_subtitle">تحديثات التطبيق، الملاحظات، التشخيص</string>
+    <string name="settings_category_updates_label">حول</string>
+    <string name="settings_category_updates_subtitle">الإصدار، التحديثات، الملاحظات، التشخيص</string>
     <string name="sticker_studio_source_text_label">نص ورموز تعبيرية</string>
     <string name="sticker_cut_shape_square_label">كامل</string>
     <string name="sticker_cut_shape_rounded_label">مستدير</string>
