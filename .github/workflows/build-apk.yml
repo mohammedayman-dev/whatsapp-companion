@@ -1,7 +1,8 @@
-name: Build debug APK
+name: Build APK
 
-# One workflow, one purpose: produce an installable debug APK with the native
-# engine inside it. Runs on every push and on demand.
+# One workflow, one purpose: produce an installable APK with the native engine
+# inside it, plus a minified, signed release build for daily use.
+# Runs on every push and on demand.
 
 on:
   push:
@@ -70,10 +71,116 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: wupp-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WUPP_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::WUPP_KEYSTORE_BASE64 secret is missing; the release build cannot be signed"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/release.jks"
+          chmod 600 "$RUNNER_TEMP/signing/release.jks"
+          echo "keystore bytes: $(stat -c %s "$RUNNER_TEMP/signing/release.jks")"
+
+      - name: Build signed, minified release APK (R8)
+        env:
+          WUPP_KEYSTORE_FILE: ${{ runner.temp }}/signing/release.jks
+          WUPP_KEYSTORE_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
+          WUPP_KEY_ALIAS: ${{ secrets.WUPP_KEY_ALIAS }}
+          WUPP_KEY_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
+
+      - name: Verify the release APK is signed and keeps the Rust bridge
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)"
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --print-certs "$APK"
+          # R8 renames everything it can; the JNI bridge and its methods are kept by
+          # proguard-rules.pro, so their names must still be in the dex.
+          TMP="$(mktemp -d)"
+          unzip -q -o "$APK" 'classes*.dex' -d "$TMP"
+          if ! grep -r -q -a "com/wa/bridge/whatsbridge/Whatsbridge" "$TMP"; then
+            echo "::error::R8 dropped com.wa.bridge.whatsbridge.Whatsbridge from the release dex"
+            exit 1
+          fi
+          if ! grep -r -q -a "syncContactsAndAvatars" "$TMP"; then
+            echo "::error::reflected bridge method syncContactsAndAvatars is missing from the release dex"
+            exit 1
+          fi
+          echo "bridge classes and reflected method names survived R8"
+
+      - name: Upload release APK (arm64-v8a)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wupp-release-apk
+          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload x86_64 release APK for the emulator smoke test
+        uses: actions/upload-artifact@v4
+        with:
+          name: wupp-release-smoke-x86_64
+          path: app/build/outputs/apk/release/*x86_64*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report APK sizes
+        run: |
+          set -euo pipefail
+          ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+          for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            printf '%-55s %s bytes (%s MiB)\n' "$(basename "$f")" "$(stat -c %s "$f")" "$(( $(stat -c %s "$f") / 1048576 ))"
+          done
+
+  smoke:
+    name: Release APK smoke test (emulator)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wupp-release-smoke-x86_64
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the minified build and start it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -euo pipefail
+            adb install -r apk/*.apk
+            adb logcat -c || true
+            adb shell am start -W -n com.mohammed.wuppbuild/com.wa.beastclient.MainActivity
+            sleep 20
+            echo "process: $(adb shell pidof com.mohammed.wuppbuild || echo MISSING)"
+            adb logcat -d -b crash | tail -60 || true
+            if adb logcat -d -b crash | grep -q "FATAL EXCEPTION"; then
+              echo "::error::the minified build crashed on start"
+              exit 1
+            fi
+            adb shell pidof com.mohammed.wuppbuild

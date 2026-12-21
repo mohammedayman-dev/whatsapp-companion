@@ -46,9 +46,19 @@ val signingProps = Properties().apply {
         signingPropsFile.inputStream().use { load(it) }
     }
 }
-val hasLocalSigningKey: Boolean = signingProps.getProperty("storeFile")?.let {
-    rootProject.file(it).exists()
-} == true
+// CI signs from environment variables so the keystore and its password live in the
+// repository's encrypted secrets, never in a file that could be committed.
+val envStoreFile: String? = System.getenv("WUPP_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+val envStorePassword: String? = System.getenv("WUPP_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val envKeyAlias: String? = System.getenv("WUPP_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val envKeyPassword: String? = System.getenv("WUPP_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = (envStoreFile ?: signingProps.getProperty("storeFile"))
+    ?.let { rootProject.file(it) }
+val releaseStorePassword: String? = envStorePassword ?: signingProps.getProperty("storePassword")
+val releaseKeyAlias: String? = envKeyAlias ?: signingProps.getProperty("keyAlias")
+val releaseKeyPassword: String? = envKeyPassword ?: signingProps.getProperty("keyPassword")
+val hasLocalSigningKey: Boolean = releaseStoreFile?.exists() == true
 
 android {
     namespace = "com.wa.beastclient"
@@ -78,20 +88,22 @@ android {
     signingConfigs {
         if (hasLocalSigningKey) {
             create("release") {
-                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
-                storePassword = signingProps.getProperty("storePassword")
-                keyAlias = signingProps.getProperty("keyAlias")
-                keyPassword = signingProps.getProperty("keyPassword")
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
 
+    // The engine is built for arm64-v8a in CI and that is the APK for the phone. x86_64 is
+    // built alongside it only so the emulator job can start the same minified code.
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
-            isUniversalApk = true
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
         }
     }
 
@@ -143,7 +155,9 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            // Keep the engine .so uncompressed and page-aligned: no copy at install and a
+            // faster first start, at the cost of a slightly larger download.
+            useLegacyPackaging = false
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
