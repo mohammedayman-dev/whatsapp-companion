@@ -190,20 +190,29 @@ jobs:
         run: |
           set -euo pipefail
           TAG="build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Build ${GITHUB_RUN_NUMBER} (Wupp 0.2.0)" \
-            --notes "Automatic build of commit ${GITHUB_SHA:0:7}.
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Build ${GITHUB_RUN_NUMBER} (Wupp ${WUPP_VERSION_NAME})" \
+              --notes "Automatic build of commit ${GITHUB_SHA:0:7}.
 
           Pick the APK that matches the phone:
           - universal: installs on any device, largest
           - arm64-v8a: 64-bit phones (almost every phone from the last few years)
           - armeabi-v7a: older 32-bit phones
 
-          Debug and x86_64 builds are workflow artifacts only." \
-            app/build/outputs/apk/release/*universal*.apk \
-            app/build/outputs/apk/release/*arm64-v8a*.apk \
-            app/build/outputs/apk/release/*armeabi-v7a*.apk
+          Debug and x86_64 builds are workflow artifacts only."
+          fi
+          # One asset at a time with --clobber: a retry then replaces instead of failing with
+          # "ReleaseAsset.name already exists", which is what a parallel upload can hit.
+          for apk in app/build/outputs/apk/release/*universal*.apk \
+                     app/build/outputs/apk/release/*arm64-v8a*.apk \
+                     app/build/outputs/apk/release/*armeabi-v7a*.apk; do
+            echo "uploading $apk"
+            gh release upload "$TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | "\(.name) \(.size) bytes"'
 
   smoke:
     name: Release APK smoke test (emulator)
