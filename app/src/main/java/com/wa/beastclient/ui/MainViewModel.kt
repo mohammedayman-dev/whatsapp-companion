@@ -412,6 +412,13 @@ private const val DB_LIST_THROTTLE_MS = 250L
 /** Give up pre-loading a pressed chat after this long (the chat screen loads it anyway). */
 private const val PREWARM_TIMEOUT_MS = 2_000L
 
+/**
+ * Upper bound for the per-session sender and quoted-message lookup maps. Nothing else clears
+ * them while the app stays open, so a long session with many groups kept every name it ever
+ * resolved, and each new entry copied the whole map to publish it.
+ */
+internal const val MAX_LOOKUP_META_ENTRIES = 4096
+
 /** How many chats from the top of Home get their newest messages loaded while Home is idle. */
 internal const val TOP_CHAT_PREWARM_COUNT = 4
 
@@ -3601,7 +3608,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             if (parsed.isNotEmpty()) {
-                _participantMeta.value = _participantMeta.value + parsed
+                _participantMeta.value = (_participantMeta.value + parsed).cappedLookupMeta()
             }
         }
     }
@@ -3635,13 +3642,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             if (resolved.isNotEmpty()) {
-                _quotedMsgMeta.value = _quotedMsgMeta.value + resolved
+                _quotedMsgMeta.value = (_quotedMsgMeta.value + resolved).cappedLookupMeta()
             }
             if (discoveredJids.isNotEmpty()) {
                 resolveParticipantsLocally(discoveredJids)
             }
         }
     }
+
+    /**
+     * Keeps a lookup map under [MAX_LOOKUP_META_ENTRIES], dropping the oldest quarter when it
+     * grows past it. Entries are cheap to rebuild - the screens that need a name ask for it again
+     * when they open - so dropping old ones costs nothing, while keeping every name a session ever
+     * resolved does.
+     */
+    private fun <V> Map<String, V>.cappedLookupMeta(): Map<String, V> =
+        if (size <= MAX_LOOKUP_META_ENTRIES) {
+            this
+        } else {
+            entries.toList().takeLast(MAX_LOOKUP_META_ENTRIES * 3 / 4)
+                .associate { it.key to it.value }
+        }
 
     fun requestFullProfilePicture(jid: String) {
         if (jid.isBlank()) return
