@@ -34,7 +34,7 @@ jobs:
           workspaces: rustbridge
           prefix-key: build-apk-arm64-v1
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
 
