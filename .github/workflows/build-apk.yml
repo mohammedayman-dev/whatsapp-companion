@@ -150,6 +150,7 @@ jobs:
               echo "::error::$APK carries versionCode $CODE, which does not install over the published build-43 (20000012)"
               exit 1
             fi
+            printf 'sha256 %s  %s\n' "$(sha256sum "$APK" | cut -d" " -f1)" "$(basename "$APK")"
           done
 
       - name: Trim the emulator-only ABI out of the universal APK
