@@ -199,7 +199,16 @@ object AppLogManager {
             if (urgent || pendingLines.size >= 32) {
                 scheduledFlush?.cancel(false)
                 scheduledFlush = null
-                flushPendingLocked(ctx)
+                // Hand the write to the log thread instead of doing it here. An ERROR or a crash
+                // line logged from the main thread used to append to the file on that thread,
+                // after a length() check that can rotate a 512 KB log: disk I/O inside a frame,
+                // and while holding the lock the flush thread also needs. A line still pending
+                // when the process dies is written by recordUncaughtCrash, which flushes
+                // synchronously itself before it builds the crash report.
+                val flushCtx = ctx
+                logFlushExecutor.execute {
+                    synchronized(writeLock) { flushPendingLocked(flushCtx) }
+                }
             } else if (scheduledFlush == null || scheduledFlush?.isDone == true) {
                 scheduledFlush = logFlushExecutor.schedule(
                     {

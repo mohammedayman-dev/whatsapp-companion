@@ -66,7 +66,6 @@ import com.wa.beastclient.ui.motion.WuppMotion
 import com.wa.beastclient.ui.screens.ContactAvatar
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.WuppTextSize
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -458,9 +457,13 @@ internal fun formatInfoDateTime(
     val day = when {
         ms >= startOfDay -> appString(R.string.chat_today)
         ms >= startOfDay - dayMs -> appString(R.string.chat_yesterday)
-        ms >= startOfDay - 6 * dayMs -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(ms))
+        ms >= startOfDay - 6 * dayMs -> com.wa.beastclient.core.i18n.DateFormatCache.format("EEEE", ms)
         then.get(Calendar.YEAR) == today.get(Calendar.YEAR) ->
-            SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMMd"), Locale.getDefault()).format(Date(ms))
+            // Cached formatters: this runs once per row of the message info page.
+            com.wa.beastclient.core.i18n.DateFormatCache.format(
+                DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMMd"),
+                ms
+            )
         else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.getDefault()).format(Date(ms))
     }
     return appString(R.string.message_info_day_time, day, clock)
@@ -473,7 +476,7 @@ internal fun formatMessageDateTime(
 ): String {
     if (epochMs <= 0L) return ""
     val normalizedMs = if (epochMs < 10_000_000_000L) epochMs * 1000L else epochMs
-    val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(normalizedMs))
+    val dateStr = com.wa.beastclient.core.i18n.DateFormatCache.format("dd MMM yyyy", normalizedMs)
     val clockStr = formatMessageClock(normalizedMs, includeSeconds = showSeconds, use24Hour = use24Hour)
     return if (clockStr.isNotBlank()) "$dateStr · $clockStr" else dateStr
 }

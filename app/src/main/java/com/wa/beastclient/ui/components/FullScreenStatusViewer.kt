@@ -97,8 +97,6 @@ import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import com.wa.beastclient.ui.theme.WuppTextSize
@@ -1155,7 +1153,8 @@ private fun formatStatusRelativeTime(
         diffMin < 1L -> appString(R.string.full_screen_status_viewer_just_now)
         diffMin == 1L -> appString(R.string.full_screen_status_viewer_1_minute_ago)
         diffMin < 60L -> appString(R.string.full_screen_status_viewer_minutes_ago, diffMin)
-        diffMin < 24 * 60L -> appString(R.string.full_screen_status_viewer_today) + SimpleDateFormat(timePat, Locale.getDefault()).format(Date(epochMs))
-        else -> SimpleDateFormat("MMM d, $timePat", Locale.getDefault()).format(Date(epochMs))
+        diffMin < 24 * 60L -> appString(R.string.full_screen_status_viewer_today) + com.wa.beastclient.core.i18n.DateFormatCache.format(timePat, epochMs)
+        // Cached formatter: this runs for the status on screen every time the viewer settles.
+        else -> com.wa.beastclient.core.i18n.DateFormatCache.format("MMM d, $timePat", epochMs)
     }
 }

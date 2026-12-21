@@ -106,8 +106,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import com.wa.beastclient.ui.theme.WuppTextSize
 import com.wa.beastclient.ui.theme.WuppRadius
@@ -153,7 +151,9 @@ private fun formatFileBytes(bytes: Long): String {
 
 private fun formatVaultDate(epochMs: Long): String {
     if (epochMs <= 0L) return ""
-    return SimpleDateFormat("MMM d · h:mm a", Locale.getDefault()).format(Date(epochMs))
+    // Cached formatter: this runs once per row of the vault grid and its lists, so building a
+    // SimpleDateFormat here was a locale-data load and a Calendar allocation per row on scroll.
+    return com.wa.beastclient.core.i18n.DateFormatCache.format("MMM d · h:mm a", epochMs)
 }
 
 /**
