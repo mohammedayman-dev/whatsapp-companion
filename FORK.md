@@ -51,6 +51,24 @@ bash rustbridge/build-android.sh
 The native library needs a machine with at least 4 GB of RAM; the engine's
 generated protobuf crate (`waproto`) is killed by the OOM killer below that.
 
+## Signing key: never regenerate
+
+Every build is signed with one key, so a new APK installs in place over the
+previous one.
+
+- Keystore: `wupp-release.jks`, alias `wupp-release`, certificate SHA-256
+  `FF:B1:F4:A6:61:A3:89:BE:44:06:7A:0D:87:DF:4F:9A:6E:A0:F2:3C:37:8F:FC:CF:AB:AB:D6:A3:6B:1F:D1:01`.
+- The keystore is not in this repository. CI reads it from the repository
+  secret `WUPP_KEYSTORE_BASE64`, and its password from `WUPP_KEYSTORE_PASSWORD`;
+  the same password is kept in the owner's vault entry "WhatsApp companion
+  release keystore".
+- Do not regenerate, replace or rotate this key. A new key cannot install over
+  a build signed with the old one, so an in-place update would break for
+  everyone who already has the app.
+- The version code is `2,000,000 + commit count`, so every new commit builds
+  with a higher version code and Android treats it as an update. The version
+  name is `0.2.0-build.<commit count>`.
+
 ## Note on leftover upstream refs
 
 The clone this repository was built from still has the upstream remote and its

@@ -12,11 +12,21 @@ jobs:
   build:
     name: Android build (Rust + Gradle)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Compute version code and name
+        run: |
+          set -euo pipefail
+          COUNT="$(git rev-list --count HEAD)"
+          # 2,000,000 + commit count: always increases with a new build and stays far above
+          # the version codes any earlier APK of this app carried, so Android installs it as
+          # an update instead of refusing it as a downgrade.
+          echo "WUPP_VERSION_CODE=$(( 2000000 + COUNT ))" >> "$GITHUB_ENV"
+          echo "WUPP_VERSION_NAME=0.2.0-build.${COUNT}" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -27,7 +37,7 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -42,11 +52,11 @@ jobs:
       - name: Install SDK packages and NDK
         run: sdkmanager "ndk;27.0.12077973" "platforms;android-37.2" "build-tools;36.0.0"
 
-      - name: Build the engine library (arm64-v8a)
+      - name: Build the engine library (arm64-v8a, armeabi-v7a, x86_64)
         env:
           ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
-          WUPP_RUST_ABIS: arm64-v8a
+          WUPP_RUST_ABIS: arm64-v8a armeabi-v7a x86_64
         run: bash rustbridge/build-android.sh
 
       - name: Verify 16 KB ELF alignment
@@ -101,16 +111,32 @@ jobs:
           WUPP_KEY_PASSWORD: ${{ secrets.WUPP_KEYSTORE_PASSWORD }}
         run: gradle assembleRelease -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
 
-      - name: Verify the release APK is signed and keeps the Rust bridge
+      - name: Verify every release APK is signed with the one key and keeps the Rust bridge
         run: |
           set -euo pipefail
-          APK="$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)"
           BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
-          "$BT/apksigner" verify --print-certs "$APK"
+          APKS="$(ls app/build/outputs/apk/release/*.apk)"
+          test -n "$APKS"
+          DIGEST=""
+          for APK in $APKS; do
+            CERTS="$("$BT/apksigner" verify --print-certs "$APK" | grep -m1 "certificate SHA-256 digest" | awk -F': ' '{print $2}')"
+            if [ -z "$CERTS" ]; then
+              echo "::error::$APK is not signed"
+              exit 1
+            fi
+            echo "$(basename "$APK"): signed, cert SHA-256 $CERTS"
+            if [ -z "$DIGEST" ]; then
+              DIGEST="$CERTS"
+            elif [ "$DIGEST" != "$CERTS" ]; then
+              echo "::error::$APK is signed with a different key than the other APKs"
+              exit 1
+            fi
+          done
+          echo "all release APKs share signing key $DIGEST"
           # R8 renames everything it can; the JNI bridge and its methods are kept by
           # proguard-rules.pro, so their names must still be in the dex.
           TMP="$(mktemp -d)"
-          unzip -q -o "$APK" 'classes*.dex' -d "$TMP"
+          unzip -q -o "$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)" 'classes*.dex' -d "$TMP"
           if ! grep -r -q -a "com/wa/bridge/whatsbridge/Whatsbridge" "$TMP"; then
             echo "::error::R8 dropped com.wa.bridge.whatsbridge.Whatsbridge from the release dex"
             exit 1
@@ -121,11 +147,14 @@ jobs:
           fi
           echo "bridge classes and reflected method names survived R8"
 
-      - name: Upload release APK (arm64-v8a)
+      - name: Upload release APKs (universal, arm64-v8a, armeabi-v7a)
         uses: actions/upload-artifact@v4
         with:
           name: wupp-release-apk
-          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          path: |
+            app/build/outputs/apk/release/*universal*.apk
+            app/build/outputs/apk/release/*arm64-v8a*.apk
+            app/build/outputs/apk/release/*armeabi-v7a*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -144,6 +173,28 @@ jobs:
           for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
             printf '%-55s %s bytes (%s MiB)\n' "$(basename "$f")" "$(stat -c %s "$f")" "$(( $(stat -c %s "$f") / 1048576 ))"
           done
+
+      - name: Publish the APKs on a GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Build ${GITHUB_RUN_NUMBER} (Wupp 0.2.0)" \
+            --notes "Automatic build of commit ${GITHUB_SHA:0:7}.
+
+          Pick the APK that matches the phone:
+          - universal: installs on any device, largest
+          - arm64-v8a: 64-bit phones (almost every phone from the last few years)
+          - armeabi-v7a: older 32-bit phones
+
+          Debug and x86_64 builds are workflow artifacts only." \
+            app/build/outputs/apk/release/*universal*.apk \
+            app/build/outputs/apk/release/*arm64-v8a*.apk \
+            app/build/outputs/apk/release/*armeabi-v7a*.apk
 
   smoke:
     name: Release APK smoke test (emulator)

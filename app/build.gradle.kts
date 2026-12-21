@@ -96,14 +96,14 @@ android {
         }
     }
 
-    // The engine is built for arm64-v8a in CI and that is the APK for the phone. x86_64 is
-    // built alongside it only so the emulator job can start the same minified code.
+    // One APK per phone generation plus a universal fallback. The engine is cross-compiled
+    // for all three ABIs in CI; x86_64 exists for the emulator smoke test.
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = false
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
         }
     }
 
