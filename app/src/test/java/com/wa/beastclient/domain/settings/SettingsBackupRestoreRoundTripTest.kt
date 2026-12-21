@@ -16,6 +16,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The whole backup trip a user takes: export the settings, keep the JSON, restore it later.
@@ -28,6 +31,7 @@ import org.junit.Test
  * vault lock and wallpaper paths are deliberately left out.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class SettingsBackupRestoreRoundTripTest {
 
     @Before
