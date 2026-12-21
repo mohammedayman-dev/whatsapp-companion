@@ -7012,6 +7012,18 @@ class WaRealtimeService : Service() {
                 var durationSec = 0
                 if (sourceFile != null) {
                     val prepared = EagerMediaVault.prepareOutboundMedia(context, sourceFile, mimeType, OutboundQualityMode.HD)
+                    // The bridge reads the whole file into memory before uploading it, so a long
+                    // video would take the app down instead of posting. Refuse it with a sentence
+                    // the person can act on.
+                    if (statusMediaTooLarge(prepared.file.length())) {
+                        error(
+                            appString(
+                                R.string.status_media_too_large,
+                                prepared.file.length() / (1024 * 1024),
+                                MAX_STATUS_MEDIA_BYTES / (1024 * 1024)
+                            )
+                        )
+                    }
                     outMime = prepared.mimeType
                     val isVideo = outMime.startsWith("video/", ignoreCase = true)
                     kind = if (isVideo) "video" else "image"
@@ -7051,6 +7063,16 @@ class WaRealtimeService : Service() {
                 result.optInt("recipients")
             }
         }
+
+        /**
+         * The largest file that may be posted as a status. The engine reads the file into memory
+         * before uploading it, so this is a memory guard, not a copy of WhatsApp's own limit: it
+         * sits far above anything WhatsApp accepts, and only stops a file that would run the app
+         * out of memory.
+         */
+        internal const val MAX_STATUS_MEDIA_BYTES: Long = 64L * 1024 * 1024
+
+        internal fun statusMediaTooLarge(bytes: Long): Boolean = bytes > MAX_STATUS_MEDIA_BYTES
 
         /** Turns the bridge's STATUS_* codes into something a person can act on. */
         private fun statusPostErrorMessage(raw: String): String = when {
