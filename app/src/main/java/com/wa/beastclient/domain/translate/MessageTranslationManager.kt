@@ -2,6 +2,8 @@ package com.wa.beastclient.domain.translate
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
@@ -32,10 +34,16 @@ object MessageTranslationManager {
     private const val KEY_TARGET_LANGUAGE = "translate_target_language"
     private const val KEY_CACHE = "translate_cache"
     private const val MAX_CACHE_ENTRIES = 400
+    /** Writes to disk are coalesced: a whole conversation translates in one burst, not 40 writes. */
+    private const val CACHE_FLUSH_DELAY_MS = 2_000L
 
     private lateinit var prefs: SharedPreferences
     private val translators = mutableMapOf<String, Translator>()
     private val memoryCache = LinkedHashMap<String, String>()
+    private val flushHandler = Handler(Looper.getMainLooper())
+    @Volatile private var flushScheduled = false
+    private val flushRunnable = Runnable { flushCacheNow() }
+    private val hexDigits = "0123456789abcdef".toCharArray()
 
     private val _translations = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -182,7 +190,16 @@ object MessageTranslationManager {
 
     private fun cacheKey(text: String, target: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest("$target|$text".toByteArray())
-        return digest.joinToString("") { "%02x".format(it) }
+        // Hand-rolled hex: the old "%02x".format() ran 32 formatter calls for every lookup, which
+        // is the hot path while a conversation translates.
+        val out = CharArray(digest.size * 2)
+        var i = 0
+        for (byte in digest) {
+            val value = byte.toInt() and 0xFF
+            out[i++] = hexDigits[value ushr 4]
+            out[i++] = hexDigits[value and 0x0F]
+        }
+        return String(out)
     }
 
     private fun cachedTranslation(text: String, target: String): String? {
@@ -197,10 +214,26 @@ object MessageTranslationManager {
             val oldest = memoryCache.keys.firstOrNull() ?: break
             memoryCache.remove(oldest)
         }
-        if (::prefs.isInitialized) {
-            val stored = memoryCache.entries.joinToString("\u001F") { "${it.key}\u001E${it.value}" }
-            prefs.edit().putString(KEY_CACHE, stored).apply()
+        scheduleCacheFlush()
+    }
+
+    /** Coalesces cache writes: one disk write per burst instead of one per translated message. */
+    private fun scheduleCacheFlush() {
+        if (!::prefs.isInitialized || flushScheduled) return
+        flushScheduled = true
+        flushHandler.postDelayed(flushRunnable, CACHE_FLUSH_DELAY_MS)
+    }
+
+    private fun flushCacheNow() {
+        flushScheduled = false
+        if (!::prefs.isInitialized) return
+        val stored = buildString {
+            memoryCache.entries.forEachIndexed { index, entry ->
+                if (index > 0) append('\u001F')
+                append(entry.key).append('\u001E').append(entry.value)
+            }
         }
+        prefs.edit().putString(KEY_CACHE, stored).apply()
     }
 
     private fun readCache() {
