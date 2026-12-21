@@ -1,8 +1,10 @@
 package com.wa.beastclient.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -13,7 +15,6 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -80,6 +81,7 @@ class ChatWidget : GlanceAppWidget() {
 
 @Composable
 private fun ChatWidgetContent(chats: List<WidgetChat>) {
+    val context = LocalContext.current
     val background = ColorProvider(Color(0xFF0B141A))
     val primary = ColorProvider(Color(0xFFE9EDEF))
     val secondary = ColorProvider(Color(0xFF8696A0))
@@ -90,7 +92,7 @@ private fun ChatWidgetContent(chats: List<WidgetChat>) {
             .fillMaxSize()
             .background(background)
             .padding(12.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivity(Intent(context, MainActivity::class.java)))
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
