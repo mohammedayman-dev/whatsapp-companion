@@ -127,6 +127,31 @@ jobs:
 
       # The universal APK is for phones we cannot identify. x86_64 is only in the build for the
       # emulator smoke test, so trim it and re-sign with the same key: 114 MB becomes about 85 MB.
+      - name: Read the version the APK reports about itself
+        # The APK's own manifest is the only proof of what a phone will show and of whether it can
+        # install over the previous build. CI used to clone one commit deep, so every APK carried
+        # versionCode 20000012 and Android refused it as a downgrade; this step fails the build if
+        # that ever happens again.
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          APKS="$(ls app/build/outputs/apk/release/*.apk || true)"
+          test -n "$APKS"
+          for APK in $APKS; do
+            LINE="$("$BT/aapt2" dump badging "$APK" | head -n 1)"
+            CODE="$(printf '%s' "$LINE" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+            NAME="$(printf '%s' "$LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+            printf '%s: versionCode=%s versionName=%s\n' "$(basename "$APK")" "$CODE" "$NAME"
+            if [ -z "$CODE" ]; then
+              echo "::error::$APK has no versionCode in its manifest"
+              exit 1
+            fi
+            if [ "$CODE" -le 20000012 ]; then
+              echo "::error::$APK carries versionCode $CODE, which does not install over the published build-43 (20000012)"
+              exit 1
+            fi
+          done
+
       - name: Trim the emulator-only ABI out of the universal APK
         if: github.ref == 'refs/heads/main'
         env:
