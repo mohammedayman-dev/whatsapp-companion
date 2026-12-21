@@ -612,6 +612,11 @@ fun HomeScreen(
     val bulkResult by viewModel.bulkVerifyOutput.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Read from the installed package, not the compiled constant, so the number on screen always
+    // matches the APK the user actually has.
+    val installedVersionLabel = androidx.compose.runtime.remember(context) {
+        com.wa.beastclient.core.update.InstalledVersion.label(context)
+    }
 
     // One count for the tab badges and the Unread chips, the same rows the Unread chip lists.
     val homeUnreadCounts by viewModel.homeUnreadCounts.collectAsStateWithLifecycle()
@@ -8868,8 +8873,8 @@ private fun ToolsVaultTab(
                             else appString(R.string.home_downloading, st.release.tagName)
                         }
                         is UpdateUiState.ReadyToInstall -> appString(R.string.home_ready_tap_to_install, st.release.tagName)
-                        is UpdateUiState.Error -> if (!st.silent) st.message else appString(R.string.home_installed_v, BuildConfig.VERSION_NAME)
-                        UpdateUiState.Idle -> appString(R.string.home_installed_v, BuildConfig.VERSION_NAME)
+                        is UpdateUiState.Error -> if (!st.silent) st.message else appString(R.string.home_installed_v, installedVersionLabel)
+                        UpdateUiState.Idle -> appString(R.string.home_installed_v, installedVersionLabel)
                     }
                     val updateBadge = when (updateState) {
                         is UpdateUiState.UpdateAvailable -> "NEW"
@@ -8983,7 +8988,7 @@ private fun ToolsVaultTab(
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.CodeBranch,
                             title = appString(R.string.home_github_repository),
-                            subtitle = "${BuildConfig.GITHUB_REPO} · v${BuildConfig.VERSION_NAME}",
+                            subtitle = "${BuildConfig.GITHUB_REPO} · v${installedVersionLabel}",
                             position = ExpressiveSegmentPosition.BOTTOM,
                             onClick = {
                                 val repo = BuildConfig.GITHUB_REPO.trim().trim('/')
@@ -9006,7 +9011,7 @@ private fun ToolsVaultTab(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Wupp · v${BuildConfig.VERSION_NAME}",
+                        text = "Wupp · v${installedVersionLabel}",
                         color = colors.textSecondary.copy(alpha = 0.6f),
                         fontSize = WuppTextSize.BodySmall,
                         fontWeight = FontWeight.Medium

@@ -16,7 +16,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Full history: the version code comes from the commit count, and a shallow clone would
+      # report 1 for every build, so every APK would carry the same version code and never upgrade
+      # over the one before it.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Compute version code and name
         run: |
