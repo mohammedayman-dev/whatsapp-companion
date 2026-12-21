@@ -1626,8 +1626,8 @@ class WaRealtimeService : Service() {
                 // A 401 is usually the server dropping one socket, not the account being signed out.
                 // Retry it a couple of times before the teardown below clears the identity and
                 // deletes the session files, so a network hiccup cannot cost the user their link.
-                if (st == "LOGGED_OUT" && code.trim() == "401" &&
-                    consecutiveUnauthorizedLogouts < MAX_TRANSIENT_UNAUTHORIZED_RETRIES
+                if (st == "LOGGED_OUT" &&
+                    isTransientUnauthorizedLogout(code, consecutiveUnauthorizedLogouts)
                 ) {
                     consecutiveUnauthorizedLogouts++
                     val attempt = consecutiveUnauthorizedLogouts
@@ -4229,6 +4229,18 @@ class WaRealtimeService : Service() {
                 "OFFLINE_READY"
             )
         }
+
+        /**
+         * Whether a sign-out is really the server dropping one socket rather than the account being
+         * signed out. Only 401 qualifies, and only for the first few attempts: a session that keeps
+         * being refused has to be treated as genuinely gone, or the user is stuck reconnecting to a
+         * link that no longer exists.
+         */
+        internal fun isTransientUnauthorizedLogout(
+            code: String,
+            attempt: Int,
+            maxAttempts: Int = MAX_TRANSIENT_UNAUTHORIZED_RETRIES
+        ): Boolean = code.trim() == "401" && attempt < maxAttempts
 
         internal fun formatLoggedOutErrorSummary(code: String, reason: String): String {
             return when (code.trim()) {
