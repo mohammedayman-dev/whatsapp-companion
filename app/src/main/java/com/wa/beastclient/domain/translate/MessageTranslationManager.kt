@@ -32,18 +32,14 @@ import kotlin.coroutines.resumeWithException
 object MessageTranslationManager {
     private const val PREFS = "wupp_translate_prefs"
     private const val KEY_TARGET_LANGUAGE = "translate_target_language"
-    private const val KEY_CACHE = "translate_cache"
-    private const val MAX_CACHE_ENTRIES = 400
     /** Writes to disk are coalesced: a whole conversation translates in one burst, not 40 writes. */
     private const val CACHE_FLUSH_DELAY_MS = 2_000L
 
     private lateinit var prefs: SharedPreferences
     private val translators = mutableMapOf<String, Translator>()
-    private val memoryCache = LinkedHashMap<String, String>()
     private val flushHandler = Handler(Looper.getMainLooper())
     @Volatile private var flushScheduled = false
-    private val flushRunnable = Runnable { flushCacheNow() }
-    private val hexDigits = "0123456789abcdef".toCharArray()
+    private lateinit var cache: TranslationCacheStore
 
     private val _translations = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -61,7 +57,16 @@ object MessageTranslationManager {
         synchronized(this) {
             if (::prefs.isInitialized) return
             prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            readCache()
+            cache = TranslationCacheStore(prefs, scheduleFlush = { flush ->
+                if (!flushScheduled) {
+                    flushScheduled = true
+                    flushHandler.postDelayed({
+                        flushScheduled = false
+                        flush()
+                    }, CACHE_FLUSH_DELAY_MS)
+                }
+            })
+            cache.load()
         }
     }
 
@@ -100,7 +105,7 @@ object MessageTranslationManager {
         val source = text.trim()
         if (source.isEmpty()) return null
         val target = targetLanguage()
-        val cached = cachedTranslation(source, target)
+        val cached = cache.get(source, target)
         if (cached != null) {
             _translations.value = _translations.value + (messageId to cached)
             return cached
@@ -110,7 +115,7 @@ object MessageTranslationManager {
         return try {
             val translator = translatorFor(target)
             val translated = translator.translateText(source)
-            putCache(source, target, translated)
+            cache.put(source, target, translated)
             _translations.value = _translations.value + (messageId to translated)
             translated
         } catch (t: Throwable) {
@@ -133,14 +138,14 @@ object MessageTranslationManager {
                 if (_translations.value.containsKey(id)) continue
                 val source = body.trim()
                 if (source.isEmpty()) continue
-                val cached = cachedTranslation(source, target)
+                val cached = cache.get(source, target)
                 if (cached != null) {
                     _translations.value = _translations.value + (id to cached)
                     continue
                 }
                 runCatching { translator.translateText(source) }
                     .onSuccess { translated ->
-                        putCache(source, target, translated)
+                        cache.put(source, target, translated)
                         _translations.value = _translations.value + (id to translated)
                     }
             }
@@ -188,62 +193,4 @@ object MessageTranslationManager {
         return TranslateLanguage.fromLanguageTag(tag) ?: TranslateLanguage.ENGLISH
     }
 
-    private fun cacheKey(text: String, target: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest("$target|$text".toByteArray())
-        // Hand-rolled hex: the old "%02x".format() ran 32 formatter calls for every lookup, which
-        // is the hot path while a conversation translates.
-        val out = CharArray(digest.size * 2)
-        var i = 0
-        for (byte in digest) {
-            val value = byte.toInt() and 0xFF
-            out[i++] = hexDigits[value ushr 4]
-            out[i++] = hexDigits[value and 0x0F]
-        }
-        return String(out)
-    }
-
-    private fun cachedTranslation(text: String, target: String): String? {
-        val key = cacheKey(text, target)
-        return memoryCache[key]
-    }
-
-    private fun putCache(text: String, target: String, translated: String) {
-        val key = cacheKey(text, target)
-        memoryCache[key] = translated
-        while (memoryCache.size > MAX_CACHE_ENTRIES) {
-            val oldest = memoryCache.keys.firstOrNull() ?: break
-            memoryCache.remove(oldest)
-        }
-        scheduleCacheFlush()
-    }
-
-    /** Coalesces cache writes: one disk write per burst instead of one per translated message. */
-    private fun scheduleCacheFlush() {
-        if (!::prefs.isInitialized || flushScheduled) return
-        flushScheduled = true
-        flushHandler.postDelayed(flushRunnable, CACHE_FLUSH_DELAY_MS)
-    }
-
-    private fun flushCacheNow() {
-        flushScheduled = false
-        if (!::prefs.isInitialized) return
-        val stored = buildString {
-            memoryCache.entries.forEachIndexed { index, entry ->
-                if (index > 0) append('\u001F')
-                append(entry.key).append('\u001E').append(entry.value)
-            }
-        }
-        prefs.edit().putString(KEY_CACHE, stored).apply()
-    }
-
-    private fun readCache() {
-        val stored = prefs.getString(KEY_CACHE, null) ?: return
-        if (stored.isBlank()) return
-        stored.split('\u001F').forEach { entry ->
-            val parts = entry.split('\u001E')
-            if (parts.size == 2 && parts[0].isNotBlank()) {
-                memoryCache[parts[0]] = parts[1]
-            }
-        }
-    }
 }
