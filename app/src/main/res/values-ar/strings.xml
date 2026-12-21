@@ -2220,4 +2220,28 @@
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
     </plurals>
+    <!-- Strings added in English after the last Arabic sweep -->
+    <string name="glass_intensity_title">تأثير الزجاج</string>
+    <string name="glass_intensity_caption">مدى ضبابية الأشرطة واللوحات العائمة لما خلفها</string>
+    <string name="glass_intensity_off">إيقاف</string>
+    <string name="glass_intensity_subtle">خفيف</string>
+    <string name="glass_intensity_balanced">متوازن</string>
+    <string name="glass_intensity_strong">قوي</string>
+    <string name="custom_themes_title">سماتي</string>
+    <string name="custom_themes_save">حفظ المظهر الحالي</string>
+    <string name="custom_themes_delete">حذف</string>
+    <string name="custom_themes_dialog_title">اسم هذه السمة</string>
+    <string name="custom_themes_name_hint">اسم السمة</string>
+    <string name="custom_themes_save_confirm">حفظ</string>
+    <string name="custom_themes_cancel">إلغاء</string>
+    <string name="chat_swipe_archive">أرشفة الدردشة</string>
+    <string name="chat_swipe_pin">تثبيت الدردشة</string>
+    <string name="home_search_filter_all">الكل</string>
+    <string name="home_search_filter_messages">الرسائل</string>
+    <string name="home_search_filter_media">الوسائط</string>
+    <string name="chat_lock_prompt_title">فتح هذه الدردشة</string>
+    <string name="chat_lock_prompt_cancel">إلغاء</string>
+    <string name="chat_translate">ترجمة</string>
+    <string name="chat_translate_pick_language">ترجمة إلى</string>
+    <string name="chat_translate_cancel">إلغاء</string>
 </resources>
