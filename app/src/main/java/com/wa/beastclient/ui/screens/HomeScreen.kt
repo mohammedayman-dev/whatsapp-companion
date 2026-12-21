@@ -3795,6 +3795,9 @@ private val DEFAULT_AVATAR_BG_LIGHT = Color(0xFFDFE5E7)
 private val DEFAULT_AVATAR_FG_LIGHT = Color(0xFFFFFFFF)
 
 @Composable
+/** What the home search results are narrowed to: everything, plain text, or media. */
+internal enum class HomeSearchResultFilter { ALL, MESSAGES, MEDIA }
+
 private fun ChatsTabContent(
     chats: List<ChatEntity>,
     allChats: List<ChatEntity>,
@@ -3865,6 +3868,16 @@ private fun ChatsTabContent(
     val tabHiddenLockedCount = remember(nonCommunityChats, hideLockedCurrently, hiddenLockedCount) {
         if (!hideLockedCurrently) 0
         else nonCommunityChats.count { it.isLocked }
+    }
+
+    // A media search should not disappear behind text matches, so results can be narrowed.
+    var searchResultFilter by remember { mutableStateOf(HomeSearchResultFilter.ALL) }
+    val filteredSearchHits = remember(ftsHits, searchResultFilter) {
+        when (searchResultFilter) {
+            HomeSearchResultFilter.ALL -> ftsHits
+            HomeSearchResultFilter.MESSAGES -> ftsHits.filter { it.msgType.equals("TEXT", ignoreCase = true) }
+            HomeSearchResultFilter.MEDIA -> ftsHits.filter { !it.msgType.equals("TEXT", ignoreCase = true) }
+        }
     }
 
     PullToRefreshBox(
@@ -4381,16 +4394,44 @@ private fun ChatsTabContent(
 
         // FTS4 Search Matches when typing search query
         if (searchQuery.trim().length >= 2 && ftsHits.isNotEmpty()) {
+            item(key = "fts_filter") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomeSearchResultFilter.entries.forEach { option ->
+                        val selected = option == searchResultFilter
+                        val label = when (option) {
+                            HomeSearchResultFilter.ALL -> appString(R.string.home_search_filter_all)
+                            HomeSearchResultFilter.MESSAGES -> appString(R.string.home_search_filter_messages)
+                            HomeSearchResultFilter.MEDIA -> appString(R.string.home_search_filter_media)
+                        }
+                        Text(
+                            text = label,
+                            fontSize = WuppTextSize.Label,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) colors.pillActiveText else colors.textSecondary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) colors.pillActiveBg else colors.pillInactiveBg)
+                                .clickable { searchResultFilter = option }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
             item(key = "fts_header") {
                 Text(
-                    text = appString(R.string.home_message_matches, ftsHits.size),
+                    text = appString(R.string.home_message_matches, filteredSearchHits.size),
                     fontSize = WuppTextSize.Label,
                     fontWeight = FontWeight.Bold,
                     color = colors.accentGreen,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
-            items(ftsHits.take(6), key = { "fts_${it.id}" }) { hit ->
+            items(filteredSearchHits.take(6), key = { "fts_${it.id}" }) { hit ->
                 val hitLabel = if (hit.isFromMe) {
                     "You"
                 } else {

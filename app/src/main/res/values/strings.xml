@@ -2335,4 +2335,8 @@
     <!-- Chat row swipe actions -->
     <string name="chat_swipe_archive">Archive chat</string>
     <string name="chat_swipe_pin">Pin chat</string>
+    <!-- Search result filters -->
+    <string name="home_search_filter_all">All</string>
+    <string name="home_search_filter_messages">Messages</string>
+    <string name="home_search_filter_media">Media</string>
 </resources>
