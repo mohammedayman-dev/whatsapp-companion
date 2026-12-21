@@ -280,7 +280,10 @@ object WuppUpdater {
                         }
                         nextState
                     } else {
-                        val upToDate = UpdateUiState.UpToDate(current, System.currentTimeMillis())
+                        val upToDate = UpdateUiState.UpToDate(
+                            InstalledVersion.read(appCtx).versionName,
+                            System.currentTimeMillis()
+                        )
                         _state.value = upToDate
                         upToDate
                     }
