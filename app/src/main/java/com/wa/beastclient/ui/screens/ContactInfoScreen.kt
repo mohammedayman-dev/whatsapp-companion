@@ -763,7 +763,7 @@ fun ContactInfoScreen(
 
                             InfoActionPill(
                                 icon = Icons.Rounded.Videocam,
-                                label = "Video",
+                                label = appString(R.string.ui_contact_info_video),
                                 onClick = {
                                     Toast.makeText(context, appString(R.string.contact_info_calls_require_official_whatsapp_app), Toast.LENGTH_SHORT).show()
                                 },

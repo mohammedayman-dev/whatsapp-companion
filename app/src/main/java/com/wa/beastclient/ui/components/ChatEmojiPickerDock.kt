@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -551,26 +552,38 @@ fun ChatEmojiPickerDock(
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         val reactionTags = remember {
-                            listOf("Trending", "Love", "Haha", "Sad", "Applause", "Dance", "Shock", "Cheer", "Facepalm", "Fire", "Party")
+                            listOf(
+                                R.string.chat_emoji_picker_dock_gif_tag_trending,
+                                R.string.chat_emoji_picker_dock_gif_tag_love,
+                                R.string.chat_emoji_picker_dock_gif_tag_haha,
+                                R.string.chat_emoji_picker_dock_gif_tag_sad,
+                                R.string.chat_emoji_picker_dock_gif_tag_applause,
+                                R.string.chat_emoji_picker_dock_gif_tag_dance,
+                                R.string.chat_emoji_picker_dock_gif_tag_shock,
+                                R.string.chat_emoji_picker_dock_gif_tag_cheer,
+                                R.string.chat_emoji_picker_dock_gif_tag_facepalm,
+                                R.string.chat_emoji_picker_dock_gif_tag_fire,
+                                R.string.chat_emoji_picker_dock_gif_tag_party
+                            )
                         }
-                        var activeTag by rememberSaveable { mutableStateOf("Trending") }
+                        var activeTagIndex by rememberSaveable { mutableStateOf(0) }
 
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(vertical = 4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            items(reactionTags) { tag ->
-                                val isTagActive = activeTag == tag
+                            itemsIndexed(reactionTags) { index, tag ->
+                                val isTagActive = activeTagIndex == index
                                 Surface(
                                     shape = RoundedCornerShape(WuppRadius.Large),
                                     color = if (isTagActive) greenAccent else pillBg,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(WuppRadius.Large))
-                                        .clickable { activeTag = tag }
+                                        .clickable { activeTagIndex = index }
                                 ) {
                                     Text(
-                                        text = tag,
+                                        text = appString(tag),
                                         fontSize = WuppTextSize.BodySmall,
                                         fontWeight = if (isTagActive) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (isTagActive) Color.White else colors.textPrimary,
@@ -609,7 +622,7 @@ fun ChatEmojiPickerDock(
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = appString(R.string.chat_emoji_picker_dock_gifs_for, activeTag),
+                                    text = appString(R.string.chat_emoji_picker_dock_gifs_for, appString(reactionTags[activeTagIndex])),
                                     color = colors.textPrimary,
                                     fontSize = WuppTextSize.BodyLarge,
                                     fontWeight = FontWeight.SemiBold

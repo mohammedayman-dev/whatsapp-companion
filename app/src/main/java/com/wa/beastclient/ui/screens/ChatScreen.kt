@@ -10038,7 +10038,7 @@ private fun GroupParticipantActionSheet(
                 )
                 ParticipantQuickActionButton(
                     icon = Icons.Rounded.Videocam,
-                    label = "Video",
+                    label = appString(R.string.ui_contact_info_video),
                     onClick = onVideoCall
                 )
                 ParticipantQuickActionButton(

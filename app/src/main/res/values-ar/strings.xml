@@ -2244,4 +2244,18 @@
     <string name="chat_translate">ترجمة</string>
     <string name="chat_translate_pick_language">ترجمة إلى</string>
     <string name="chat_translate_cancel">إلغاء</string>
+    <!-- Labels that used to be English literals in the code -->
+    <string name="ui_contact_info_video">الفيديو</string>
+    <string name="chat_emoji_picker_dock_gif_tag_trending">الأكثر رواجًا</string>
+    <string name="chat_emoji_picker_dock_gif_tag_love">حب</string>
+    <string name="chat_emoji_picker_dock_gif_tag_haha">ضحك</string>
+    <string name="chat_emoji_picker_dock_gif_tag_sad">حزن</string>
+    <string name="chat_emoji_picker_dock_gif_tag_applause">تصفيق</string>
+    <string name="chat_emoji_picker_dock_gif_tag_dance">رقص</string>
+    <string name="chat_emoji_picker_dock_gif_tag_shock">صدمة</string>
+    <string name="chat_emoji_picker_dock_gif_tag_cheer">تشجيع</string>
+    <string name="chat_emoji_picker_dock_gif_tag_facepalm">تحسّر</string>
+    <string name="chat_emoji_picker_dock_gif_tag_fire">نار</string>
+    <string name="chat_emoji_picker_dock_gif_tag_party">حفلة</string>
+    <string name="wallpaper_zoom_drag_hint">التكبير (%1$.1fx) · اسحب المعاينة للتحريك</string>
 </resources>

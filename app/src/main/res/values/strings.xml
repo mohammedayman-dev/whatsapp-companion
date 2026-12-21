@@ -2346,6 +2346,7 @@
     <string name="chat_translate">Translate</string>
     <string name="chat_translate_pick_language">Translate to</string>
     <string name="chat_translate_cancel">Cancel</string>
+</resources>
 
     <!-- Encrypted chat and media backup -->
     <string name="chat_backup_row_title">Back up chats and media</string>
@@ -2386,4 +2387,17 @@
     <string name="home_glance_subtitle">%1$d chats · %2$d pinned</string>
     <string name="home_glance_live">Live</string>
     <string name="home_glance_offline">Offline</string>
-</resources>
+    <!-- Added with the Arabic/RTL pass: labels that were drawn as English literals -->
+    <string name="ui_contact_info_video">Video</string>
+    <string name="chat_emoji_picker_dock_gif_tag_trending">Trending</string>
+    <string name="chat_emoji_picker_dock_gif_tag_love">Love</string>
+    <string name="chat_emoji_picker_dock_gif_tag_haha">Haha</string>
+    <string name="chat_emoji_picker_dock_gif_tag_sad">Sad</string>
+    <string name="chat_emoji_picker_dock_gif_tag_applause">Applause</string>
+    <string name="chat_emoji_picker_dock_gif_tag_dance">Dance</string>
+    <string name="chat_emoji_picker_dock_gif_tag_shock">Shock</string>
+    <string name="chat_emoji_picker_dock_gif_tag_cheer">Cheer</string>
+    <string name="chat_emoji_picker_dock_gif_tag_facepalm">Facepalm</string>
+    <string name="chat_emoji_picker_dock_gif_tag_fire">Fire</string>
+    <string name="chat_emoji_picker_dock_gif_tag_party">Party</string>
+    <string name="wallpaper_zoom_drag_hint">Zoom (%1$.1fx) · drag preview to pan</string>
