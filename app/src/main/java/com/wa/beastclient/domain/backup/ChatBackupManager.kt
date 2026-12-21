@@ -31,6 +31,11 @@ typealias BackupException = ChatBackupCodec.BackupException
  */
 object ChatBackupManager {
 
+    /** The database file inside the account folder, and the marker that stages a restore. */
+    private const val DB_NAME = "wa_ui.db"
+    private const val PENDING_MARKER = "restore.pending"
+    private const val STAGING_DIR = "chat-restore"
+
     const val MIN_PASSPHRASE_LENGTH = 8
 
     data class BackupResult(val bytes: Long, val files: Int, val includedMedia: Boolean)
