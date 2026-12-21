@@ -1,3 +1,18 @@
+# Wupp (personal build)
+
+A fork of [Wupp](https://github.com/hanzalaramz/Wupp) at commit
+`731dc6467c0fd0fc217ea1b05afdf4acc2855e1d` (2026-12-07), the last upstream
+commit published under the MIT License. Everything upstream published after
+that commit is PolyForm Strict 1.0.0 and must never be pulled in. See `NOTICE`
+and `FORK.md`.
+
+This build differs from upstream in one functional way: `applicationId` is
+`com.mohammed.wuppbuild`, so it installs next to the official app and cannot
+collide with upstream's signing key. CI builds the engine library and a debug
+APK; see `FORK.md`.
+
+---
+
 <div align="center">
 
 <br/>

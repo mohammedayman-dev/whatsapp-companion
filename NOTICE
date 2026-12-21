@@ -1,0 +1,27 @@
+Wupp (personal build)
+=====================
+
+This repository is a fork of Wupp, an unofficial WhatsApp client for Android.
+
+Upstream: https://github.com/hanzalaramz/Wupp
+Fork point: 731dc6467c0fd0fc217ea1b05afdf4acc2855e1d (2026-12-07)
+Licence at that commit: MIT License, Copyright (c) 2026 Wupp Contributors
+
+The upstream MIT copyright notice is preserved in LICENSE. Every upstream
+commit after 731dc6467c0fd0fc217ea1b05afdf4acc2855e1d is licensed under
+PolyForm Strict 1.0.0, which forbids derivative works. Nothing from that later
+history may be pulled into this repository.
+
+Changes in this fork: the applicationId is `com.mohammed.wuppbuild` so it
+installs alongside the official app and cannot collide with upstream's signing
+key; one CI workflow that builds the debug APK; this NOTICE and the fork notes.
+No upstream source files are otherwise modified.
+
+Third-party components:
+
+- whatsapp-rust (https://github.com/hanzalaramz/whatsapp-rust at
+  d1e0791fa3722f9d1664cefc4b0d51beef104aa0), MIT License, Copyright (c) 2025
+  Joao Lucas de Oliveira Lopes. Built by rustbridge/.
+- Jetpack Compose, AndroidX and other Android libraries: Apache License 2.0.
+- ZXing and other bundled libraries: see their own licences under the
+  respective Gradle dependencies.
