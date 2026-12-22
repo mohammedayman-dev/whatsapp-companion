@@ -14,8 +14,6 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.wa.beastclient.domain.translate.TranslationFailure
 import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.ui.theme.WuppTheme
-import com.wa.beastclient.domain.translate.TranslationFailure
-import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.ui.theme.WuppThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
