@@ -2,7 +2,9 @@ name: Build APK
 
 # One workflow, one purpose: produce an installable APK with the native engine
 # inside it, plus a minified, signed release build for daily use.
-# Runs on every push and on demand.
+# Runs on every push and on demand, and publishes nothing itself: a green run keeps its APKs as
+# run artifacts, and `publish-release.yml` turns one of them into a release when there is a batch
+# worth installing. That way a merge costs nobody an install and a notification.
 
 on:
   push:
@@ -264,80 +266,16 @@ jobs:
             printf '%-55s %s bytes (%s MiB)\n' "$(basename "$f")" "$(stat -c %s "$f")" "$(( $(stat -c %s "$f") / 1048576 ))"
           done
 
-      - name: Publish the APKs on a GitHub Release
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="build-${GITHUB_RUN_NUMBER}"
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Build ${GITHUB_RUN_NUMBER} (Wupp ${WUPP_VERSION_NAME})" \
-              --notes "Automatic build of commit ${GITHUB_SHA:0:7}.
-
-          Pick the APK that matches the phone:
-          - universal: installs on any device, largest
-          - arm64-v8a: 64-bit phones (almost every phone from the last few years)
-          - armeabi-v7a: older 32-bit phones
-
-          Debug and x86_64 builds are workflow artifacts only."
-          fi
-          # One asset at a time with --clobber: a retry then replaces instead of failing with
-          # "ReleaseAsset.name already exists", which is what a parallel upload can hit.
-          for apk in app/build/outputs/apk/release/*universal*.apk \
-                     app/build/outputs/apk/release/*arm64-v8a*.apk \
-                     app/build/outputs/apk/release/*armeabi-v7a*.apk; do
-            echo "uploading $apk"
-            gh release upload "$TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
-          done
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | "\(.name) \(.size) bytes"'
-
-      # A phone cannot easily download a 40 MB asset from a private repo, and a chat app cannot
-      # take one file that large. The same APK goes onto the release as parts under 20 MB, so it can
-      # be handed over one part at a time; joining them gives the byte-identical APK.
-      - name: Attach the Compose screenshots to the release
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="build-${GITHUB_RUN_NUMBER}"
-          shopt -s nullglob
-          files=(app/build/outputs/roborazzi/*.png)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "no screenshots were produced"
-            exit 0
-          fi
-          for f in "${files[@]}"; do
-            echo "attaching $(basename "$f")"
-            gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber \
-              || echo "could not attach $(basename "$f")"
-          done
-
-      - name: Attach the arm64 APK to the release as parts under 20 MB
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="build-${GITHUB_RUN_NUMBER}"
-          APK="$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)"
-          NAME="$(basename "$APK")"
-          WORK="$RUNNER_TEMP/parts"
-          rm -rf "$WORK"; mkdir -p "$WORK"
-          split -b 14000000 -d --suffix-length=2 "$APK" "$WORK/${NAME}.part"
-          if [ "$(cat "$WORK"/*.part* | sha256sum | cut -d' ' -f1)" != "$(sha256sum "$APK" | cut -d' ' -f1)" ]; then
-            echo "::error::the split parts do not rejoin to the APK"
-            exit 1
-          fi
-          for part in "$WORK"/*.part*; do
-            echo "uploading $(basename "$part") ($(stat -c %s "$part") bytes)"
-            gh release upload "$TAG" "$part" --repo "$GITHUB_REPOSITORY" --clobber
-          done
-          echo "sha256 of $NAME: $(sha256sum "$APK" | cut -d' ' -f1)"
+      # The Compose renders are the only pictures of the app a person can look at without
+      # installing anything, so they ride with the run and the publish workflow copies them onto
+      # the release when a batch is ready.
+      - name: Keep the Compose screenshots with the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-screenshots
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: warn
 
   smoke:
     name: Release APK smoke test (emulator)
@@ -381,24 +319,3 @@ jobs:
           name: smoke-screens
           path: smoke-shots/
           if-no-files-found: warn
-
-      - name: Attach the screen captures to the release
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="build-${GITHUB_RUN_NUMBER}"
-          shopt -s nullglob
-          files=(smoke-shots/*.png smoke-shots/*.xml)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "no captures were produced"
-            exit 0
-          fi
-          for f in "${files[@]}"; do
-            echo "attaching $(basename "$f")"
-            # A release that does not exist yet is not a reason to fail the smoke job; the artifact
-            # above still holds the captures.
-            gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber \
-              || echo "could not attach $(basename "$f") to $TAG"
-          done

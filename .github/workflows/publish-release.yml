@@ -1,0 +1,142 @@
+name: Publish release
+
+# Builds run on every push and keep their APKs as run artifacts, so a merge costs nothing but a
+# build. This workflow turns one green Build APK run into a GitHub Release when there is a batch
+# worth installing, so the person using the app gets one APK to install instead of one per merge.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build APK run id to publish (leave empty for the newest green run on main)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Check everything and print the plan without creating the release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: Publish one green build as a release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      INPUT_RUN_ID: ${{ inputs.run_id }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Resolve the run to publish
+        id: run
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_RUN_ID}" ]; then
+            RUN_ID="${INPUT_RUN_ID}"
+          else
+            RUN_ID="$(gh api "repos/${REPO}/actions/workflows/build-apk.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          fi
+          if [ -z "${RUN_ID}" ]; then
+            echo "::error::no green Build APK run on main to publish"
+            exit 1
+          fi
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}" > "$RUNNER_TEMP/run.json"
+          BRANCH="$(jq -r .head_branch "$RUNNER_TEMP/run.json")"
+          CONCLUSION="$(jq -r .conclusion "$RUNNER_TEMP/run.json")"
+          SHA="$(jq -r .head_sha "$RUNNER_TEMP/run.json")"
+          NUMBER="$(jq -r .run_number "$RUNNER_TEMP/run.json")"
+          echo "run $RUN_ID on $BRANCH, conclusion $CONCLUSION, commit $SHA, build $NUMBER"
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "::error::run $RUN_ID finished as $CONCLUSION; only a green run is published"
+            exit 1
+          fi
+          if [ "$BRANCH" != "main" ]; then
+            echo "::error::run $RUN_ID is from $BRANCH; only main is published"
+            exit 1
+          fi
+          {
+            echo "id=$RUN_ID"
+            echo "sha=$SHA"
+            echo "number=$NUMBER"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Name the release
+        id: version
+        run: |
+          set -euo pipefail
+          # The version comes from the commit count of the commit being published, so the name on
+          # the release matches the version the APK reports about itself.
+          COUNT="$(git rev-list --count HEAD)"
+          echo "tag=build-${{ steps.run.outputs.number }}" >> "$GITHUB_OUTPUT"
+          echo "name=0.2.0-build.${COUNT}" >> "$GITHUB_OUTPUT"
+          echo "build-${{ steps.run.outputs.number }} carries Wupp 0.2.0-build.${COUNT}"
+
+      - name: Fetch the APKs and the pictures from that run
+        run: |
+          set -euo pipefail
+          mkdir -p apk shots compose
+          gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n wupp-release-apk -D apk
+          gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n smoke-screens -D shots \
+            || echo "no emulator captures in that run"
+          gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n compose-screenshots -D compose \
+            || echo "no Compose renders in that run"
+          ls -l apk
+
+      - name: Split the arm64 APK into parts under 20 MB
+        run: |
+          set -euo pipefail
+          APK="$(ls apk/*arm64-v8a*.apk)"
+          NAME="$(basename "$APK")"
+          WORK="$RUNNER_TEMP/parts"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+          split -b 14000000 -d --suffix-length=2 "$APK" "$WORK/${NAME}.part"
+          if [ "$(cat "$WORK"/*.part* | sha256sum | cut -d' ' -f1)" != "$(sha256sum "$APK" | cut -d' ' -f1)" ]; then
+            echo "::error::the split parts do not rejoin to the APK"
+            exit 1
+          fi
+          echo "sha256 of $NAME: $(sha256sum "$APK" | cut -d' ' -f1)"
+          ls -l "$WORK"
+
+      - name: Create the release and upload everything
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.version.outputs.tag }}"
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "dry run: $TAG would carry"
+            ls -l apk "$RUNNER_TEMP/parts"
+            ls shots compose || true
+            exit 0
+          fi
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "$REPO" \
+              --title "Build ${{ steps.run.outputs.number }} (Wupp ${{ steps.version.outputs.name }})" \
+              --notes "Batch build of commit ${{ steps.run.outputs.sha }}.
+
+          Pick the APK that matches the phone:
+          - universal: installs on any device, largest
+          - arm64-v8a: 64-bit phones (almost every phone from the last few years)
+          - armeabi-v7a: older 32-bit phones
+
+          The arm64 APK is also here in parts under 20 MB for sending over chat; joining them in
+          order gives the same file, and the run log prints its sha256."
+          fi
+          for f in apk/*.apk "$RUNNER_TEMP"/parts/*.part*; do
+            echo "uploading $f"
+            gh release upload "$TAG" "$f" --repo "$REPO" --clobber
+          done
+          shopt -s nullglob
+          for f in shots/*.png shots/*.xml compose/*.png; do
+            gh release upload "$TAG" "$f" --repo "$REPO" --clobber || echo "could not attach $f"
+          done
+          gh release view "$TAG" --repo "$REPO" --json assets \
+            --jq '.assets[] | "\(.name) \(.size) bytes"'
