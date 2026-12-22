@@ -92,6 +92,18 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest -PWUPP_GITHUB_REPO=${{ github.repository }} --no-daemon
 
+      # The settings redesign is judged by eye, and an unpaired emulator cannot reach those screens,
+      # so the Compose screenshot tests render the real composables and save PNGs here.
+      - name: Record the Compose screenshots
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' \
+            -Proborazzi.record=true --no-daemon --console=plain || {
+              echo "::warning::screenshot tests did not all pass; keeping whatever renders were produced"
+            }
+          ls -l app/build/outputs/roborazzi/ | head -40
+
       - name: Upload debug APK
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
@@ -285,6 +297,25 @@ jobs:
       # A phone cannot easily download a 40 MB asset from a private repo, and a chat app cannot
       # take one file that large. The same APK goes onto the release as parts under 20 MB, so it can
       # be handed over one part at a time; joining them gives the byte-identical APK.
+      - name: Attach the Compose screenshots to the release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          shopt -s nullglob
+          files=(app/build/outputs/roborazzi/*.png)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no screenshots were produced"
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            echo "attaching $(basename "$f")"
+            gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber \
+              || echo "could not attach $(basename "$f")"
+          done
+
       - name: Attach the arm64 APK to the release as parts under 20 MB
         if: github.ref == 'refs/heads/main'
         env:
