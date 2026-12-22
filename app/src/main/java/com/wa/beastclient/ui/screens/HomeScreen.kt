@@ -8686,7 +8686,7 @@ private fun ToolsVaultTab(
                             icon = WuppGlyphs.Vibrate,
                             title = stringResource(R.string.settings_notify_vibrate_title),
                             checked = stealth.notifyVibrateEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = context.getString(R.string.settings_notify_vibrate_title) to
                                     context.getString(R.string.settings_notify_vibrate_subtitle)
@@ -8695,12 +8695,16 @@ private fun ToolsVaultTab(
                                 viewModel.updateGlobalStealth { c -> c.copy(notifyVibrateEnabled = it) }
                             }
                         )
+                    }
+                    // Tones are their own group: what a message sounds like is a different decision
+                    // from which messages notify at all.
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_notifications_sounds_title)) {
                         // #535: pick the message tone and the call ringtone from the phone's sounds.
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Speaker,
                             title = stringResource(R.string.settings_message_tone_title),
                             subtitle = stringResource(R.string.settings_message_tone_subtitle),
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onClick = { WaRealtimeService.openMessageToneSettings(context) }
                         )
                         CallRingtoneRow(
@@ -8712,7 +8716,7 @@ private fun ToolsVaultTab(
                             title = appString(R.string.home_conversation_sounds),
                             subtitle = appString(R.string.home_play_audio_effects_for_incoming_and_2),
                             checked = stealth.chatSoundsEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_conversation_sounds) to
                                     appString(R.string.home_play_audio_effects_for_incoming_and)
@@ -8721,11 +8725,13 @@ private fun ToolsVaultTab(
                                 viewModel.updateGlobalStealth { c -> c.copy(chatSoundsEnabled = it) }
                             }
                         )
+                    }
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_notifications_popups_title)) {
                         ExpressiveSegmentedActionRow(
                             icon = Icons.Rounded.DoneAll,
                             title = stringResource(R.string.settings_read_popup_title),
                             subtitle = stealth.readPopupScope.title,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onInfoClick = {
                                 infoDialogContent = context.getString(R.string.settings_read_popup_title) to
                                     context.getString(R.string.settings_read_popup_subtitle)
