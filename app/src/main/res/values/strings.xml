@@ -252,6 +252,8 @@
     <string name="status_post_audience_note">Goes to the people you picked on your phone in Settings › Privacy › Status.</string>
     <string name="status_post_too_fast">Wait a few seconds before posting again</string>
     <string name="status_post_needs_update">Update Wupp to post statuses from here</string>
+    <string name="settings_category_backup_label">Backup</string>
+    <string name="settings_category_backup_subtitle">Backup and restore settings, chats and media</string>
     <string name="settings_privacy_content_title">Content &amp; protection</string>
     <string name="settings_privacy_receipts_title">Receipts &amp; visibility</string>
     <string name="settings_section_quick_actions">Quick actions</string>
