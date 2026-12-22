@@ -62,7 +62,7 @@ class TranslationPlanTest {
     }
 
     @Test
-    fun `a source never collides with the target when detection is unsure`() {
+    fun `an unsure detection on a phone that speaks the target says it could not tell`() {
         val plan = planTranslation(
             text = "ok",
             target = "ar",
@@ -70,7 +70,7 @@ class TranslationPlanTest {
             deviceLanguage = "ar"
         )
 
-        assertEquals(TranslationPlan.AlreadyThere("ar"), plan)
+        assertEquals(TranslationPlan.Undetectable, plan)
     }
 
     @Test

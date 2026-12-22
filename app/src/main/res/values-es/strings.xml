@@ -1511,6 +1511,7 @@
     <string name="chat_translate_error_offline">Necesita conexión una vez para descargar este idioma.</string>
     <string name="chat_translate_error_download">No se pudo descargar este idioma.</string>
     <string name="chat_translate_error_unsupported">Este idioma aún no es compatible.</string>
+    <string name="chat_translate_error_unknown_language">No se pudo saber en qué idioma está.</string>
     <string name="chat_translate_error_empty">No hay nada que traducir.</string>
     <string name="chat_translate_error_unknown">La traducción falló.</string>
     <string name="chat_translate_retry">Reintentar</string>

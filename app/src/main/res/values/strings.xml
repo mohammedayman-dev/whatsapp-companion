@@ -1604,6 +1604,7 @@
     <string name="chat_translate_error_offline">Needs a connection once to download this language.</string>
     <string name="chat_translate_error_download">Could not download this language.</string>
     <string name="chat_translate_error_unsupported">This language is not supported yet.</string>
+    <string name="chat_translate_error_unknown_language">Couldn\'t tell which language this is.</string>
     <string name="chat_translate_error_empty">Nothing to translate here.</string>
     <string name="chat_translate_error_unknown">Translation failed.</string>
     <string name="chat_translate_retry">Retry</string>

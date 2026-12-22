@@ -114,6 +114,7 @@ internal fun translationFailureText(reason: TranslationFailure): String = when (
     TranslationFailure.NO_NETWORK -> appString(R.string.chat_translate_error_offline)
     TranslationFailure.MODEL_DOWNLOAD_FAILED -> appString(R.string.chat_translate_error_download)
     TranslationFailure.UNSUPPORTED_LANGUAGE -> appString(R.string.chat_translate_error_unsupported)
+    TranslationFailure.UNKNOWN_LANGUAGE -> appString(R.string.chat_translate_error_unknown_language)
     TranslationFailure.NOTHING_TO_TRANSLATE -> appString(R.string.chat_translate_error_empty)
     TranslationFailure.UNKNOWN -> appString(R.string.chat_translate_error_unknown)
 }

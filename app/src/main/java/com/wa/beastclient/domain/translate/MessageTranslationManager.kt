@@ -46,6 +46,9 @@ enum class TranslationFailure {
     /** The message is in a language the on-device engine cannot translate. */
     UNSUPPORTED_LANGUAGE,
 
+    /** The detector could not tell what language the message is in. */
+    UNKNOWN_LANGUAGE,
+
     /** Nothing to translate, such as a message with only an attachment. */
     NOTHING_TO_TRANSLATE,
 
@@ -58,6 +61,7 @@ internal sealed interface TranslationPlan {
     data class Translate(val source: String, val target: String) : TranslationPlan
     data class AlreadyThere(val language: String) : TranslationPlan
     data class Unsupported(val detectedTag: String) : TranslationPlan
+    data object Undetectable : TranslationPlan
     data object Empty : TranslationPlan
 }
 
@@ -82,9 +86,10 @@ internal fun planTranslation(
             ?: return TranslationPlan.Unsupported(detected)
         return TranslationPlan.Translate(source = mapped, target = target)
     }
-    val fallback = if (deviceLanguage != target) deviceLanguage else TranslateLanguage.ENGLISH
-    if (fallback == target) return TranslationPlan.AlreadyThere(target)
-    return TranslationPlan.Translate(source = fallback, target = target)
+    // Detection failed and the phone already speaks the target language: translating the text as
+    // English would be a guess dressed up as an answer, so say the language could not be told.
+    if (deviceLanguage == target) return TranslationPlan.Undetectable
+    return TranslationPlan.Translate(source = deviceLanguage, target = target)
 }
 
 /**
@@ -178,6 +183,7 @@ object MessageTranslationManager {
             TranslationPlan.Empty -> TranslationState.Failed(TranslationFailure.NOTHING_TO_TRANSLATE)
             is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
             is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+            TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
             is TranslationPlan.Translate -> translatePlanned(messageId, text.trim(), plan)
         }
         publish(messageId, state)
@@ -199,6 +205,7 @@ object MessageTranslationManager {
                     TranslationPlan.Empty -> continue
                     is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
                     is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+                    TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
                     is TranslationPlan.Translate -> translatePlanned(id, source, plan)
                 }
                 publish(id, state)

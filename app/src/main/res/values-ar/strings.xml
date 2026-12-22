@@ -1526,6 +1526,7 @@
     <string name="chat_translate_error_offline">يحتاج اتصالًا مرة واحدة لتنزيل هذه اللغة.</string>
     <string name="chat_translate_error_download">تعذر تنزيل هذه اللغة.</string>
     <string name="chat_translate_error_unsupported">هذه اللغة غير مدعومة بعد.</string>
+    <string name="chat_translate_error_unknown_language">تعذر تحديد لغة هذه الرسالة.</string>
     <string name="chat_translate_error_empty">لا يوجد نص للترجمة.</string>
     <string name="chat_translate_error_unknown">فشلت الترجمة.</string>
     <string name="chat_translate_retry">إعادة المحاولة</string>
