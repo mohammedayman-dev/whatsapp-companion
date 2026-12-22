@@ -1763,13 +1763,13 @@
     <string name="settings_category_account_subtitle">Profile, linked device, WhatsApp privacy</string>
     <string name="settings_category_privacy_subtitle">Ghost mode, blue ticks, app lock</string>
     <string name="settings_category_calls_subtitle">VoIP backend, anti-call, recording</string>
-    <string name="settings_category_media_label">Media &amp; storage</string>
-    <string name="settings_category_media_subtitle">Auto-download, vaults, stickers</string>
+    <string name="settings_category_media_label">Chats &amp; media</string>
+    <string name="settings_category_media_subtitle">Chat behaviour, downloads, vaults, stickers</string>
     <string name="settings_category_appearance_label">Appearance</string>
     <string name="settings_category_appearance_subtitle">Themes, wallpaper, navigation bar</string>
     <string name="settings_category_alerts_subtitle">Alerts, previews, vibration</string>
-    <string name="settings_category_updates_label">Help &amp; updates</string>
-    <string name="settings_category_updates_subtitle">App updates, feedback, diagnostics</string>
+    <string name="settings_category_updates_label">About</string>
+    <string name="settings_category_updates_subtitle">Version, updates, feedback, diagnostics</string>
     <string name="settings_category_all_subtitle" translatable="false">\</string>
     <!-- StickerStudioSource labels -->
     <string name="sticker_studio_source_text_label">Text &amp; Emoji</string>
