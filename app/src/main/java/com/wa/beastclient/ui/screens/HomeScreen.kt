@@ -7018,7 +7018,8 @@ private enum class SettingsCategory(
     MEDIA(R.string.settings_category_media_label, R.string.settings_category_media_subtitle, WuppGlyphs.CatMedia, Color(0xFFF59E0B)),
     APPEARANCE(R.string.settings_category_appearance_label, R.string.settings_category_appearance_subtitle, WuppGlyphs.CatAppearance, Color(0xFFA855F7)),
     ALERTS(R.string.first_install_setup_notifications, R.string.settings_category_alerts_subtitle, WuppGlyphs.CatAlerts, Color(0xFFEC4899)),
-    UPDATES(R.string.settings_category_updates_label, R.string.settings_category_updates_subtitle, WuppGlyphs.CatUpdates, Color(0xFF06B6D4));
+    UPDATES(R.string.settings_category_updates_label, R.string.settings_category_updates_subtitle, WuppGlyphs.CatUpdates, Color(0xFF06B6D4)),
+    BACKUP(R.string.settings_category_backup_label, R.string.settings_category_backup_subtitle, WuppGlyphs.CloudUp, Color(0xFF8B5CF6));
 
     val label: String get() = appString(labelRes)
 
@@ -7356,10 +7357,13 @@ private fun ToolsVaultTab(
         val showAlertsSection = showCategory(SettingsCategory.ALERTS) && (
             matchesSearch("notifications", "dm", "group", "bundle", "stack", "preview", "vibrate", "conversation sounds", "chat sounds", "sound", "sync banner", "battery", "unrestricted", "24/7", "read", "pop-up", "popup", "seen", "position")
             )
+        val showBackupSection = showCategory(SettingsCategory.BACKUP) && (
+            matchesSearch("backup", "restore", "export", "import", "json", "save", "chat backup", "chat restore")
+            )
         val showUpdatesSection = showCategory(SettingsCategory.UPDATES) && (
             matchesSearch("update", "pre-release", "bug", "feature", "feedback", "github", "telegram", "community", "group", "version", "about", "log", "logs", "crash", "diagnostic", "share", "save", "export", "import", "backup", "restore", "json", "settings")
             )
-        val hasAnyVisibleSection = showAccountSection || showPrivacySection || showCallingSection ||
+        val hasAnyVisibleSection = showBackupSection || showAccountSection || showPrivacySection || showCallingSection ||
             showVaultsSection || showMediaSection || showAppearanceSection ||
             showLooksSection || showAlertsSection || showUpdatesSection
 
@@ -8779,6 +8783,41 @@ private fun ToolsVaultTab(
                 }
             }
 
+            if (showBackupSection) {
+                item(key = "patch_section_backup") {
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_category_backup_label)) {
+                    ExpressiveSegmentedActionRow(
+                        icon = WuppGlyphs.CloudUp,
+                        title = stringResource(R.string.settings_backup_row_title),
+                        subtitle = stringResource(R.string.settings_backup_row_subtitle),
+                        position = ExpressiveSegmentPosition.TOP,
+                        onClick = { settingsBackupMode = SettingsBackupMode.BACKUP }
+                    )
+                    ExpressiveSegmentedActionRow(
+                        icon = WuppGlyphs.CloudDown,
+                        title = stringResource(R.string.settings_restore_row_title),
+                        subtitle = stringResource(R.string.settings_restore_row_subtitle),
+                        position = ExpressiveSegmentPosition.MIDDLE,
+                        onClick = { settingsBackupMode = SettingsBackupMode.RESTORE }
+                    )
+                    ExpressiveSegmentedActionRow(
+                        icon = WuppGlyphs.CloudUp,
+                        title = appString(R.string.chat_backup_row_title),
+                        subtitle = appString(R.string.chat_backup_row_subtitle),
+                        position = ExpressiveSegmentPosition.MIDDLE,
+                        onClick = { chatBackupMode = ChatBackupMode.BACKUP }
+                    )
+                    ExpressiveSegmentedActionRow(
+                        icon = WuppGlyphs.CloudDown,
+                        title = appString(R.string.chat_restore_row_title),
+                        subtitle = appString(R.string.chat_restore_row_subtitle),
+                        position = ExpressiveSegmentPosition.BOTTOM,
+                        onClick = { chatBackupMode = ChatBackupMode.RESTORE }
+                    )
+                    }
+                }
+            }
+
             if (showUpdatesSection) {
                 item(key = "patch_section_updates_support") {
                     val updateSubtitle = when (val st = updateState) {
@@ -8825,34 +8864,6 @@ private fun ToolsVaultTab(
                                     appString(R.string.home_tester_channel_fetches_github_pre_releases)
                             },
                             onCheckedChange = { viewModel.setIncludePreReleases(it) }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CloudUp,
-                            title = stringResource(R.string.settings_backup_row_title),
-                            subtitle = stringResource(R.string.settings_backup_row_subtitle),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { settingsBackupMode = SettingsBackupMode.BACKUP }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CloudDown,
-                            title = stringResource(R.string.settings_restore_row_title),
-                            subtitle = stringResource(R.string.settings_restore_row_subtitle),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { settingsBackupMode = SettingsBackupMode.RESTORE }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CloudUp,
-                            title = appString(R.string.chat_backup_row_title),
-                            subtitle = appString(R.string.chat_backup_row_subtitle),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { chatBackupMode = ChatBackupMode.BACKUP }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CloudDown,
-                            title = appString(R.string.chat_restore_row_title),
-                            subtitle = appString(R.string.chat_restore_row_subtitle),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { chatBackupMode = ChatBackupMode.RESTORE }
                         )
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Bug,
