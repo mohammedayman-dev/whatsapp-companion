@@ -73,27 +73,30 @@ sleep 20
 PID="$(adb shell pidof "$PACKAGE" | tr -d '\r' || true)"
 echo "process after 20s: ${PID:-MISSING}"
 
-shot "01-home"
+shot "01-first-screen"
 
-# Settings: the tab is labelled Settings in English and الإعدادات in Arabic.
+# The first launch of an unpaired install sits on the welcome screen. Get past it the way a person
+# would, without granting anything, so the screens behind it can be captured too.
+if tap_label 'Continue anyway|Skip|تخطي|المتابعة'; then
+  sleep 5
+  shot "02-after-setup"
+fi
+
+# Settings is reachable from the tab bar whenever the app is not stuck on the welcome screen.
 if tap_label 'Settings|الإعدادات'; then
   sleep 4
-  shot "02-settings"
+  shot "03-settings"
 else
-  echo "no Settings tab found on this screen; skipping the settings capture"
+  echo "no Settings tab on this screen; the app is probably still on setup or pairing"
 fi
 
-# A chat: go back to the list first, then tap the first conversation row.
+# A chat: back to the list, then tap the first conversation row. An unpaired install has no
+# conversations, so this often lands on an empty list; the capture then shows exactly that.
 adb shell input keyevent KEYCODE_BACK || true
 sleep 2
-if tap_label 'Chats|الدردشات'; then
-  sleep 3
-fi
-# The first conversation sits under the search bar on every layout of this list; a tap that lands
-# on nothing simply leaves the list on screen, which the capture then shows.
 adb shell input tap 540 700 || true
 sleep 4
-shot "03-chat"
+shot "04-chat"
 
 adb logcat -d -b crash | tail -60 || true
 
