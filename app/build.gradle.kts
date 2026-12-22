@@ -251,7 +251,7 @@ dependencies {
     implementation("me.saket.telephoto:zoomable-image-coil3:0.19.0")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
 
-    implementation("com.airbnb.android:lottie-compose:6.4.0")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
     // On-device translation for message text. No network, no API key, models download on demand.
     implementation("com.google.mlkit:translate:17.0.3")
     // On-device language detection: a message is translated from its own language, not the phone's.
