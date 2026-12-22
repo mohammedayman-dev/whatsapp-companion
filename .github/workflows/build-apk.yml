@@ -98,11 +98,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' \
+          # The committed gradlew is not executable in this repo, so call it through bash.
+          bash ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' \
             -Proborazzi.record=true --no-daemon --console=plain || {
               echo "::warning::screenshot tests did not all pass; keeping whatever renders were produced"
             }
-          ls -l app/build/outputs/roborazzi/ | head -40
+          ls -l app/build/outputs/roborazzi/ 2>/dev/null | head -40 || echo "no roborazzi output directory"
 
       - name: Upload debug APK
         if: github.ref == 'refs/heads/main'
