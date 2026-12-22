@@ -1622,16 +1622,20 @@ class WaRealtimeService : Service() {
                 // A 401 is usually the server dropping one socket, not the account being signed out.
                 // Retry it a couple of times before the teardown below clears the identity and
                 // deletes the session files, so a network hiccup cannot cost the user their link.
-                if (st == "LOGGED_OUT" &&
-                    isTransientUnauthorizedLogout(code, consecutiveUnauthorizedLogouts)
-                ) {
+                // A 401 is usually a dropped socket; a 5xx or a 429 is the service having a bad
+                // minute. Both are cheaper to retry than to tear the session down for.
+                val transientLogoutCode = code.trim().takeIf { c ->
+                    isTransientUnauthorizedLogout(c, consecutiveUnauthorizedLogouts) ||
+                        isTransientServerLogout(c, consecutiveUnauthorizedLogouts)
+                }
+                if (st == "LOGGED_OUT" && transientLogoutCode != null) {
                     consecutiveUnauthorizedLogouts++
                     val attempt = consecutiveUnauthorizedLogouts
                     terminalSyncHalted = false
                     com.wa.beastclient.core.logging.AppLogManager.log(
                         "INFO",
                         "ConnectionMode",
-                        "[DIAG] 401 treated as a dropped socket (attempt=$attempt) - reconnecting instead of signing out"
+                        "[DIAG] $transientLogoutCode treated as a dropped socket (attempt=$attempt) - reconnecting instead of signing out"
                     )
                     _bridgeStatus.value = _bridgeStatus.value.copy(
                         connectionState = "RECONNECTING",
@@ -4212,6 +4216,9 @@ class WaRealtimeService : Service() {
         /** 401 retries before the app accepts that the session really is gone. */
         private const val MAX_TRANSIENT_UNAUTHORIZED_RETRIES = 2
 
+        /** Server-side failures get a longer leash than a 401: they say nothing about the link. */
+        private const val MAX_TRANSIENT_SERVER_RETRIES = 6
+
         /** Base delay between those retries; grows with the attempt number. */
         private const val UNAUTHORIZED_RETRY_DELAY_MS = 20_000L
 
@@ -4237,6 +4244,22 @@ class WaRealtimeService : Service() {
             attempt: Int,
             maxAttempts: Int = MAX_TRANSIENT_UNAUTHORIZED_RETRIES
         ): Boolean = code.trim() == "401" && attempt < maxAttempts
+
+        /**
+         * Whether a sign-out carrying a server-side code is the service failing rather than the
+         * link being gone. 5xx and 429 qualify, up to their own attempt budget; 516 (device
+         * removed) and everything else do not, because retrying them only delays the truth.
+         */
+        internal fun isTransientServerLogout(
+            code: String,
+            attempt: Int,
+            maxAttempts: Int = MAX_TRANSIENT_SERVER_RETRIES
+        ): Boolean {
+            val c = code.trim()
+            if (c.length != 3 || c == "516") return false
+            val serverSide = c == "429" || c[0] == '5'
+            return serverSide && attempt < maxAttempts
+        }
 
         internal fun formatLoggedOutErrorSummary(code: String, reason: String): String {
             return when (code.trim()) {
