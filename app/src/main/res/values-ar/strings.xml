@@ -232,6 +232,8 @@
     <string name="status_post_needs_update">حدّث Wupp لنشر الحالات من هنا</string>
     <string name="settings_notifications_sounds_title">الأصوات</string>
     <string name="settings_notifications_popups_title">النوافذ المنبثقة</string>
+    <string name="settings_media_downloading_title">التنزيل</string>
+    <string name="settings_media_gallery_title">المعرض</string>
     <string name="settings_category_backup_label">النسخ الاحتياطي</string>
     <string name="settings_category_backup_subtitle">نسخ واستعادة الإعدادات والدردشات والوسائط</string>
     <string name="settings_privacy_content_title">المحتوى والحماية</string>

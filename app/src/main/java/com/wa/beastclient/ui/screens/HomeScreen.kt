@@ -7998,7 +7998,7 @@ private fun ToolsVaultTab(
                             icon = WuppGlyphs.AttachCamera,
                             title = stringResource(R.string.settings_in_app_camera_title),
                             checked = stealth.useInAppCamera,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.settings_in_app_camera_title) to
                                     appString(R.string.settings_in_app_camera_subtitle)
@@ -8007,11 +8007,14 @@ private fun ToolsVaultTab(
                                 viewModel.updateGlobalStealth { c -> c.copy(useInAppCamera = it) }
                             }
                         )
+                    }
+                    // What the app downloads is a separate decision from where media is stored.
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_media_downloading_title)) {
                         ExpressiveSegmentedSwitchRow(
                             icon = WuppGlyphs.DownloadTray,
                             title = appString(R.string.ui_contact_info_media_auto_download),
                             checked = stealth.autoDownloadEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.ui_contact_info_media_auto_download) to
                                     appString(R.string.home_automatically_downloads_incoming_photos_audio_videos)
@@ -8051,14 +8054,16 @@ private fun ToolsVaultTab(
                                 appString(R.string.home_turn_on_media_auto_download_to)
                             },
                             enabled = stealth.autoDownloadEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onClick = { editingAutoDlNetwork = AutoDownloadNetwork.ROAMING }
                         )
+                    }
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_media_gallery_title)) {
                         ExpressiveSegmentedSwitchRow(
                             icon = WuppGlyphs.PhotoStack,
                             title = appString(R.string.ui_contact_info_media_visibility),
                             checked = stealth.mediaVisibilityInGallery,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.ui_contact_info_media_visibility) to
                                     appString(R.string.home_shows_newly_downloaded_media_in_your)

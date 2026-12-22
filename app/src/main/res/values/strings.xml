@@ -254,6 +254,8 @@
     <string name="status_post_needs_update">Update Wupp to post statuses from here</string>
     <string name="settings_notifications_sounds_title">Sounds</string>
     <string name="settings_notifications_popups_title">Pop-ups</string>
+    <string name="settings_media_downloading_title">Downloading</string>
+    <string name="settings_media_gallery_title">Gallery</string>
     <string name="settings_category_backup_label">Backup</string>
     <string name="settings_category_backup_subtitle">Backup and restore settings, chats and media</string>
     <string name="settings_privacy_content_title">Content &amp; protection</string>
