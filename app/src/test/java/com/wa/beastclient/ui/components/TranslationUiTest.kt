@@ -11,7 +11,11 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.wa.beastclient.domain.translate.TranslationFailure
+import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.ui.theme.WuppTheme
+import com.wa.beastclient.domain.translate.TranslationFailure
+import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.ui.theme.WuppThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,9 +87,9 @@ class TranslationUiTest {
         assertFalse("picking a language must not also close the sheet", dismissed)
     }
 
-    @Test
-    fun `the translated line sits under the message and hides when tapped`() {
-        var hidden = 0
+        @Test
+    fun `a finished translation shows under the message with a labelled show original`() {
+        var toggles = 0
 
         composeRule.setContent {
             WuppTheme(
@@ -93,22 +97,79 @@ class TranslationUiTest {
                 assetManager = LocalContext.current.assets
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    TranslatedMessageLine(
-                        text = "مرحبا، كيف حالك؟",
+                    TranslatedMessageBlock(
+                        state = TranslationState.Ready("Hello, how are you?", "en"),
                         isOutgoing = false,
-                        onHide = { hidden++ }
+                        showOriginal = false,
+                        onToggleOriginal = { toggles++ },
+                        onRetry = {}
                     )
                 }
             }
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("مرحبا، كيف حالك؟").assertExists()
-        captureScreenRoboImage("build/outputs/roborazzi/translated_message_line.png")
+        composeRule.onNodeWithText("Hello, how are you?").assertExists()
+        composeRule.onNodeWithText("Show original").assertExists()
+        captureScreenRoboImage("build/outputs/roborazzi/translated_message_block.png")
 
-        composeRule.onNodeWithText("مرحبا، كيف حالك؟").performClick()
+        composeRule.onNodeWithText("Show original").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(1, hidden)
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun `a translation that failed says why and offers a retry`() {
+        var retries = 0
+
+        composeRule.setContent {
+            WuppTheme(
+                themeMode = WuppThemeMode.AMOLED,
+                assetManager = LocalContext.current.assets
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    TranslatedMessageBlock(
+                        state = TranslationState.Failed(TranslationFailure.NO_NETWORK),
+                        isOutgoing = true,
+                        showOriginal = false,
+                        onToggleOriginal = {},
+                        onRetry = { retries++ }
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Retry").assertExists()
+        captureScreenRoboImage("build/outputs/roborazzi/translated_message_failed.png")
+
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun `a message already in the target language says so instead of translating`() {
+        composeRule.setContent {
+            WuppTheme(
+                themeMode = WuppThemeMode.AMOLED,
+                assetManager = LocalContext.current.assets
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    TranslatedMessageBlock(
+                        state = TranslationState.AlreadyInLanguage("ar"),
+                        isOutgoing = false,
+                        showOriginal = false,
+                        onToggleOriginal = {},
+                        onRetry = {}
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Already in العربية").assertExists()
     }
 }

@@ -1518,6 +1518,17 @@
     <string name="main_view_model_failed_to_save_sticker">فشل حفظ الملصق: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">تم حفظ الملصق في ملصقاتي</string>
     <string name="main_view_model_saved_sticker_to_pack">تم حفظ الملصق في %1$s</string>
+    <string name="chat_translate_translating">جارٍ الترجمة…</string>
+    <string name="chat_translate_show_original">عرض الأصل</string>
+    <string name="chat_translate_show_translation">عرض الترجمة</string>
+    <string name="chat_translate_to_language">مترجم إلى %1$s</string>
+    <string name="chat_translate_already_in">بالفعل بـ%1$s</string>
+    <string name="chat_translate_error_offline">يحتاج اتصالًا مرة واحدة لتنزيل هذه اللغة.</string>
+    <string name="chat_translate_error_download">تعذر تنزيل هذه اللغة.</string>
+    <string name="chat_translate_error_unsupported">هذه اللغة غير مدعومة بعد.</string>
+    <string name="chat_translate_error_empty">لا يوجد نص للترجمة.</string>
+    <string name="chat_translate_error_unknown">فشلت الترجمة.</string>
+    <string name="chat_translate_retry">إعادة المحاولة</string>
     <string name="main_view_model_pack_not_created">تعذر إنشاء تلك الحزمة</string>
     <string name="sticker_pack_save_to">الحفظ في حزمة</string>
     <string name="sticker_pack_new">حزمة جديدة</string>

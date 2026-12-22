@@ -56,6 +56,8 @@ class WaBeastApp : Application(), SingletonImageLoader.Factory {
         val appCtx = applicationContext
         Thread({ SoundPoolManager.init(appCtx) }, "wupp-sound-init").apply { priority = Thread.MIN_PRIORITY }.start()
         com.wa.beastclient.domain.scheduling.ScheduledMessageManager.init(this)
+        // App scope, not the chat screen: any entry point may ask for a translation.
+        com.wa.beastclient.domain.translate.MessageTranslationManager.init(this)
         WaUiDatabase.getInstance(this)
     }
 

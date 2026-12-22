@@ -2,9 +2,12 @@ package com.wa.beastclient.domain.translate
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
@@ -13,50 +16,118 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.security.MessageDigest
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+/** What the chat draws for one message's translation. */
+sealed interface TranslationState {
+    /** The phone is working on it. */
+    data object Working : TranslationState
+
+    /** [text] is the message in [language] (an ML Kit code). */
+    data class Ready(val text: String, val language: String) : TranslationState
+
+    /** The message is already in the language translations go to, so there is nothing to do. */
+    data class AlreadyInLanguage(val language: String) : TranslationState
+
+    /** Nothing came back, and [reason] says what to tell the user. */
+    data class Failed(val reason: TranslationFailure) : TranslationState
+}
+
+/** Why a translation did not happen, in terms a short line of UI can name. */
+enum class TranslationFailure {
+    /** The first use of this language pair and the phone has no connection to fetch the model. */
+    NO_NETWORK,
+
+    /** The model download failed for some other reason. */
+    MODEL_DOWNLOAD_FAILED,
+
+    /** The message is in a language the on-device engine cannot translate. */
+    UNSUPPORTED_LANGUAGE,
+
+    /** Nothing to translate, such as a message with only an attachment. */
+    NOTHING_TO_TRANSLATE,
+
+    /** The engine refused the text. */
+    UNKNOWN
+}
+
+/** What translating this text should do, decided before any model is touched. */
+internal sealed interface TranslationPlan {
+    data class Translate(val source: String, val target: String) : TranslationPlan
+    data class AlreadyThere(val language: String) : TranslationPlan
+    data class Unsupported(val detectedTag: String) : TranslationPlan
+    data object Empty : TranslationPlan
+}
+
+/**
+ * Decides what to do with one message.
+ *
+ * The source language comes from the message itself, never from the phone's language: a phone set
+ * to Arabic still has to read an English message as English. When the detector cannot tell, the
+ * phone's language is the fallback, and English after that so a source and target never collide.
+ */
+internal fun planTranslation(
+    text: String,
+    target: String,
+    detectedTag: String?,
+    deviceLanguage: String
+): TranslationPlan {
+    if (text.isBlank()) return TranslationPlan.Empty
+    val detected = detectedTag?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() && it != "und" }
+    if (detected != null) {
+        if (detected == target) return TranslationPlan.AlreadyThere(target)
+        val mapped = TranslateLanguage.fromLanguageTag(detected)
+            ?: return TranslationPlan.Unsupported(detected)
+        return TranslationPlan.Translate(source = mapped, target = target)
+    }
+    val fallback = if (deviceLanguage != target) deviceLanguage else TranslateLanguage.ENGLISH
+    if (fallback == target) return TranslationPlan.AlreadyThere(target)
+    return TranslationPlan.Translate(source = fallback, target = target)
+}
 
 /**
  * On-device message translation.
  *
  * Everything happens on the phone through ML Kit: no message text leaves the device, and there is
- * no API key or account behind it. The first use of a language pair downloads that language model,
- * which the UI asks about first; after that the model is local and works offline.
+ * no API key or account behind it. The message's own language is detected per message with ML Kit's
+ * on-device identifier. The first use of a language pair downloads that language model, which needs
+ * a connection; after that the model is local and works offline.
  *
- * Translations are keyed by message id so the chat can draw them inline, and the same source text
- * in the same target language is never translated twice: a small on-disk cache keeps the last few
- * hundred results and is trimmed oldest-first.
+ * Every outcome is published per message id, including the ones that fail, because a translation
+ * that silently does nothing is indistinguishable from a broken button.
  */
 object MessageTranslationManager {
     private const val PREFS = "wupp_translate_prefs"
     private const val KEY_TARGET_LANGUAGE = "translate_target_language"
     /** Writes to disk are coalesced: a whole conversation translates in one burst, not 40 writes. */
     private const val CACHE_FLUSH_DELAY_MS = 2_000L
+    /** The identifier only needs a sentence to work, and long bodies waste its time. */
+    private const val DETECT_SAMPLE_CHARS = 400
 
+    private lateinit var appContext: Context
     private lateinit var prefs: SharedPreferences
+    private lateinit var cache: TranslationCacheStore
     private val translators = mutableMapOf<String, Translator>()
+    private val identifier by lazy { LanguageIdentification.getClient() }
     private val flushHandler = Handler(Looper.getMainLooper())
     @Volatile private var flushScheduled = false
-    private lateinit var cache: TranslationCacheStore
 
-    private val _translations = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val _states = MutableStateFlow<Map<String, TranslationState>>(emptyMap())
 
-    /** Message id to translated text, for the messages translated in this session. */
-    val translations: StateFlow<Map<String, String>> = _translations.asStateFlow()
+    /** Message id to what the chat should draw under it. */
+    val states: StateFlow<Map<String, TranslationState>> = _states.asStateFlow()
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
-
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         synchronized(this) {
             if (::prefs.isInitialized) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            appContext = context.applicationContext
+            prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             cache = TranslationCacheStore(prefs, scheduleFlush = { flush ->
                 if (!flushScheduled) {
                     flushScheduled = true
@@ -84,81 +155,108 @@ object MessageTranslationManager {
         prefs.edit().putString(KEY_TARGET_LANGUAGE, languageCode).apply()
     }
 
-    fun clearError() {
-        _error.value = null
-    }
-
-    /** Drops the inline translation for one message, leaving the cache alone. */
-    fun hideTranslation(messageId: String) {
-        _translations.value = _translations.value - messageId
+    /** Drops the line under one message. The cache keeps the result, so asking again is free. */
+    fun clear(messageId: String) {
+        _states.value = _states.value - messageId
     }
 
     fun hideAllTranslations() {
-        _translations.value = emptyMap()
+        _states.value = emptyMap()
     }
 
+    /** What is currently drawn for [messageId], if anything. */
+    fun stateOf(messageId: String): TranslationState? = _states.value[messageId]
+
     /**
-     * Translates one message and publishes it under [messageId]. Returns the text, or null when the
-     * message has nothing to translate.
+     * Translates one message and publishes the outcome under [messageId]. The returned state is the
+     * same one the chat will draw, so a caller can report it without re-reading the flow.
      */
-    suspend fun translateMessage(messageId: String, text: String): String? {
-        val source = text.trim()
-        if (source.isEmpty()) return null
+    suspend fun translateMessage(messageId: String, text: String): TranslationState {
         val target = targetLanguage()
-        val cached = cache.get(source, target)
-        if (cached != null) {
-            _translations.value = _translations.value + (messageId to cached)
-            return cached
+        val plan = planTranslation(text, target, detectLanguage(text), deviceLanguage())
+        val state = when (plan) {
+            TranslationPlan.Empty -> TranslationState.Failed(TranslationFailure.NOTHING_TO_TRANSLATE)
+            is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
+            is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+            is TranslationPlan.Translate -> translatePlanned(messageId, text.trim(), plan)
         }
-        _busy.value = true
-        _error.value = null
-        return try {
-            val translator = translatorFor(target)
-            val translated = translator.translateText(source)
-            cache.put(source, target, translated)
-            _translations.value = _translations.value + (messageId to translated)
-            translated
-        } catch (t: Throwable) {
-            _error.value = t.message ?: "Translation failed"
-            null
-        } finally {
-            _busy.value = false
-        }
+        publish(messageId, state)
+        return state
     }
 
     /** Translates a whole conversation in order, skipping messages that are already showing. */
     suspend fun translateConversation(messages: List<Pair<String, String>>) {
         if (messages.isEmpty()) return
+        val target = targetLanguage()
         _busy.value = true
-        _error.value = null
         try {
-            val target = targetLanguage()
-            val translator = translatorFor(target)
             for ((id, body) in messages) {
-                if (_translations.value.containsKey(id)) continue
+                if (_states.value[id] is TranslationState.Ready) continue
                 val source = body.trim()
                 if (source.isEmpty()) continue
-                val cached = cache.get(source, target)
-                if (cached != null) {
-                    _translations.value = _translations.value + (id to cached)
-                    continue
+                val plan = planTranslation(source, target, detectLanguage(source), deviceLanguage())
+                val state = when (plan) {
+                    TranslationPlan.Empty -> continue
+                    is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
+                    is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+                    is TranslationPlan.Translate -> translatePlanned(id, source, plan)
                 }
-                runCatching { translator.translateText(source) }
-                    .onSuccess { translated ->
-                        cache.put(source, target, translated)
-                        _translations.value = _translations.value + (id to translated)
-                    }
+                publish(id, state)
             }
-        } catch (t: Throwable) {
-            _error.value = t.message ?: "Translation failed"
         } finally {
             _busy.value = false
         }
     }
 
-    private fun translatorFor(target: String): Translator = synchronized(translators) {
-        translators.getOrPut(target) {
-            val source = sourceLanguageFor(target)
+    private suspend fun translatePlanned(
+        messageId: String,
+        text: String,
+        plan: TranslationPlan.Translate
+    ): TranslationState {
+        cache.get(text, plan.target)?.let { return TranslationState.Ready(it, plan.target) }
+        publish(messageId, TranslationState.Working)
+        _busy.value = true
+        val translator = translatorFor(plan.source, plan.target)
+        val model = runCatching { translator.ensureModelReady() }
+        val state = model.fold(
+            onSuccess = {
+                runCatching { translator.runTranslation(text) }.fold(
+                    onSuccess = { translated ->
+                        cache.put(text, plan.target, translated)
+                        TranslationState.Ready(translated, plan.target)
+                    },
+                    onFailure = { TranslationState.Failed(TranslationFailure.UNKNOWN) }
+                )
+            },
+            onFailure = {
+                TranslationState.Failed(
+                    if (hasNetwork()) TranslationFailure.MODEL_DOWNLOAD_FAILED else TranslationFailure.NO_NETWORK
+                )
+            }
+        )
+        _busy.value = false
+        return state
+    }
+
+    private fun publish(messageId: String, state: TranslationState) {
+        _states.value = _states.value + (messageId to state)
+    }
+
+    /** The message's own language, or null when the detector is not sure. */
+    private suspend fun detectLanguage(text: String): String? {
+        val sample = text.trim().take(DETECT_SAMPLE_CHARS)
+        if (sample.isEmpty()) return null
+        return suspendCancellableCoroutine<String?> { cont ->
+            identifier.identifyLanguage(sample)
+                .addOnSuccessListener { tag ->
+                    if (cont.isActive) cont.resume(tag?.takeIf { it.isNotBlank() && it != "und" })
+                }
+                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+        }
+    }
+
+    private fun translatorFor(source: String, target: String): Translator = synchronized(translators) {
+        translators.getOrPut("$source>$target") {
             Translation.getClient(
                 TranslatorOptions.Builder()
                     .setSourceLanguage(source)
@@ -168,29 +266,30 @@ object MessageTranslationManager {
         }
     }
 
-    private suspend fun Translator.translateText(text: String): String {
-        // The model is fetched the first time this language pair is used; ML Kit keeps it locally.
+    /** Fetches the model the first time this pair is used; later calls return at once. */
+    private suspend fun Translator.ensureModelReady() {
         suspendCancellableCoroutine<Unit> { cont ->
             downloadModelIfNeeded(DownloadConditions.Builder().build())
                 .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
                 .addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
         }
-        return suspendCancellableCoroutine { cont ->
+    }
+
+    private suspend fun Translator.runTranslation(text: String): String =
+        suspendCancellableCoroutine<String> { cont ->
             translate(text)
                 .addOnSuccessListener { if (cont.isActive) cont.resume(it) }
                 .addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
         }
-    }
 
-    /** ML Kit needs an explicit source language; the phone's own language is the best guess. */
-    private fun sourceLanguageFor(target: String): String {
-        val device = deviceLanguage()
-        return if (device == target) TranslateLanguage.ENGLISH else device
-    }
+    private fun hasNetwork(): Boolean = runCatching {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }.getOrDefault(true)
 
     private fun deviceLanguage(): String {
         val tag = Locale.getDefault().language
         return TranslateLanguage.fromLanguageTag(tag) ?: TranslateLanguage.ENGLISH
     }
-
 }

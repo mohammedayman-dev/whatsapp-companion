@@ -1147,6 +1147,17 @@
     <string name="main_view_model_failed_to_save_sticker">Çıkartma kaydedilemedi: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Çıkartma Çıkartmalarım\'a kaydedildi</string>
     <string name="main_view_model_saved_sticker_to_pack">Çıkartma %1$s paketine kaydedildi</string>
+    <string name="chat_translate_translating">Çevriliyor…</string>
+    <string name="chat_translate_show_original">Özgün metni göster</string>
+    <string name="chat_translate_show_translation">Çeviriyi göster</string>
+    <string name="chat_translate_to_language">%1$s diline çevrildi</string>
+    <string name="chat_translate_already_in">Zaten %1$s</string>
+    <string name="chat_translate_error_offline">Bu dili indirmek için bir kez bağlantı gerekir.</string>
+    <string name="chat_translate_error_download">Bu dil indirilemedi.</string>
+    <string name="chat_translate_error_unsupported">Bu dil henüz desteklenmiyor.</string>
+    <string name="chat_translate_error_empty">Çevrilecek metin yok.</string>
+    <string name="chat_translate_error_unknown">Çeviri başarısız oldu.</string>
+    <string name="chat_translate_retry">Yeniden dene</string>
     <string name="main_view_model_pack_not_created">Bu paket oluşturulamadı</string>
     <string name="sticker_pack_save_to">Pakete kaydet</string>
     <string name="sticker_pack_new">Yeni paket</string>

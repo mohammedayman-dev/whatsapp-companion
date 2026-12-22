@@ -1503,6 +1503,17 @@
     <string name="main_view_model_failed_to_save_sticker">No se pudo guardar el sticker: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Sticker guardado en Mis stickers</string>
     <string name="main_view_model_saved_sticker_to_pack">Sticker guardado en %1$s</string>
+    <string name="chat_translate_translating">Traduciendo…</string>
+    <string name="chat_translate_show_original">Ver original</string>
+    <string name="chat_translate_show_translation">Ver traducción</string>
+    <string name="chat_translate_to_language">Traducido a %1$s</string>
+    <string name="chat_translate_already_in">Ya está en %1$s</string>
+    <string name="chat_translate_error_offline">Necesita conexión una vez para descargar este idioma.</string>
+    <string name="chat_translate_error_download">No se pudo descargar este idioma.</string>
+    <string name="chat_translate_error_unsupported">Este idioma aún no es compatible.</string>
+    <string name="chat_translate_error_empty">No hay nada que traducir.</string>
+    <string name="chat_translate_error_unknown">La traducción falló.</string>
+    <string name="chat_translate_retry">Reintentar</string>
     <string name="main_view_model_pack_not_created">No se pudo crear ese paquete</string>
     <string name="sticker_pack_save_to">Guardar en paquete</string>
     <string name="sticker_pack_new">Paquete nuevo</string>

@@ -1596,6 +1596,17 @@
     <string name="main_view_model_failed_to_save_sticker">Failed to save sticker: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Saved sticker to My Stickers</string>
     <string name="main_view_model_saved_sticker_to_pack">Saved sticker to %1$s</string>
+    <string name="chat_translate_translating">Translating…</string>
+    <string name="chat_translate_show_original">Show original</string>
+    <string name="chat_translate_show_translation">Show translation</string>
+    <string name="chat_translate_to_language">Translated to %1$s</string>
+    <string name="chat_translate_already_in">Already in %1$s</string>
+    <string name="chat_translate_error_offline">Needs a connection once to download this language.</string>
+    <string name="chat_translate_error_download">Could not download this language.</string>
+    <string name="chat_translate_error_unsupported">This language is not supported yet.</string>
+    <string name="chat_translate_error_empty">Nothing to translate here.</string>
+    <string name="chat_translate_error_unknown">Translation failed.</string>
+    <string name="chat_translate_retry">Retry</string>
     <string name="main_view_model_pack_not_created">Could not create that pack</string>
     <string name="sticker_pack_save_to">Save to pack</string>
     <string name="sticker_pack_new">New pack</string>

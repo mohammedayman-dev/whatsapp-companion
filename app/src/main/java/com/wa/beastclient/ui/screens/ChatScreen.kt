@@ -1368,7 +1368,9 @@ fun ChatScreen(
     var showCreatePollDialog by remember { mutableStateOf(false) }
     var callMessageActionTarget by remember { mutableStateOf<MessageEntity?>(null) }
     // Translations shown inline under their message, and the message waiting for a language pick.
-    val messageTranslations by MessageTranslationManager.translations.collectAsStateWithLifecycle()
+    val translationStates by MessageTranslationManager.states.collectAsStateWithLifecycle()
+    // Messages whose translation is folded away, showing the original alone.
+    var translationShowOriginal by remember { mutableStateOf<Set<String>>(emptySet()) }
     var translateLanguageDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     // Whole-chat translation waiting for the user to pick a language.
     var pendingChatTranslation by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
@@ -2374,7 +2376,7 @@ fun ChatScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Translate,
                                     contentDescription = appString(R.string.chat_translate_chat),
-                                    tint = if (messageTranslations.isEmpty()) colors.textPrimary else colors.brightGreen,
+                                    tint = if (translationStates.isEmpty()) colors.textPrimary else colors.brightGreen,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -2432,7 +2434,7 @@ fun ChatScreen(
                                             startChatTranslation()
                                         }
                                     )
-                                    if (messageTranslations.isNotEmpty()) {
+                                    if (translationStates.isNotEmpty()) {
                                         DropdownMenuItem(
                                             text = { Text(appString(R.string.chat_translate_hide)) },
                                             leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
@@ -3120,11 +3122,23 @@ fun ChatScreen(
                                             onOpenAlbum = { albumPageIds = albumItems.map { it.id } },
                                             onLongPressAlbum = { toggleAlbumSelection(albumItems) }
                                         )
-                                        messageTranslations[msg.id]?.let { translated ->
-                                            com.wa.beastclient.ui.components.TranslatedMessageLine(
-                                                text = translated,
+                                        translationStates[msg.id]?.let { translationState ->
+                                            com.wa.beastclient.ui.components.TranslatedMessageBlock(
+                                                state = translationState,
                                                 isOutgoing = msg.isFromMe,
-                                                onHide = { com.wa.beastclient.domain.translate.MessageTranslationManager.hideTranslation(msg.id) }
+                                                showOriginal = msg.id in translationShowOriginal,
+                                                onToggleOriginal = {
+                                                    translationShowOriginal = if (msg.id in translationShowOriginal) {
+                                                        translationShowOriginal - msg.id
+                                                    } else {
+                                                        translationShowOriginal + msg.id
+                                                    }
+                                                },
+                                                onRetry = {
+                                                    scope.launch {
+                                                        MessageTranslationManager.translateMessage(msg.id, msg.body)
+                                                    }
+                                                }
                                             )
                                         }
                                         }
@@ -8756,6 +8770,19 @@ private fun ContextMenuActionGlyph(
                     strokeWidth = sw,
                     cap = StrokeCap.Round
                 )
+            }
+            SelectionBarAction.TRANSLATE -> {
+                // An outlined A turning into an arrow: the message read in another language
+                drawLine(color = tint, start = Offset(w * 0.16f, h * 0.80f), end = Offset(w * 0.34f, h * 0.20f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(color = tint, start = Offset(w * 0.34f, h * 0.20f), end = Offset(w * 0.52f, h * 0.80f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(color = tint, start = Offset(w * 0.24f, h * 0.58f), end = Offset(w * 0.44f, h * 0.58f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(color = tint, start = Offset(w * 0.60f, h * 0.62f), end = Offset(w * 0.88f, h * 0.62f), strokeWidth = sw, cap = StrokeCap.Round)
+                val head = Path().apply {
+                    moveTo(w * 0.76f, h * 0.50f)
+                    lineTo(w * 0.88f, h * 0.62f)
+                    lineTo(w * 0.76f, h * 0.74f)
+                }
+                drawPath(path = head, color = tint, style = stroke)
             }
             SelectionBarAction.DELETE -> {
                 // Crisp hollow trash bin with top handle, lid bar, tapered body, and 2 vertical ribs
