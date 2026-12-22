@@ -1517,6 +1517,11 @@
     <string name="main_view_model_sticker_deleted_from_my_stickers">تم حذف الملصق من ملصقاتي</string>
     <string name="main_view_model_failed_to_save_sticker">فشل حفظ الملصق: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">تم حفظ الملصق في ملصقاتي</string>
+    <string name="main_view_model_saved_sticker_to_pack">تم حفظ الملصق في %1$s</string>
+    <string name="main_view_model_pack_not_created">تعذر إنشاء تلك الحزمة</string>
+    <string name="sticker_pack_save_to">الحفظ في حزمة</string>
+    <string name="sticker_pack_new">حزمة جديدة</string>
+    <string name="sticker_pack_name_hint">اسم الحزمة</string>
     <string name="main_view_model_unsupported_font_file_use_ttf_or">ملف خط غير مدعوم (استخدم ‎.ttf أو ‎.otf)</string>
     <string name="main_view_model_custom_font_applied">تم تطبيق الخط المخصص</string>
     <string name="main_view_model_turned_off_in_wupp_whatsapp_account">تم الإيقاف في Wupp (فشلت مزامنة حساب واتساب)</string>

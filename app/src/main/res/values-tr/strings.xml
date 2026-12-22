@@ -1146,6 +1146,11 @@
     <string name="main_view_model_sticker_deleted_from_my_stickers">Çıkartma Çıkartmalarım\'dan silindi</string>
     <string name="main_view_model_failed_to_save_sticker">Çıkartma kaydedilemedi: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Çıkartma Çıkartmalarım\'a kaydedildi</string>
+    <string name="main_view_model_saved_sticker_to_pack">Çıkartma %1$s paketine kaydedildi</string>
+    <string name="main_view_model_pack_not_created">Bu paket oluşturulamadı</string>
+    <string name="sticker_pack_save_to">Pakete kaydet</string>
+    <string name="sticker_pack_new">Yeni paket</string>
+    <string name="sticker_pack_name_hint">Paket adı</string>
     <string name="main_view_model_unsupported_font_file_use_ttf_or">Desteklenmeyen yazı tipi dosyası (.ttf veya .otf kullanın)</string>
     <string name="main_view_model_custom_font_applied">Özel yazı tipi uygulandı</string>
     <string name="main_view_model_turned_off_in_wupp_whatsapp_account">Wupp\'ta kapatıldı (WhatsApp hesap senkronizasyonu başarısız)</string>

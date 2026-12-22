@@ -1503,6 +1503,11 @@
     <string name="main_view_model_sticker_deleted_from_my_stickers">Sticker supprimé de Mes stickers</string>
     <string name="main_view_model_failed_to_save_sticker">Échec de l’enregistrement du sticker : %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Sticker enregistré dans Mes stickers</string>
+    <string name="main_view_model_saved_sticker_to_pack">Sticker enregistré dans %1$s</string>
+    <string name="main_view_model_pack_not_created">Impossible de créer ce pack</string>
+    <string name="sticker_pack_save_to">Enregistrer dans un pack</string>
+    <string name="sticker_pack_new">Nouveau pack</string>
+    <string name="sticker_pack_name_hint">Nom du pack</string>
     <string name="main_view_model_unsupported_font_file_use_ttf_or">Fichier de police non pris en charge (utilisez .ttf ou .otf)</string>
     <string name="main_view_model_custom_font_applied">Police personnalisée appliquée</string>
     <string name="main_view_model_turned_off_in_wupp_whatsapp_account">Désactivé dans Wupp (échec de la synchro avec le compte WhatsApp)</string>

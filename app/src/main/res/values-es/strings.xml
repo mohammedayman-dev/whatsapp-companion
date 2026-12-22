@@ -1502,6 +1502,11 @@
     <string name="main_view_model_sticker_deleted_from_my_stickers">Sticker eliminado de Mis stickers</string>
     <string name="main_view_model_failed_to_save_sticker">No se pudo guardar el sticker: %1$s</string>
     <string name="main_view_model_saved_sticker_to_my_stickers">Sticker guardado en Mis stickers</string>
+    <string name="main_view_model_saved_sticker_to_pack">Sticker guardado en %1$s</string>
+    <string name="main_view_model_pack_not_created">No se pudo crear ese paquete</string>
+    <string name="sticker_pack_save_to">Guardar en paquete</string>
+    <string name="sticker_pack_new">Paquete nuevo</string>
+    <string name="sticker_pack_name_hint">Nombre del paquete</string>
     <string name="main_view_model_unsupported_font_file_use_ttf_or">Archivo de fuente no compatible (usa .ttf u .otf)</string>
     <string name="main_view_model_custom_font_applied">Fuente personalizada aplicada</string>
     <string name="main_view_model_turned_off_in_wupp_whatsapp_account">Desactivado en Wupp (falló la sincronización con la cuenta de WhatsApp)</string>

@@ -37,6 +37,7 @@ import com.wa.beastclient.data.media.BuiltinSticker
 import com.wa.beastclient.data.media.CuppyPackManager
 import com.wa.beastclient.data.media.CustomStickerItem
 import com.wa.beastclient.data.media.CustomStickerStore
+import com.wa.beastclient.data.media.StickerPack
 import com.wa.beastclient.data.media.EagerMediaVault
 import com.wa.beastclient.data.media.OutboundVideoPreparer
 import com.wa.beastclient.data.media.OutboundVideoResult
@@ -723,6 +724,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val customStickerStore = CustomStickerStore.getInstance(appContext)
     val customStickers: StateFlow<List<CustomStickerItem>> = customStickerStore.stickers
+    val stickerPacks: StateFlow<List<StickerPack>> = customStickerStore.packs
 
     /**
      * Every archived chat and group that can be shown (same rules as Home: no channels, broadcasts,
@@ -1438,10 +1440,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         StealthMatrixManager.updateConfig { it.copy(autoRecordCalls = enabled) }
     }
 
-    fun saveCustomSticker(bitmap: android.graphics.Bitmap, label: String): CustomStickerItem? {
-        val result = customStickerStore.saveStickerBitmap(bitmap, label)
-        result.onSuccess { showToast(appString(R.string.main_view_model_saved_sticker_to_my_stickers)) }
-            .onFailure { showToast(appString(R.string.main_view_model_failed_to_save_sticker, it.message)) }
+    fun saveCustomSticker(
+        bitmap: android.graphics.Bitmap,
+        label: String,
+        packId: String = CustomStickerStore.DEFAULT_PACK_ID
+    ): CustomStickerItem? {
+        val result = customStickerStore.saveStickerBitmap(bitmap, label, packId)
+        result.onSuccess { item ->
+            val packName = customStickerStore.packById(item.packId)?.name ?: CustomStickerStore.PACK_NAME
+            showToast(appString(R.string.main_view_model_saved_sticker_to_pack, packName))
+        }.onFailure { showToast(appString(R.string.main_view_model_failed_to_save_sticker, it.message)) }
         return result.getOrNull()
     }
 
@@ -1449,10 +1457,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         chatJid: String,
         bitmap: android.graphics.Bitmap,
         label: String,
-        allowUnsavedColdStart: Boolean = false
+        allowUnsavedColdStart: Boolean = false,
+        packId: String = CustomStickerStore.DEFAULT_PACK_ID
     ) {
-        val saved = saveCustomSticker(bitmap, label) ?: return
+        val saved = saveCustomSticker(bitmap, label, packId) ?: return
         sendSticker(chatJid, File(saved.filePath), allowUnsavedColdStart = allowUnsavedColdStart)
+    }
+
+    /** Makes a Studio sticker pack. Null when the name is blank or another pack already uses it. */
+    fun createStickerPack(name: String): StickerPack? {
+        val result = customStickerStore.createPack(name)
+        result.onFailure { showToast(appString(R.string.main_view_model_pack_not_created)) }
+        return result.getOrNull()
     }
 
     fun deleteCustomSticker(id: String) {

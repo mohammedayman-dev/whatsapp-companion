@@ -295,6 +295,7 @@ import com.wa.beastclient.ui.components.MediaBubbleSizing
 import com.wa.beastclient.data.media.MediaThumbs
 import com.wa.beastclient.data.media.StickerSoundPlayer
 import com.wa.beastclient.data.media.isStickerMatchedByFavoriteKeys
+import com.wa.beastclient.data.media.CustomStickerStore
 import com.wa.beastclient.domain.contacts.DeviceContactFallbackResolver
 import com.wa.beastclient.domain.contacts.MemberLabelStore
 import com.wa.beastclient.domain.contacts.ParticipantDisplayResolver
@@ -1222,6 +1223,7 @@ fun ChatScreen(
     val favoriteStickerKeys by viewModel.favoriteStickerKeys.collectAsStateWithLifecycle()
     val cuppyStickers by viewModel.cuppyStickers.collectAsStateWithLifecycle()
     val customStickers by viewModel.customStickers.collectAsStateWithLifecycle()
+    val stickerPacks by viewModel.stickerPacks.collectAsStateWithLifecycle()
     val deletedHistory by viewModel.deletedMessagesHistory.collectAsStateWithLifecycle()
     val editedHistory by viewModel.editedMessagesHistory.collectAsStateWithLifecycle()
     val allEditsHistory by viewModel.allMessageEdits.collectAsStateWithLifecycle()
@@ -5061,6 +5063,7 @@ fun ChatScreen(
                                 favoriteStickerKeys = favoriteStickerKeys,
                                 cuppyStickers = cuppyStickers,
                                 customStickers = customStickers,
+                                customStickerPacks = stickerPacks,
                                 onStickerSelected = { stickerMsg ->
                                     val path = stickerMsg.localMediaPath
                                     if (!path.isNullOrBlank()) {
@@ -5133,17 +5136,23 @@ fun ChatScreen(
         )
     }
 
+    var stickerStudioPackId by remember { mutableStateOf(CustomStickerStore.DEFAULT_PACK_ID) }
     if (showStickerStudioDialog) {
         StickerStudioDialog(
             canSendNow = canSendOutbound,
-            onSaveToPack = { bmp, label -> viewModel.saveCustomSticker(bmp, label) },
-            onSaveAndSend = { bmp, label ->
+            stickerPacks = stickerPacks,
+            selectedPackId = stickerStudioPackId,
+            onSelectPack = { stickerStudioPackId = it },
+            onCreatePack = { name -> viewModel.createStickerPack(name)?.let { stickerStudioPackId = it.id } },
+            onSaveToPack = { bmp, label, packId -> viewModel.saveCustomSticker(bmp, label, packId) },
+            onSaveAndSend = { bmp, label, packId ->
                 runWithOutboundGuard {
                     viewModel.saveCustomStickerAndSend(
                         chatJid = chatJid,
                         bitmap = bmp,
                         label = label,
-                        allowUnsavedColdStart = allowUnsavedColdStartFlag
+                        allowUnsavedColdStart = allowUnsavedColdStartFlag,
+                        packId = packId
                     )
                 }
             },

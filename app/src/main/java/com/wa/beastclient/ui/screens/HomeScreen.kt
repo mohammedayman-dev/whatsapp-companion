@@ -379,6 +379,7 @@ import com.wa.beastclient.ui.components.MediaVaultSheet
 import com.wa.beastclient.ui.components.applyChatLongPress
 import com.wa.beastclient.ui.components.applyChatTapInSelection
 import com.wa.beastclient.ui.components.MessageHistorySheet
+import com.wa.beastclient.data.media.CustomStickerStore
 import com.wa.beastclient.ui.components.StarredMessagesSheet
 import com.wa.beastclient.ui.components.ChatListEditorSheet
 import com.wa.beastclient.ui.components.PerChatQuickControlsSheet
@@ -612,6 +613,7 @@ fun HomeScreen(
     val editedHistory by viewModel.editedMessagesHistory.collectAsStateWithLifecycle()
     val allEditsHistory by viewModel.allMessageEdits.collectAsStateWithLifecycle()
     val customStickers by viewModel.customStickers.collectAsStateWithLifecycle()
+    val stickerPacks by viewModel.stickerPacks.collectAsStateWithLifecycle()
     val presenceLogs by viewModel.presenceLogs.collectAsStateWithLifecycle()
     val profileHistory by viewModel.profileHistory.collectAsStateWithLifecycle()
     val bulkResult by viewModel.bulkVerifyOutput.collectAsStateWithLifecycle()
@@ -2719,10 +2721,15 @@ fun HomeScreen(
         )
     }
 
+    var stickerStudioPackId by remember { mutableStateOf(CustomStickerStore.DEFAULT_PACK_ID) }
     if (showStickerStudioDialog) {
         StickerStudioDialog(
             canSendNow = false,
-            onSaveToPack = { bmp, label -> viewModel.saveCustomSticker(bmp, label) },
+            stickerPacks = stickerPacks,
+            selectedPackId = stickerStudioPackId,
+            onSelectPack = { stickerStudioPackId = it },
+            onCreatePack = { name -> viewModel.createStickerPack(name)?.let { stickerStudioPackId = it.id } },
+            onSaveToPack = { bmp, label, packId -> viewModel.saveCustomSticker(bmp, label, packId) },
             onDismiss = { showStickerStudioDialog = false }
         )
     }

@@ -1,5 +1,7 @@
 package com.wa.beastclient.ui.components
 
+import com.wa.beastclient.data.media.CustomStickerStore
+import com.wa.beastclient.data.media.StickerPack
 import com.wa.beastclient.core.i18n.appString
 
 import android.content.Context
@@ -430,8 +432,12 @@ private fun renderStudioStickerBitmap(
 fun StickerStudioDialog(
     initialPhotoUri: Uri? = null,
     canSendNow: Boolean = false,
-    onSaveToPack: (Bitmap, String) -> Unit,
-    onSaveAndSend: ((Bitmap, String) -> Unit)? = null,
+    stickerPacks: List<StickerPack> = emptyList(),
+    selectedPackId: String = CustomStickerStore.DEFAULT_PACK_ID,
+    onSelectPack: (String) -> Unit = {},
+    onCreatePack: (String) -> Unit = {},
+    onSaveToPack: (Bitmap, String, String) -> Unit,
+    onSaveAndSend: ((Bitmap, String, String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -452,6 +458,8 @@ fun StickerStudioDialog(
     val strokes = remember { mutableStateListOf<StudioStroke>() }
     var activeStrokePoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var newPackOpen by remember { mutableStateOf(false) }
+    var newPackName by remember { mutableStateOf("") }
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -856,6 +864,75 @@ fun StickerStudioDialog(
                     )
                 }
 
+                // Which pack the sticker is filed under. Packs stay on this phone.
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.sticker_pack_save_to),
+                        color = colors.textSecondary,
+                        fontSize = WuppTextSize.BodySmall
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        stickerPacks.forEach { pack ->
+                            FilterChip(
+                                selected = pack.id == selectedPackId,
+                                onClick = { onSelectPack(pack.id) },
+                                label = { Text(pack.name, fontSize = WuppTextSize.BodySmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
+                                    selectedLabelColor = colors.accentGreen
+                                )
+                            )
+                        }
+                        FilterChip(
+                            selected = newPackOpen,
+                            onClick = {
+                                newPackOpen = !newPackOpen
+                                newPackName = ""
+                            },
+                            label = { Text(stringResource(R.string.sticker_pack_new), fontSize = WuppTextSize.BodySmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
+                                selectedLabelColor = colors.accentGreen
+                            )
+                        )
+                    }
+                    if (newPackOpen) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = newPackName,
+                                onValueChange = { newPackName = it.take(32) },
+                                singleLine = true,
+                                placeholder = {
+                                    Text(
+                                        stringResource(R.string.sticker_pack_name_hint),
+                                        fontSize = WuppTextSize.BodySmall
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (newPackName.isNotBlank()) {
+                                        onCreatePack(newPackName)
+                                        newPackName = ""
+                                        newPackOpen = false
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(R.string.common_done), color = colors.accentGreen)
+                            }
+                        }
+                    }
+                }
+
                 // Actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -878,7 +955,7 @@ fun StickerStudioDialog(
                                         drawCanvasPx = drawCanvasSize
                                     )
                                 }
-                                onSaveToPack(finalBmp, captionText.ifBlank { "Studio Sticker" })
+                                onSaveToPack(finalBmp, captionText.ifBlank { "Studio Sticker" }, selectedPackId)
                                 onDismiss()
                             }
                         },
@@ -904,7 +981,7 @@ fun StickerStudioDialog(
                                             drawCanvasPx = drawCanvasSize
                                         )
                                     }
-                                    onSaveAndSend(finalBmp, captionText.ifBlank { "Studio Sticker" })
+                                    onSaveAndSend(finalBmp, captionText.ifBlank { "Studio Sticker" }, selectedPackId)
                                     onDismiss()
                                 }
                             },

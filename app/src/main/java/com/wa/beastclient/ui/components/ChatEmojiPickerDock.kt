@@ -110,6 +110,7 @@ import com.wa.beastclient.data.media.CuppyPackManager
 import com.wa.beastclient.data.media.CustomStickerItem
 import com.wa.beastclient.data.media.isStickerMatchedByFavoriteKeys
 import com.wa.beastclient.data.media.CustomStickerStore
+import com.wa.beastclient.data.media.StickerPack
 import com.wa.beastclient.data.emoji.searchEmoji
 import com.wa.beastclient.ui.theme.WaColors
 import kotlinx.coroutines.Dispatchers
@@ -168,6 +169,36 @@ enum class DockTab { EMOJI, GIF, STICKER }
 
 enum class StickerSubTab { RECENT, FAVORITES, CUPPY }
 
+/** One pack's worth of Studio stickers, with the header the dock draws above them. */
+internal data class StickerPackSection(
+    val packId: String,
+    val title: String,
+    val stickers: List<CustomStickerItem>
+)
+
+/**
+ * Studio stickers grouped under their packs, in the order the packs were made.
+ * A pack with nothing in it draws no header, and a search that matches nothing in a pack
+ * drops that pack too, so the grid never shows an empty section.
+ */
+internal fun buildStickerPackSections(
+    packs: List<StickerPack>,
+    stickers: List<CustomStickerItem>,
+    query: String
+): List<StickerPackSection> {
+    val filtered = if (query.isBlank()) {
+        stickers
+    } else {
+        stickers.filter { it.label.contains(query, ignoreCase = true) }
+    }
+    if (filtered.isEmpty()) return emptyList()
+    val byPack = filtered.groupBy { it.packId }
+    return packs.mapNotNull { pack ->
+        val items = byPack[pack.id].orEmpty()
+        if (items.isEmpty()) null else StickerPackSection(packId = pack.id, title = pack.name, stickers = items)
+    }
+}
+
 /**
  * Native WhatsApp-style Emoji, GIF, and Sticker Dock.
  * Matches official WhatsApp pixel-for-pixel:
@@ -201,6 +232,7 @@ fun ChatEmojiPickerDock(
     favoriteStickerKeys: Set<String> = emptySet(),
     cuppyStickers: List<BuiltinSticker> = emptyList(),
     customStickers: List<CustomStickerItem> = emptyList(),
+    customStickerPacks: List<StickerPack> = emptyList(),
     onStickerSelected: (MessageEntity) -> Unit = {},
     onSendBuiltinSticker: (BuiltinSticker) -> Unit = {},
     onSendCustomSticker: (CustomStickerItem) -> Unit = {},
@@ -697,15 +729,23 @@ fun ChatEmojiPickerDock(
                         }
                     }
 
-                    val filteredCustom = remember(customStickers, searchQuery) {
-                        if (searchQuery.isBlank()) customStickers else {
-                            customStickers.filter { it.label.contains(searchQuery, ignoreCase = true) }
+                    // Studio stickers are drawn under one header per pack, in the pack order the
+                    // store keeps. Before packs are handed in, they fall back to a single "My
+                    // Stickers" section so the dock never loses them.
+                    val packList = remember(customStickerPacks) {
+                        if (customStickerPacks.isEmpty()) {
+                            listOf(StickerPack(CustomStickerStore.DEFAULT_PACK_ID, CustomStickerStore.PACK_NAME, 0L))
+                        } else {
+                            customStickerPacks
                         }
+                    }
+                    val customSections = remember(packList, customStickers, searchQuery) {
+                        buildStickerPackSections(packList, customStickers, searchQuery)
                     }
 
                     // Section index anchors for jumping and bottom bar highlights
                     // Item 0 is always Create Sticker action
-                    val customSectionCount = if (filteredCustom.isNotEmpty()) 1 + filteredCustom.size else 0
+                    val customSectionCount = customSections.sumOf { 1 + it.stickers.size }
                     val favHeaderIndex = remember(customSectionCount, filteredRecent.size, filteredFavorites.size) {
                         if (filteredFavorites.isNotEmpty()) 1 + customSectionCount + filteredRecent.size else -1
                     }
@@ -745,18 +785,21 @@ fun ChatEmojiPickerDock(
                                     )
                                 }
 
-                                // 1b. "My Stickers" from Sticker Studio
-                                if (filteredCustom.isNotEmpty()) {
-                                    item(span = { GridItemSpan(5) }) {
+                                // 1b. Sticker Studio packs, one header per pack
+                                customSections.forEach { section ->
+                                    item(
+                                        key = "pack_header_${section.packId}",
+                                        span = { GridItemSpan(5) }
+                                    ) {
                                         Text(
-                                            text = CustomStickerStore.PACK_NAME,
+                                            text = section.title,
                                             color = colors.accentGreen,
                                             fontSize = WuppTextSize.BodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
                                         )
                                     }
-                                    items(filteredCustom, key = { it.id }) { custom ->
+                                    items(section.stickers, key = { it.id }) { custom ->
                                         StickerPickerGridItem(
                                             filePath = custom.filePath,
                                             colors = colors,
