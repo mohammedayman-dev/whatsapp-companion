@@ -944,65 +944,31 @@ fun ContactInfoScreen(
                             val pName = resolved.primary
                             val isAdmin = isGroupMemberAdmin(participantJid, resolvedChatJid, meta, groupAdmins)
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(colors.appSurface)
-                                    .clickable {
-                                        activeMemberActionTarget = MemberActionTarget(
-                                            participantJid = participantJid,
-                                            chatJid = resolvedChatJid,
-                                            displayName = pName,
-                                            phone = pPhone,
-                                            avatarPath = resolved.avatarPath ?: meta?.avatarPath
-                                        )
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ContactAvatar(
-                                    jid = resolvedChatJid,
-                                    avatarPath = resolved.avatarPath ?: meta?.avatarPath,
-                                    isGroup = false,
-                                    size = 44.dp
+                            val localName = remember(resolvedChatJid, participantJid, nicknameVersion) {
+                                LocalGroupNicknameStore.nicknameForAny(
+                                    context,
+                                    chatJid,
+                                    listOf(resolvedChatJid, participantJid)
                                 )
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    val localName = remember(resolvedChatJid, participantJid, nicknameVersion) {
-                                        LocalGroupNicknameStore.nicknameForAny(
-                                            context,
-                                            chatJid,
-                                            listOf(resolvedChatJid, participantJid)
-                                        )
-                                    }
-                                    Text(
-                                        text = localName ?: pName,
-                                        color = colors.textPrimary,
-                                        fontSize = WuppTextSize.BodyLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = pPhone.ifBlank { appString(R.string.contact_info_private_whatsapp_id) },
-                                        color = colors.textSecondary,
-                                        fontSize = WuppTextSize.BodySmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (isAdmin) {
-                                    AdminBadge(colors.accentGreen, colors.brightGreen)
-                                }
-                                IconButton(onClick = { nicknameTarget = resolvedChatJid to pName }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Edit,
-                                        contentDescription = appString(R.string.chat_local_name_edit),
-                                        tint = colors.textSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
                             }
+                            GroupMemberRow(
+                                jid = resolvedChatJid,
+                                avatarPath = resolved.avatarPath ?: meta?.avatarPath,
+                                displayName = pName,
+                                localName = localName,
+                                phone = pPhone,
+                                isAdmin = isAdmin,
+                                onClick = {
+                                    activeMemberActionTarget = MemberActionTarget(
+                                        participantJid = participantJid,
+                                        chatJid = resolvedChatJid,
+                                        displayName = pName,
+                                        phone = pPhone,
+                                        avatarPath = resolved.avatarPath ?: meta?.avatarPath
+                                    )
+                                },
+                                onEditName = { nicknameTarget = resolvedChatJid to pName }
+                            )
                         }
 
                         item(key = "members_footer") {
@@ -1788,45 +1754,17 @@ fun ContactInfoScreen(
     // Member action modal sheet
     nicknameTarget?.let { target ->
         val targetJid = target.first
-        val targetName = target.second
-        var draft by remember(targetJid) {
-            mutableStateOf(LocalGroupNicknameStore.nicknameFor(context, chatJid, targetJid).orEmpty())
-        }
-        AlertDialog(
-            onDismissRequest = { nicknameTarget = null },
-            title = { Text(appString(R.string.chat_local_name_title, targetName), color = colors.textPrimary) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it.take(32) },
-                        singleLine = true,
-                        placeholder = {
-                            Text(appString(R.string.chat_local_name_hint), color = colors.textSecondary)
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = colors.textPrimary,
-                            unfocusedTextColor = colors.textPrimary
-                        )
-                    )
-                }
+        GroupNicknameDialog(
+            memberName = target.second,
+            initialName = LocalGroupNicknameStore.nicknameFor(context, chatJid, targetJid).orEmpty(),
+            onDismiss = { nicknameTarget = null },
+            onSave = { name ->
+                LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, name)
+                nicknameTarget = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, draft)
-                    nicknameTarget = null
-                }) { Text(appString(R.string.common_save)) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, "")
-                        nicknameTarget = null
-                    }) { Text(appString(R.string.chat_local_name_remove)) }
-                    TextButton(onClick = { nicknameTarget = null }) {
-                        Text(appString(R.string.common_cancel))
-                    }
-                }
+            onRemove = {
+                LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, "")
+                nicknameTarget = null
             }
         )
     }
@@ -2314,7 +2252,7 @@ private fun InfoActionPill(
 }
 
 @Composable
-private fun AdminBadge(bgColor: Color, textColor: Color) {
+internal fun AdminBadge(bgColor: Color, textColor: Color) {
     Surface(
         shape = RoundedCornerShape(WuppRadius.Small),
         color = bgColor.copy(alpha = 0.18f),
