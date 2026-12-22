@@ -7595,7 +7595,7 @@ private fun ToolsVaultTab(
                             title = appString(R.string.home_outbound_activity_confirmation),
                             checked = stealth.ghostOutboundGuardPrompt,
                             enabled = stealth.ghostPresence,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_outbound_activity_confirmation) to
                                     appString(R.string.home_asks_for_confirmation_before_sending_messages)
@@ -7604,11 +7604,15 @@ private fun ToolsVaultTab(
                                 viewModel.updateGlobalStealth { c -> c.copy(ghostOutboundGuardPrompt = it) }
                             }
                         )
+                    }
+                    // Receipts are their own group: what other people are told about reading and
+                    // typing is a different question from whether the account looks online.
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_privacy_receipts_title)) {
                         ExpressiveSegmentedSwitchRow(
                             icon = WuppGlyphs.TickSlash,
                             title = appString(R.string.home_hide_read_receipts),
                             checked = stealth.hideReadReceipts,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_hide_read_receipts) to
                                     (appString(R.string.home_read_incoming_messages_privately_without_sending) +
