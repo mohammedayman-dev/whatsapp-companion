@@ -1221,6 +1221,12 @@ interface WaDao {
     @Query("SELECT * FROM message_edits ORDER BY edited_at DESC")
     fun observeAllMessageEdits(): Flow<List<MessageEditEntity>>
 
+    @Query("SELECT * FROM messages WHERE is_starred = 1 ORDER BY timestamp DESC LIMIT 500")
+    fun observeStarredMessages(): Flow<List<MessageEntity>>
+
+    @Query("UPDATE messages SET is_starred = :starred WHERE id = :id")
+    suspend fun setMessageStarred(id: String, starred: Boolean)
+
     @Query("SELECT * FROM message_edits WHERE message_id = :messageId ORDER BY edited_at DESC")
     fun observeMessageEdits(messageId: String): Flow<List<MessageEditEntity>>
 

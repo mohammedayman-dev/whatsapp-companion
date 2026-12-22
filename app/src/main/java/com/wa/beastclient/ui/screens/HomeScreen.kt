@@ -379,6 +379,7 @@ import com.wa.beastclient.ui.components.MediaVaultSheet
 import com.wa.beastclient.ui.components.applyChatLongPress
 import com.wa.beastclient.ui.components.applyChatTapInSelection
 import com.wa.beastclient.ui.components.MessageHistorySheet
+import com.wa.beastclient.ui.components.StarredMessagesSheet
 import com.wa.beastclient.ui.components.ChatListEditorSheet
 import com.wa.beastclient.ui.components.PerChatQuickControlsSheet
 import com.wa.beastclient.ui.components.QuickContactDialog
@@ -606,6 +607,7 @@ fun HomeScreen(
         }
     }
     val voVault by viewModel.viewOnceVault.collectAsStateWithLifecycle()
+    val starredMessages by viewModel.starredMessages.collectAsStateWithLifecycle()
     val deletedHistory by viewModel.deletedMessagesHistory.collectAsStateWithLifecycle()
     val editedHistory by viewModel.editedMessagesHistory.collectAsStateWithLifecycle()
     val allEditsHistory by viewModel.allMessageEdits.collectAsStateWithLifecycle()
@@ -649,6 +651,7 @@ fun HomeScreen(
     var scheduleDialogChatJid by remember { mutableStateOf("") }
     var scheduleDialogChatTitle by remember { mutableStateOf("") }
     var showMessageHistorySheet by remember { mutableStateOf(false) }
+    var showStarredMessagesSheet by remember { mutableStateOf(false) }
     var messageHistoryChatFilter by remember { mutableStateOf<String?>(null) }
     var showStickerStudioDialog by remember { mutableStateOf(false) }
     var quickControlsChatTarget by remember { mutableStateOf<ChatEntity?>(null) }
@@ -1381,8 +1384,7 @@ fun HomeScreen(
                                         leadingIcon = { Icon(Icons.Rounded.StarOutline, null) },
                                         onClick = {
                                             overflowExpanded = false
-                                            viewModel.selectFilter(HomeFilterChip.FAVORITES)
-                                            onSelectTab(0)
+                                            showStarredMessagesSheet = true
                                         }
                                     )
                                     DropdownMenuItem(
@@ -1941,8 +1943,7 @@ fun HomeScreen(
                 onTelegramHighlightConsumed = onTelegramSettingsHighlightConsumed,
                 onOpenStarredChats = {
                     settingsScreenOpen = false
-                    viewModel.selectFilter(HomeFilterChip.FAVORITES)
-                    onSelectTab(0)
+                    showStarredMessagesSheet = true
                 },
                 onOpenMessageHistory = {
                     messageHistoryChatFilter = null
@@ -2596,6 +2597,19 @@ fun HomeScreen(
             contacts = allContacts,
             ownJid = bridgeStatus.ownJid,
             ownLid = bridgeStatus.ownLid
+        )
+    }
+
+    if (showStarredMessagesSheet) {
+        StarredMessagesSheet(
+            messages = starredMessages,
+            chats = allChats,
+            onJumpToChat = { jid ->
+                showStarredMessagesSheet = false
+                onOpenChat(jid)
+            },
+            onUnstar = { viewModel.setMessageStarred(it, false) },
+            onDismiss = { showStarredMessagesSheet = false }
         )
     }
 

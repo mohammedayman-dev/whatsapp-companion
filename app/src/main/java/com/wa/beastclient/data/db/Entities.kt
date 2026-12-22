@@ -159,6 +159,9 @@ data class MessageEntity(
     val pinnedUntil: Long = 0L,
     @ColumnInfo(name = "pinned_at", defaultValue = "0")
     val pinnedAt: Long = 0L,
+    /** Starred by the person from the message menu; it shows up under Starred messages. */
+    @ColumnInfo(name = "is_starred", defaultValue = "0")
+    val isStarred: Boolean = false,
     @ColumnInfo(name = "delivered_at", defaultValue = "0")
     val deliveredAt: Long = 0L,
     @ColumnInfo(name = "read_at", defaultValue = "0")

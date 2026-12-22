@@ -1716,6 +1716,11 @@ fun ChatScreen(
                     pinDurationDialogTarget = selectedMsg
                 }
             }
+            SelectionBarAction.STAR_UNSTAR -> {
+                viewModel.setMessageStarred(selectedMsg, !selectedMsg.isStarred)
+                actionMenuTarget = null
+                showMoreReactionEmojis = false
+            }
             SelectionBarAction.EDIT -> {
                 editMessageDialogTarget = selectedMsg
                 actionMenuTarget = null
@@ -1804,6 +1809,7 @@ fun ChatScreen(
             SelectionBarAction.REPLY -> Icons.AutoMirrored.Rounded.Reply
             SelectionBarAction.FORWARD -> Icons.AutoMirrored.Rounded.Forward
             SelectionBarAction.PIN_UNPIN -> Icons.Rounded.PushPin
+            SelectionBarAction.STAR_UNSTAR -> Icons.Rounded.StarOutline
             SelectionBarAction.EDIT -> Icons.Rounded.Edit
             SelectionBarAction.COPY -> Icons.Rounded.ContentCopy
             SelectionBarAction.TRANSLATE -> Icons.Rounded.Translate
@@ -1824,6 +1830,11 @@ fun ChatScreen(
                 context.getString(R.string.unpin_message)
             } else {
                 context.getString(R.string.pin_message)
+            }
+            SelectionBarAction.STAR_UNSTAR -> if (selectedMsg.isStarred) {
+                appString(R.string.unstar_message)
+            } else {
+                appString(R.string.star_message)
             }
             SelectionBarAction.EDIT -> appString(R.string.scheduled_messages_edit)
             SelectionBarAction.COPY -> appString(R.string.ui_git_hub_copy)
@@ -6817,6 +6828,8 @@ internal enum class SelectionBarAction {
     REPLY,
     FORWARD,
     PIN_UNPIN,
+    /** Keeps a message in the Starred messages list. */
+    STAR_UNSTAR,
     EDIT,
     SAVE_MEDIA,
     COPY,
@@ -6850,6 +6863,7 @@ internal fun resolveSelectionBarLayout(
         }
         add(SelectionBarAction.MESSAGE_INFO)
         add(SelectionBarAction.PIN_UNPIN)
+        add(SelectionBarAction.STAR_UNSTAR)
         if (msg.isFromMe && msg.msgType == "TEXT") add(SelectionBarAction.EDIT)
         if (!msg.localMediaPath.isNullOrBlank()) {
             add(SelectionBarAction.SAVE_MEDIA)
@@ -6894,6 +6908,7 @@ internal fun resolveFloatingContextActions(
     }
     val secondary = buildList {
         add(SelectionBarAction.PIN_UNPIN)
+        add(SelectionBarAction.STAR_UNSTAR)
         if (!msg.localMediaPath.isNullOrBlank()) {
             add(SelectionBarAction.SAVE_MEDIA)
         }

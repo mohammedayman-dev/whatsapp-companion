@@ -905,6 +905,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .flatMapLatest { it.observeEditedMessages() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val starredMessages: StateFlow<List<MessageEntity>> = activeDaoFlow
+        .flatMapLatest { it.observeStarredMessages() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val allMessageEdits: StateFlow<List<MessageEditEntity>> = activeDaoFlow
         .flatMapLatest { it.observeAllMessageEdits() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -2143,6 +2147,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ).onFailure { err ->
                 showToast(appString(R.string.main_view_model_unpin_saved_locally, err.message ?: appString(R.string.main_view_model_offline_lower)))
             }
+        }
+    }
+
+    /** Stars or unstars a message. Local only: WhatsApp has no star of its own on this link. */
+    fun setMessageStarred(target: MessageEntity, starred: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.setMessageStarred(target.id, starred) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        showToast(
+                            if (starred) appString(R.string.starred_messages_starred)
+                            else appString(R.string.starred_messages_unstarred)
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    withContext(Dispatchers.Main) {
+                        showToast(err.message ?: appString(R.string.starred_messages_failed))
+                    }
+                }
         }
     }
 

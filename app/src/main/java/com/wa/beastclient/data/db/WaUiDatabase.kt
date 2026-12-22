@@ -27,7 +27,7 @@ import java.io.File
         ContactUsernameEntity::class,
         OutboxEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class WaUiDatabase : RoomDatabase() {
@@ -218,6 +218,13 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
+        /** Starred messages: a flag the person sets from the message menu. */
+        internal val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN is_starred INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
             // A restore staged by the chat backup screen lands here, before Room opens the file.
@@ -247,7 +254,8 @@ abstract class WaUiDatabase : RoomDatabase() {
                         MIGRATION_14_15,
                         MIGRATION_15_16,
                         MIGRATION_16_17,
-                        MIGRATION_17_18
+                        MIGRATION_17_18,
+                        MIGRATION_18_19
                     )
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .addCallback(object : Callback() {
