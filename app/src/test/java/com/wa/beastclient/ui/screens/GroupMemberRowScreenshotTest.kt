@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -24,8 +23,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Pictures of the group member list's nickname affordance: rows with and without a local name,
- * and the field that sets one. Both render the composables Contact info itself calls.
+ * Pictures of the group member list's nickname affordance: the rows, with and without a local
+ * name. It renders the composable Contact info itself calls. The name field is pictured
+ * separately in GroupNicknameDialogScreenshotTest, because a dialog needs its own window.
  *
  * Refresh with:
  *   gradle :app:testDebugUnitTest --tests "*GroupMemberRowScreenshotTest" -Proborazzi.record=true
@@ -88,23 +88,4 @@ class GroupMemberRowScreenshotTest {
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/group_member_rows.png")
     }
 
-    @Test
-    fun nicknameDialog() {
-        RuntimeEnvironment.setQualifiers("en-w411dp-h891dp-xxhdpi")
-        composeRule.setContent {
-            WuppTheme(
-                themeMode = WuppThemeMode.AMOLED,
-                assetManager = LocalContext.current.assets
-            ) {
-                GroupNicknameDialog(
-                    memberName = "Mona Saleh",
-                    initialName = "Mona from work",
-                    onDismiss = {},
-                    onSave = {},
-                    onRemove = {}
-                )
-            }
-        }
-        composeRule.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/group_nickname_dialog.png")
-    }
 }
