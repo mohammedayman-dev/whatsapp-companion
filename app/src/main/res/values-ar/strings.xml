@@ -254,6 +254,12 @@
     <string name="starred_messages_preview_location">موقع</string>
     <string name="starred_messages_preview_message">رسالة</string>
     <string name="chat_emoji_search_no_results">لا يوجد إيموجي يطابق "%1$s"</string>
+    <string name="chat_emoji_category_smileys">الوجوه</string>
+    <string name="chat_emoji_category_hands">الأيدي</string>
+    <string name="chat_emoji_category_hearts">القلوب</string>
+    <string name="chat_emoji_category_animals">الحيوانات</string>
+    <string name="chat_emoji_category_food">الطعام</string>
+    <string name="chat_emoji_category_travel">السفر</string>
     <string name="settings_category_backup_label">النسخ الاحتياطي</string>
     <string name="settings_category_backup_subtitle">نسخ واستعادة الإعدادات والدردشات والوسائط</string>
     <string name="settings_privacy_content_title">المحتوى والحماية</string>

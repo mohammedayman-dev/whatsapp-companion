@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -210,6 +212,9 @@ fun ChatEmojiPickerDock(
     var selectedTab by rememberSaveable { mutableStateOf(DockTab.STICKER) }
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    // A category chip filters through the same index as search, so the strip never fights the
+    // library grid: picking one shows that category, typing clears the chip.
+    var emojiCategoryQuery by rememberSaveable { mutableStateOf<String?>(null) }
     var contextStickerItem by remember { mutableStateOf<Any?>(null) } // MessageEntity or BuiltinSticker
 
     val latestOnEmojiSelected by rememberUpdatedState(onEmojiSelected)
@@ -297,7 +302,10 @@ fun ChatEmojiPickerDock(
                 }
                 BasicTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = {
+                        searchQuery = it
+                        emojiCategoryQuery = null
+                    },
                     textStyle = TextStyle(
                         color = colors.textPrimary,
                         fontSize = WuppTextSize.BodyLarge,
@@ -514,11 +522,21 @@ fun ChatEmojiPickerDock(
         ) {
             when (selectedTab) {
                 DockTab.EMOJI -> {
-                    if (searchQuery.isNotBlank()) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        EmojiCategoryStrip(
+                            colors = colors,
+                            selected = emojiCategoryQuery,
+                            onSelect = { query ->
+                                emojiCategoryQuery = if (emojiCategoryQuery == query) null else query
+                            }
+                        )
+                        val activeQuery = searchQuery.ifBlank { emojiCategoryQuery.orEmpty() }
+                        Box(modifier = Modifier.weight(1f)) {
+                    if (activeQuery.isNotBlank()) {
                         // The library picker has no search of its own, so a query switches the tab
                         // to results from the keyword index instead of the category grid.
                         EmojiSearchResults(
-                            query = searchQuery,
+                            query = activeQuery,
                             colors = colors,
                             onPick = { latestOnEmojiSelected(it) }
                         )
@@ -550,6 +568,8 @@ fun ChatEmojiPickerDock(
                                 }
                             }
                         )
+                    }
+                        }
                     }
                 }
 
@@ -1277,6 +1297,59 @@ private fun EmojiSearchResults(
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = emoji, fontSize = 26.sp)
+            }
+        }
+    }
+}
+
+/** The six groups people actually hunt for, as chips over the grid. */
+private data class EmojiCategoryChip(
+    @androidx.annotation.StringRes val labelRes: Int,
+    val query: String
+)
+
+private val EMOJI_CATEGORY_CHIPS = listOf(
+    EmojiCategoryChip(R.string.chat_emoji_category_smileys, "face"),
+    EmojiCategoryChip(R.string.chat_emoji_category_hands, "hand"),
+    EmojiCategoryChip(R.string.chat_emoji_category_hearts, "heart"),
+    EmojiCategoryChip(R.string.chat_emoji_category_animals, "animal"),
+    EmojiCategoryChip(R.string.chat_emoji_category_food, "food"),
+    EmojiCategoryChip(R.string.chat_emoji_category_travel, "travel")
+)
+
+/**
+ * A row of category chips above the emoji grid. Picking one filters the grid to that category;
+ * picking it again goes back to the whole picker.
+ */
+@Composable
+private fun EmojiCategoryStrip(
+    colors: WaColors,
+    selected: String?,
+    onSelect: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        EMOJI_CATEGORY_CHIPS.forEach { chip ->
+            val isSelected = selected == chip.query
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(WuppRadius.XLarge))
+                    .background(if (isSelected) colors.pillActiveBg else colors.pillInactiveBg)
+                    .clickable { onSelect(chip.query) }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = appString(chip.labelRes),
+                    color = if (isSelected) colors.pillActiveText else colors.textSecondary,
+                    fontSize = WuppTextSize.Label,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

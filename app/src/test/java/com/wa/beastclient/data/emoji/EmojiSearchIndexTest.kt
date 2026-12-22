@@ -40,6 +40,15 @@ class EmojiSearchIndexTest {
     }
 
     @Test
+    fun everyCategoryChipFindsSomething() {
+        // The chips filter through the same index, so a category word that matches nothing would
+        // leave a chip that does nothing at all.
+        listOf("face", "hand", "heart", "animal", "food", "travel").forEach { word ->
+            assertTrue("category $word must find emoji", searchEmoji(word).isNotEmpty())
+        }
+    }
+
+    @Test
     fun resultsAreCappedSoATinyQueryCannotBuildAHugeGrid() {
         assertTrue(searchEmoji("a", limit = 5).size <= 5)
     }

@@ -276,6 +276,12 @@
     <string name="starred_messages_preview_location">Location</string>
     <string name="starred_messages_preview_message">Message</string>
     <string name="chat_emoji_search_no_results">No emoji matches "%1$s"</string>
+    <string name="chat_emoji_category_smileys">Smileys</string>
+    <string name="chat_emoji_category_hands">Hands</string>
+    <string name="chat_emoji_category_hearts">Hearts</string>
+    <string name="chat_emoji_category_animals">Animals</string>
+    <string name="chat_emoji_category_food">Food</string>
+    <string name="chat_emoji_category_travel">Travel</string>
     <string name="settings_category_backup_label">Backup</string>
     <string name="settings_category_backup_subtitle">Backup and restore settings, chats and media</string>
     <string name="settings_privacy_content_title">Content &amp; protection</string>
