@@ -108,6 +108,7 @@ import com.wa.beastclient.data.media.CuppyPackManager
 import com.wa.beastclient.data.media.CustomStickerItem
 import com.wa.beastclient.data.media.isStickerMatchedByFavoriteKeys
 import com.wa.beastclient.data.media.CustomStickerStore
+import com.wa.beastclient.data.emoji.searchEmoji
 import com.wa.beastclient.ui.theme.WaColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -513,7 +514,15 @@ fun ChatEmojiPickerDock(
         ) {
             when (selectedTab) {
                 DockTab.EMOJI -> {
-                    key(colors.isDark) {
+                    if (searchQuery.isNotBlank()) {
+                        // The library picker has no search of its own, so a query switches the tab
+                        // to results from the keyword index instead of the category grid.
+                        EmojiSearchResults(
+                            query = searchQuery,
+                            colors = colors,
+                            onPick = { latestOnEmojiSelected(it) }
+                        )
+                    } else key(colors.isDark) {
                         val themeRes = if (colors.isDark) {
                             R.style.ThemeOverlay_Wupp_EmojiPicker_Dark
                         } else {
@@ -1222,6 +1231,52 @@ private fun StickerPickerGridItem(
                     tint = Color(0xFFFFB300),
                     modifier = Modifier.size(11.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * What a typed query finds in the emoji index, in a plain grid that matches the picker's columns.
+ * Tapping one sends it exactly like a tap in the library grid does.
+ */
+@Composable
+private fun EmojiSearchResults(
+    query: String,
+    colors: WaColors,
+    onPick: (String) -> Unit
+) {
+    val results = remember(query) { searchEmoji(query) }
+    if (results.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = appString(R.string.chat_emoji_search_no_results, query.trim()),
+                color = colors.textSecondary,
+                fontSize = WuppTextSize.Body
+            )
+        }
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(8),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(results, key = { it }) { emoji ->
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(WuppRadius.Small))
+                    .clickable { onPick(emoji) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = emoji, fontSize = 26.sp)
             }
         }
     }
