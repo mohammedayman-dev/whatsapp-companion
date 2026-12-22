@@ -17,9 +17,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -154,7 +156,13 @@ fun WuppGroupedRow(
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
-        trailing?.invoke()
+        if (trailing != null) {
+            // Whatever a row puts on the right inherits the secondary text colour, so a caller that
+            // passes a plain Text does not end up with unreadable text on a dark theme.
+            CompositionLocalProvider(LocalContentColor provides colors.textSecondary) {
+                trailing()
+            }
+        }
         if (showChevron) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
