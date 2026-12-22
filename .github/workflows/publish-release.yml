@@ -64,7 +64,7 @@ jobs:
             echo "number=$NUMBER"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.run.outputs.sha }}
           fetch-depth: 0
