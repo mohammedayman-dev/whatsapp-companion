@@ -7057,12 +7057,13 @@ class WaRealtimeService : Service() {
                     // The bridge reads the whole file into memory before uploading it, so a long
                     // video would take the app down instead of posting. Refuse it with a sentence
                     // the person can act on.
-                    if (statusMediaTooLarge(prepared.file.length())) {
+                    val heapBytes = Runtime.getRuntime().maxMemory()
+                    if (statusMediaTooLarge(prepared.file.length(), heapBytes)) {
                         error(
                             appString(
                                 R.string.status_media_too_large,
                                 prepared.file.length() / (1024 * 1024),
-                                MAX_STATUS_MEDIA_BYTES / (1024 * 1024)
+                                statusMediaLimitBytes(heapBytes) / (1024 * 1024)
                             )
                         )
                     }
@@ -7114,7 +7115,20 @@ class WaRealtimeService : Service() {
          */
         internal const val MAX_STATUS_MEDIA_BYTES: Long = 64L * 1024 * 1024
 
-        internal fun statusMediaTooLarge(bytes: Long): Boolean = bytes > MAX_STATUS_MEDIA_BYTES
+        /**
+         * The ceiling for this phone. [MAX_STATUS_MEDIA_BYTES] is the ceiling for a phone with
+         * room to spare; on a small heap the upload copy would run it out of memory first, so a
+         * quarter of the heap becomes the limit. Never above the constant, never below 1 byte.
+         */
+        internal fun statusMediaLimitBytes(maxHeapBytes: Long): Long {
+            val heapBound = maxHeapBytes / 4
+            return if (heapBound in 1 until MAX_STATUS_MEDIA_BYTES) heapBound else MAX_STATUS_MEDIA_BYTES
+        }
+
+        internal fun statusMediaTooLarge(
+            bytes: Long,
+            maxHeapBytes: Long = Long.MAX_VALUE
+        ): Boolean = bytes > statusMediaLimitBytes(maxHeapBytes)
 
         /** Turns the bridge's STATUS_* codes into something a person can act on. */
         private fun statusPostErrorMessage(raw: String): String = when {

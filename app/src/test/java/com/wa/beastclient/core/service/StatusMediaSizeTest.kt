@@ -1,6 +1,7 @@
 package com.wa.beastclient.core.service
 
 import android.app.Application
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +41,23 @@ class StatusMediaSizeTest {
     @Test
     fun anEmptyFileIsNotRefusedForItsSize() {
         assertFalse(WaRealtimeService.statusMediaTooLarge(0L))
+    }
+
+    @Test
+    fun aSmallHeapLowersTheCeilingSoTheUploadCannotRunThePhoneOutOfMemory() {
+        // A 128 MB heap cannot hold a 64 MB file plus its upload copy: a quarter of it is the limit.
+        val smallHeap = 128L * 1024 * 1024
+        assertEquals(smallHeap / 4, WaRealtimeService.statusMediaLimitBytes(smallHeap))
+        assertFalse(WaRealtimeService.statusMediaTooLarge(20L * 1024 * 1024, smallHeap))
+        assertTrue(WaRealtimeService.statusMediaTooLarge(40L * 1024 * 1024, smallHeap))
+    }
+
+    @Test
+    fun aRoomyHeapKeepsTheNormalCeiling() {
+        val roomyHeap = 4096L * 1024 * 1024
+        assertEquals(WaRealtimeService.MAX_STATUS_MEDIA_BYTES, WaRealtimeService.statusMediaLimitBytes(roomyHeap))
+        assertFalse(WaRealtimeService.statusMediaTooLarge(WaRealtimeService.MAX_STATUS_MEDIA_BYTES, roomyHeap))
+        assertTrue(WaRealtimeService.statusMediaTooLarge(WaRealtimeService.MAX_STATUS_MEDIA_BYTES + 1, roomyHeap))
     }
 
     @Test
