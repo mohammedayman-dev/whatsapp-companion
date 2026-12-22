@@ -531,7 +531,7 @@ interface WaDao {
     @Query(
         """
         UPDATE chats
-        SET last_message_sender_name = ''
+        SET last_message_sender_name = '', last_message_sender_jid = ''
         WHERE last_message_sender_name != ''
           AND (
             last_message_sender_name = jid
@@ -1668,6 +1668,8 @@ interface WaDao {
         val mergedSenderName = latestMsg?.let { msg ->
             safeSenderLabelForChatPreview(msg)
         } ?: if (dupIsNewer) duplicate.lastMessageSenderName else canonical.lastMessageSenderName
+        val mergedSenderJid = latestMsg?.senderJid
+            ?: if (dupIsNewer) duplicate.lastMessageSenderJid else canonical.lastMessageSenderJid
         val mergedTs = maxOf(
             canonical.lastMessageTimestamp,
             duplicate.lastMessageTimestamp,
@@ -1713,6 +1715,7 @@ interface WaDao {
                 lastMessageStatus = mergedStatus,
                 lastMessageIsDeleted = mergedIsDeleted,
                 lastMessageSenderName = mergedSenderName,
+                lastMessageSenderJid = mergedSenderJid,
                 lastMessageTimestamp = mergedTs,
                 hasDeletedMessages = canonical.hasDeletedMessages || duplicate.hasDeletedMessages,
                 hasEditedMessages = canonical.hasEditedMessages || duplicate.hasEditedMessages,
@@ -1858,6 +1861,7 @@ interface WaDao {
                         lastMessageFromMe = latest.isFromMe,
                         lastMessageStatus = upgradedStatus,
                         lastMessageSenderName = latestSenderName,
+                        lastMessageSenderJid = latest.senderJid,
                         lastMessageTimestamp = maxOf(chat.lastMessageTimestamp, latest.timestamp)
                     )
                 )
@@ -1959,6 +1963,7 @@ interface WaDao {
                     lastMessageIsDeleted = effectiveMessage.isDeletedBySender,
                     lastMessageTimestamp = effectiveMessage.timestamp,
                     lastMessageSenderName = incomingSenderName,
+                    lastMessageSenderJid = effectiveMessage.senderJid,
                     hasDeletedMessages = effectiveMessage.isDeletedBySender,
                     hasEditedMessages = effectiveMessage.isEdited,
                     ephemeralDuration = effectiveMessage.ephemeralDuration
@@ -1992,6 +1997,7 @@ interface WaDao {
                     lastMessageIsDeleted = if (shouldAdvancePreview) effectiveMessage.isDeletedBySender else existingChat.lastMessageIsDeleted,
                     lastMessageTimestamp = maxOf(existingChat.lastMessageTimestamp, effectiveMessage.timestamp),
                     lastMessageSenderName = if (shouldAdvancePreview) incomingSenderName else existingChat.lastMessageSenderName,
+                    lastMessageSenderJid = if (shouldAdvancePreview) effectiveMessage.senderJid else existingChat.lastMessageSenderJid,
                     ephemeralDuration = if (effectiveMessage.ephemeralDuration > 0) effectiveMessage.ephemeralDuration else existingChat.ephemeralDuration
                 )
             )
@@ -2054,7 +2060,8 @@ interface WaDao {
                     lastMessageStatus = if (shouldRefreshPreview) latest?.deliveryStatus.orEmpty() else chat.lastMessageStatus,
                     lastMessageIsDeleted = if (shouldRefreshPreview) latest?.isDeletedBySender ?: false else chat.lastMessageIsDeleted,
                     lastMessageTimestamp = if (shouldRefreshPreview && latest != null) latest.timestamp else chat.lastMessageTimestamp,
-                    lastMessageSenderName = if (shouldRefreshPreview) latestSenderName else chat.lastMessageSenderName
+                    lastMessageSenderName = if (shouldRefreshPreview) latestSenderName else chat.lastMessageSenderName,
+                    lastMessageSenderJid = if (shouldRefreshPreview) latest?.senderJid.orEmpty() else chat.lastMessageSenderJid
                 )
             )
         }

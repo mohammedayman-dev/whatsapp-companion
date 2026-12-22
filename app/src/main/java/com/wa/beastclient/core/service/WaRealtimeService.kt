@@ -754,7 +754,8 @@ class WaRealtimeService : Service() {
                                 lastMessageStatus = latest.deliveryStatus,
                                 lastMessageIsDeleted = latest.isDeletedBySender,
                                 lastMessageTimestamp = latest.timestamp,
-                                lastMessageSenderName = latestSenderName
+                                lastMessageSenderName = latestSenderName,
+                                lastMessageSenderJid = latest.senderJid
                             )
                         )
                     }
@@ -772,7 +773,8 @@ class WaRealtimeService : Service() {
                                 lastMessageStatus = latest.deliveryStatus,
                                 lastMessageIsDeleted = latest.isDeletedBySender,
                                 lastMessageTimestamp = maxOf(chat.lastMessageTimestamp, latest.timestamp),
-                                lastMessageSenderName = latestSenderName
+                                lastMessageSenderName = latestSenderName,
+                                lastMessageSenderJid = latest.senderJid
                             )
                         )
                     }

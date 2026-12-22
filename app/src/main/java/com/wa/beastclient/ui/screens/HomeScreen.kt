@@ -4565,9 +4565,9 @@ internal fun localizeStoredPreview(preview: String): String {
     }
 }
 
-internal fun resolveChatSubtitlePreview(chat: ChatEntity): String {
+internal fun resolveChatSubtitlePreview(chat: ChatEntity, localSenderName: String? = null): String {
     val base = chatPreviewBase(chat)
-    val sender = chatPreviewSender(chat, base)
+    val sender = chatPreviewSender(chat, base, localSenderName)
     return if (sender.isNotBlank()) "$sender: $base" else base
 }
 
@@ -4606,9 +4606,31 @@ private fun chatPreviewBase(chat: ChatEntity): String {
     }
 }
 
+/**
+ * The name this phone gave the member who sent the group's last message, or null when the user
+ * never renamed them. Chat rows carry the sender's id for exactly this lookup.
+ */
+@androidx.compose.runtime.Composable
+internal fun rememberLocalSenderName(chat: ChatEntity): String? {
+    if (!chat.isGroup || chat.lastMessageSenderJid.isBlank()) return null
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version by com.wa.beastclient.domain.contacts.LocalGroupNicknameStore.version.collectAsStateWithLifecycle()
+    return androidx.compose.runtime.remember(chat.jid, chat.lastMessageSenderJid, version) {
+        com.wa.beastclient.domain.contacts.LocalGroupNicknameStore.nicknameForAny(
+            context,
+            chat.jid,
+            listOf(chat.lastMessageSenderJid)
+        )
+    }
+}
+
 /** The group member's name to put before the preview, or "" when none is shown. */
-private fun chatPreviewSender(chat: ChatEntity, baseSubtitle: String): String {
-    val rawSender = chat.lastMessageSenderName.trim()
+private fun chatPreviewSender(
+    chat: ChatEntity,
+    baseSubtitle: String,
+    localSenderName: String? = null
+): String {
+    val rawSender = (localSenderName?.takeIf { it.isNotBlank() } ?: chat.lastMessageSenderName).trim()
     val cleanSender = when {
         rawSender.isBlank() -> ""
         com.wa.beastclient.domain.contacts.DeviceContactFallbackResolver.isGroupJidLikeIdentifier(rawSender, chat.jid) -> ""
@@ -4667,9 +4689,13 @@ internal fun stripPreviewEmoji(text: String): String {
     return t.removePrefix(hit).trimStart()
 }
 
-internal fun resolveChatRowPreview(chat: ChatEntity, unsavedSender: Boolean = false): ChatRowPreview {
+internal fun resolveChatRowPreview(
+    chat: ChatEntity,
+    unsavedSender: Boolean = false,
+    localSenderName: String? = null
+): ChatRowPreview {
     val base = chatPreviewBase(chat)
-    val sender = chatPreviewSender(chat, base)
+    val sender = chatPreviewSender(chat, base, localSenderName)
     // "~ " only before a WhatsApp name, never before a bare phone number.
     val tilde = unsavedSender && sender.isNotBlank() &&
         sender.firstOrNull()?.let { it == '+' || it.isDigit() } != true
@@ -5052,7 +5078,11 @@ internal fun ChatListRow(
 
                 val showDraft = draftText.isNotBlank() && chat.chatPresence.isBlank()
                 val unsavedGroupSenders = LocalUnsavedGroupSenders.current
-                val rowPreview = resolveChatRowPreview(chat, unsavedSender = chat.jid in unsavedGroupSenders)
+                val rowPreview = resolveChatRowPreview(
+                    chat,
+                    unsavedSender = chat.jid in unsavedGroupSenders,
+                    localSenderName = rememberLocalSenderName(chat)
+                )
                 if (chat.chatPresence.isBlank() && !showDraft) {
                     if (rowPreview.icon?.isCall == true) {
                         // Calls show no ticks, like WhatsApp.
@@ -6855,7 +6885,7 @@ private fun CommunityGroupRow(
     } else {
         chat.name.ifBlank { chat.jid.substringBefore("@") }
     }
-    val subtitle = resolveChatSubtitlePreview(chat).ifBlank {
+    val subtitle = resolveChatSubtitlePreview(chat, localSenderName = rememberLocalSenderName(chat)).ifBlank {
         chat.aboutText.ifBlank { if (chat.isDefaultSubgroup) appString(R.string.home_announcements) else "" }
     }
 

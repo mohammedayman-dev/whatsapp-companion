@@ -49,6 +49,12 @@ data class ChatEntity(
     val lastMessageTimestamp: Long = 0L,
     @ColumnInfo(name = "last_message_sender_name", defaultValue = "''")
     val lastMessageSenderName: String = "",
+    /**
+     * Who sent that message, so the chat list can show a name this phone gave them. Empty on
+     * rows written before this column existed: unknown, never guessed.
+     */
+    @ColumnInfo(name = "last_message_sender_jid", defaultValue = "")
+    val lastMessageSenderJid: String = "",
     @ColumnInfo(name = "has_deleted_messages")
     val hasDeletedMessages: Boolean = false,
     @ColumnInfo(name = "has_edited_messages")

@@ -27,7 +27,7 @@ import java.io.File
         ContactUsernameEntity::class,
         OutboxEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 abstract class WaUiDatabase : RoomDatabase() {
@@ -225,6 +225,14 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Existing rows keep no sender id: the old row never stored one, and making one up
+                // would put a name on the wrong member.
+                db.execSQL("ALTER TABLE chats ADD COLUMN last_message_sender_jid TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
             // A restore staged by the chat backup screen lands here, before Room opens the file.
@@ -255,7 +263,8 @@ abstract class WaUiDatabase : RoomDatabase() {
                         MIGRATION_15_16,
                         MIGRATION_16_17,
                         MIGRATION_17_18,
-                        MIGRATION_18_19
+                        MIGRATION_18_19,
+                        MIGRATION_19_20
                     )
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .addCallback(object : Callback() {
