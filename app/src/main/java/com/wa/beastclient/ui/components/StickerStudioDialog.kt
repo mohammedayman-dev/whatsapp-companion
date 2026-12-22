@@ -871,35 +871,16 @@ fun StickerStudioDialog(
                         color = colors.textSecondary,
                         fontSize = WuppTextSize.BodySmall
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        stickerPacks.forEach { pack ->
-                            FilterChip(
-                                selected = pack.id == selectedPackId,
-                                onClick = { onSelectPack(pack.id) },
-                                label = { Text(pack.name, fontSize = WuppTextSize.BodySmall) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
-                                    selectedLabelColor = colors.accentGreen
-                                )
-                            )
+                    StickerPackChipRow(
+                        packs = stickerPacks,
+                        selectedPackId = selectedPackId,
+                        newPackOpen = newPackOpen,
+                        onSelectPack = onSelectPack,
+                        onNewPackClick = {
+                            newPackOpen = !newPackOpen
+                            newPackName = ""
                         }
-                        FilterChip(
-                            selected = newPackOpen,
-                            onClick = {
-                                newPackOpen = !newPackOpen
-                                newPackName = ""
-                            },
-                            label = { Text(stringResource(R.string.sticker_pack_new), fontSize = WuppTextSize.BodySmall) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
-                                selectedLabelColor = colors.accentGreen
-                            )
-                        )
-                    }
+                    )
                     if (newPackOpen) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -996,5 +977,46 @@ fun StickerStudioDialog(
                 }
             }
         }
+    }
+}
+
+/**
+ * The pack chips Sticker Studio shows above its save buttons: one chip per pack with the current
+ * one selected, plus the "New pack" chip that opens the name field.
+ */
+@Composable
+internal fun StickerPackChipRow(
+    packs: List<StickerPack>,
+    selectedPackId: String,
+    newPackOpen: Boolean,
+    onSelectPack: (String) -> Unit,
+    onNewPackClick: () -> Unit
+) {
+    val colors = LocalWaColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        packs.forEach { pack ->
+            FilterChip(
+                selected = pack.id == selectedPackId,
+                onClick = { onSelectPack(pack.id) },
+                label = { Text(pack.name, fontSize = WuppTextSize.BodySmall) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
+                    selectedLabelColor = colors.accentGreen
+                )
+            )
+        }
+        FilterChip(
+            selected = newPackOpen,
+            onClick = onNewPackClick,
+            label = { Text(stringResource(R.string.sticker_pack_new), fontSize = WuppTextSize.BodySmall) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = colors.accentGreen.copy(alpha = 0.18f),
+                selectedLabelColor = colors.accentGreen
+            )
+        )
     }
 }
