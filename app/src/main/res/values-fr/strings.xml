@@ -1505,13 +1505,13 @@
     <string name="main_view_model_saved_sticker_to_my_stickers">Sticker enregistré dans Mes stickers</string>
     <string name="main_view_model_saved_sticker_to_pack">Sticker enregistré dans %1$s</string>
     <string name="chat_translate_translating">Traduction…</string>
-    <string name="chat_translate_show_original">Voir l'original</string>
+    <string name="chat_translate_show_original">Voir l\'original</string>
     <string name="chat_translate_show_translation">Voir la traduction</string>
     <string name="chat_translate_to_language">Traduit en %1$s</string>
     <string name="chat_translate_already_in">Déjà en %1$s</string>
     <string name="chat_translate_error_offline">Une connexion est nécessaire une fois pour télécharger cette langue.</string>
     <string name="chat_translate_error_download">Impossible de télécharger cette langue.</string>
-    <string name="chat_translate_error_unsupported">Cette langue n'est pas encore prise en charge.</string>
+    <string name="chat_translate_error_unsupported">Cette langue n\'est pas encore prise en charge.</string>
     <string name="chat_translate_error_empty">Rien à traduire ici.</string>
     <string name="chat_translate_error_unknown">La traduction a échoué.</string>
     <string name="chat_translate_retry">Réessayer</string>
