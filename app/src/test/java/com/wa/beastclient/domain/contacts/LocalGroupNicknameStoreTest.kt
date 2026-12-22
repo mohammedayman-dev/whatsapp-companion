@@ -96,4 +96,17 @@ class LocalGroupNicknameStoreTest {
         assertNull(LocalGroupNicknameStore.decode(""))
         assertNull(LocalGroupNicknameStore.decode("nonsense"))
     }
+
+    @Test
+    fun `a name set under the phone JID is found when the chat names the member by LID`() {
+        LocalGroupNicknameStore.setNickname(context, group, member, "Boss")
+
+        // The bubble can only offer the LID, the user typed the name against the phone JID.
+        assertEquals(
+            "Boss",
+            LocalGroupNicknameStore.nicknameForAny(context, group, listOf("99999@lid", member))
+        )
+        assertNull(LocalGroupNicknameStore.nicknameForAny(context, group, listOf("99999@lid")))
+        assertNull(LocalGroupNicknameStore.nicknameForAny(context, otherGroup, listOf(member)))
+    }
 }

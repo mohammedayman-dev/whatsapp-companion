@@ -2353,4 +2353,8 @@
     <string name="home_glance_subtitle">%1$d محادثة · %2$d مثبّتة</string>
     <string name="home_glance_live">متصل</string>
     <string name="home_glance_offline">غير متصل</string>
+    <string name="chat_local_name_title">اسمك لهذا الشخص (%1$s)</string>
+    <string name="chat_local_name_hint">هذا الاسم يظهر لك فقط</string>
+    <string name="chat_local_name_remove">إزالة الاسم</string>
+    <string name="chat_local_name_edit">تعديل الاسم المحلي</string>
 </resources>

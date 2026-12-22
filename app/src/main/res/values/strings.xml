@@ -2454,4 +2454,8 @@
     <string name="chat_emoji_picker_dock_gif_tag_fire">Fire</string>
     <string name="chat_emoji_picker_dock_gif_tag_party">Party</string>
     <string name="wallpaper_zoom_drag_hint">Zoom (%1$.1fx) · drag preview to pan</string>
+    <string name="chat_local_name_title">Your name for %1$s</string>
+    <string name="chat_local_name_hint">Only you see this name</string>
+    <string name="chat_local_name_remove">Remove name</string>
+    <string name="chat_local_name_edit">Edit local name</string>
 </resources>

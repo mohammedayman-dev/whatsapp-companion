@@ -297,6 +297,7 @@ import com.wa.beastclient.data.media.StickerSoundPlayer
 import com.wa.beastclient.data.media.isStickerMatchedByFavoriteKeys
 import com.wa.beastclient.data.media.CustomStickerStore
 import com.wa.beastclient.domain.contacts.DeviceContactFallbackResolver
+import com.wa.beastclient.domain.contacts.LocalGroupNicknameStore
 import com.wa.beastclient.domain.contacts.MemberLabelStore
 import com.wa.beastclient.domain.contacts.ParticipantDisplayResolver
 import com.wa.beastclient.domain.security.AppLockManager
@@ -7325,7 +7326,24 @@ internal fun MessageBubbleRow(
                         it.isNotBlank() && it != "participant" && it != "group"
                     } ?: cleanSenderJid.takeIf { it.isNotBlank() } ?: msg.senderName.ifBlank { msg.id }
                     val c = palette[abs(colorKey.hashCode()) % palette.size]
-                    val resolvedPrimary = StealthMatrixManager.maskGroupSenderIfHidden(senderPrimary, hideContactNames)
+                    // The user's own name for this member, when they gave one.
+                    val nicknameContext = LocalContext.current
+                    val nicknameVersion by LocalGroupNicknameStore.version.collectAsStateWithLifecycle()
+                    val localNickname = remember(msg.chatJid, cleanSenderJid, nicknameVersion, hideContactNames) {
+                        if (hideContactNames) {
+                            null
+                        } else {
+                            LocalGroupNicknameStore.nicknameForAny(
+                                nicknameContext,
+                                msg.chatJid,
+                                listOfNotNull(cleanSenderJid, msg.senderJid, WaRealtimeService.persistedLidToPn[cleanSenderJid])
+                            )
+                        }
+                    }
+                    val resolvedPrimary = StealthMatrixManager.maskGroupSenderIfHidden(
+                        localNickname ?: senderPrimary,
+                        hideContactNames
+                    )
                     val resolvedPhone = if (hideContactNames) "" else senderDisplay?.secondaryPhone.orEmpty()
                     Row(
                         modifier = Modifier

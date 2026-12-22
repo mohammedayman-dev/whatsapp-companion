@@ -2237,4 +2237,8 @@
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>
     </plurals>
+    <string name="chat_local_name_title">Tu nombre para %1$s</string>
+    <string name="chat_local_name_hint">Solo tú ves este nombre</string>
+    <string name="chat_local_name_remove">Quitar nombre</string>
+    <string name="chat_local_name_edit">Editar nombre local</string>
 </resources>

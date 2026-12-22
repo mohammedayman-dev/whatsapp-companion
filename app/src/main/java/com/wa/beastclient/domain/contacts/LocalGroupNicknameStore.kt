@@ -112,6 +112,20 @@ object LocalGroupNicknameStore {
         return true
     }
 
+    /**
+     * The same lookup over several spellings of one member, because a group can name the same
+     * person by phone JID and by LID and the user's name has to survive both.
+     */
+    fun nicknameForAny(context: Context, groupJid: String, memberJids: Collection<String>): String? {
+        loadIfNeeded(context)
+        for (jid in memberJids) {
+            val clean = jid.trim()
+            if (clean.isEmpty()) continue
+            nicknames[key(groupJid, clean)]?.let { return it }
+        }
+        return null
+    }
+
     /** Every nickname the user set for one group, member JID to name. */
     fun nicknamesFor(context: Context, groupJid: String): Map<String, String> {
         loadIfNeeded(context)

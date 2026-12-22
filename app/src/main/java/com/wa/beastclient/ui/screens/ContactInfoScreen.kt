@@ -141,6 +141,7 @@ import com.wa.beastclient.ui.components.formatMessageClock
 import com.wa.beastclient.ui.components.isDocumentMessage
 import com.wa.beastclient.ui.components.openDocumentNatively
 import com.wa.beastclient.ui.components.resolveDocumentTitleLine
+import com.wa.beastclient.domain.contacts.LocalGroupNicknameStore
 import com.wa.beastclient.domain.translate.MessageTranslationManager
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
@@ -411,6 +412,9 @@ fun ContactInfoScreen(
     var groupParticipants by remember { mutableStateOf<List<String>>(emptyList()) }
     var groupAdmins by remember { mutableStateOf<Set<String>>(emptySet()) }
     var memberSearchQuery by remember { mutableStateOf("") }
+    // Group member the user is giving a private local name to, with the name shown for them.
+    var nicknameTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val nicknameVersion by LocalGroupNicknameStore.version.collectAsStateWithLifecycle()
     var isMemberSearchActive by remember { mutableStateOf(false) }
     val participantMeta by viewModel.participantMeta.collectAsStateWithLifecycle()
     val bridgeStatus by viewModel.bridgeStatus.collectAsStateWithLifecycle()
@@ -964,8 +968,15 @@ fun ContactInfoScreen(
                                 )
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {
+                                    val localName = remember(resolvedChatJid, participantJid, nicknameVersion) {
+                                        LocalGroupNicknameStore.nicknameForAny(
+                                            context,
+                                            chatJid,
+                                            listOf(resolvedChatJid, participantJid)
+                                        )
+                                    }
                                     Text(
-                                        text = pName,
+                                        text = localName ?: pName,
                                         color = colors.textPrimary,
                                         fontSize = WuppTextSize.BodyLarge,
                                         fontWeight = FontWeight.SemiBold,
@@ -982,6 +993,14 @@ fun ContactInfoScreen(
                                 }
                                 if (isAdmin) {
                                     AdminBadge(colors.accentGreen, colors.brightGreen)
+                                }
+                                IconButton(onClick = { nicknameTarget = resolvedChatJid to pName }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Edit,
+                                        contentDescription = appString(R.string.chat_local_name_edit),
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
@@ -1767,6 +1786,51 @@ fun ContactInfoScreen(
     }
 
     // Member action modal sheet
+    nicknameTarget?.let { target ->
+        val targetJid = target.first
+        val targetName = target.second
+        var draft by remember(targetJid) {
+            mutableStateOf(LocalGroupNicknameStore.nicknameFor(context, chatJid, targetJid).orEmpty())
+        }
+        AlertDialog(
+            onDismissRequest = { nicknameTarget = null },
+            title = { Text(appString(R.string.chat_local_name_title, targetName), color = colors.textPrimary) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(32) },
+                        singleLine = true,
+                        placeholder = {
+                            Text(appString(R.string.chat_local_name_hint), color = colors.textSecondary)
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, draft)
+                    nicknameTarget = null
+                }) { Text(appString(R.string.common_save)) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        LocalGroupNicknameStore.setNickname(context, chatJid, targetJid, "")
+                        nicknameTarget = null
+                    }) { Text(appString(R.string.chat_local_name_remove)) }
+                    TextButton(onClick = { nicknameTarget = null }) {
+                        Text(appString(R.string.common_cancel))
+                    }
+                }
+            }
+        )
+    }
+
     activeMemberActionTarget?.let { target ->
         val liveMeta = participantMeta[target.participantJid] ?: participantMeta[target.chatJid]
         val pChatJid = resolveMemberChatJid(target.participantJid, liveMeta).ifBlank { target.chatJid }
