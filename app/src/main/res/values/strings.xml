@@ -1605,6 +1605,8 @@
     <string name="chat_translate_error_download">Could not download this language.</string>
     <string name="chat_translate_error_unsupported">This language is not supported yet.</string>
     <string name="chat_translate_error_unknown_language">Couldn\'t tell which language this is.</string>
+    <string name="chat_translate_auto_on">Translates new messages here automatically</string>
+    <string name="chat_translate_auto_off">Off</string>
     <string name="chat_translate_error_empty">Nothing to translate here.</string>
     <string name="chat_translate_error_unknown">Translation failed.</string>
     <string name="chat_translate_retry">Retry</string>

@@ -1156,6 +1156,8 @@
     <string name="chat_translate_error_download">Bu dil indirilemedi.</string>
     <string name="chat_translate_error_unsupported">Bu dil henüz desteklenmiyor.</string>
     <string name="chat_translate_error_unknown_language">Bu metnin dili anlaşılamadı.</string>
+    <string name="chat_translate_auto_on">Buradaki yeni mesajları otomatik çevirir</string>
+    <string name="chat_translate_auto_off">Kapalı</string>
     <string name="chat_translate_error_empty">Çevrilecek metin yok.</string>
     <string name="chat_translate_error_unknown">Çeviri başarısız oldu.</string>
     <string name="chat_translate_retry">Yeniden dene</string>

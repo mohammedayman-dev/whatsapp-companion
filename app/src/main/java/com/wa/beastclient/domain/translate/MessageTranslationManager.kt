@@ -12,6 +12,7 @@ import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
+import com.wa.beastclient.domain.accounts.AccountManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,6 +107,8 @@ internal fun planTranslation(
 object MessageTranslationManager {
     private const val PREFS = "wupp_translate_prefs"
     private const val KEY_TARGET_LANGUAGE = "translate_target_language"
+    private const val PREFS_AUTO_CHATS = "wupp_translate_auto_chats"
+    private const val KEY_AUTO_CHATS = "auto_chats"
     /** Writes to disk are coalesced: a whole conversation translates in one burst, not 40 writes. */
     private const val CACHE_FLUSH_DELAY_MS = 2_000L
     /** The identifier only needs a sentence to work, and long bodies waste its time. */
@@ -118,6 +121,9 @@ object MessageTranslationManager {
     private val identifier by lazy { LanguageIdentification.getClient() }
     private val flushHandler = Handler(Looper.getMainLooper())
     @Volatile private var flushScheduled = false
+
+    /** Chats whose incoming messages are translated without asking, from the contact info switch. */
+    private var autoChats: SharedPreferences? = null
 
     private val _states = MutableStateFlow<Map<String, TranslationState>>(emptyMap())
 
@@ -143,7 +149,25 @@ object MessageTranslationManager {
                 }
             })
             cache.load()
+            autoChats = AccountManager.getScopedPreferences(appContext, PREFS_AUTO_CHATS)
         }
+    }
+
+    /** Whether this chat translates what arrives in it on its own. */
+    fun isChatAutoTranslate(chatJid: String): Boolean {
+        val clean = chatJid.trim()
+        if (clean.isEmpty()) return false
+        val prefs = autoChats ?: return false
+        return prefs.getStringSet(KEY_AUTO_CHATS, emptySet()).orEmpty().contains(clean)
+    }
+
+    fun setChatAutoTranslate(chatJid: String, enabled: Boolean) {
+        val clean = chatJid.trim()
+        if (clean.isEmpty()) return
+        val prefs = autoChats ?: return
+        val current = prefs.getStringSet(KEY_AUTO_CHATS, emptySet()).orEmpty().toMutableSet()
+        val changed = if (enabled) current.add(clean) else current.remove(clean)
+        if (changed) prefs.edit().putStringSet(KEY_AUTO_CHATS, current).apply()
     }
 
     /** The language translations are shown in; the phone's own language until the user picks one. */

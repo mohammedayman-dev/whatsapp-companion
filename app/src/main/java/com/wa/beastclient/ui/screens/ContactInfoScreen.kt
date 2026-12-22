@@ -141,6 +141,7 @@ import com.wa.beastclient.ui.components.formatMessageClock
 import com.wa.beastclient.ui.components.isDocumentMessage
 import com.wa.beastclient.ui.components.openDocumentNatively
 import com.wa.beastclient.ui.components.resolveDocumentTitleLine
+import com.wa.beastclient.domain.translate.MessageTranslationManager
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
 import kotlinx.coroutines.Dispatchers
@@ -1568,23 +1569,36 @@ fun ContactInfoScreen(
 
                     // Translate messages
                     item(key = "settings_translate") {
-                        var translateEnabled by remember { mutableStateOf(false) }
+                        var translateEnabled by remember(chatJid) {
+                            mutableStateOf(MessageTranslationManager.isChatAutoTranslate(chatJid))
+                        }
                         SettingsCard(
                             title = appString(R.string.contact_info_translate_messages),
-                            subtitle = if (translateEnabled) appString(R.string.contact_info_on) else appString(R.string.applock_mode_off),
+                            subtitle = if (translateEnabled) {
+                                appString(R.string.chat_translate_auto_on)
+                            } else {
+                                appString(R.string.chat_translate_auto_off)
+                            },
                             icon = Icons.Rounded.Translate,
                             colors = colors,
                             trailing = {
                                 Switch(
                                     checked = translateEnabled,
-                                    onCheckedChange = { translateEnabled = it },
+                                    onCheckedChange = { enabled ->
+                                        translateEnabled = enabled
+                                        MessageTranslationManager.setChatAutoTranslate(chatJid, enabled)
+                                    },
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
                                         checkedTrackColor = colors.accentGreen
                                     )
                                 )
                             },
-                            onClick = { translateEnabled = !translateEnabled }
+                            onClick = {
+                                val enabled = !translateEnabled
+                                translateEnabled = enabled
+                                MessageTranslationManager.setChatAutoTranslate(chatJid, enabled)
+                            }
                         )
                     }
 

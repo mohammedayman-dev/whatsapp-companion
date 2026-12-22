@@ -1513,6 +1513,8 @@
     <string name="chat_translate_error_download">Impossible de télécharger cette langue.</string>
     <string name="chat_translate_error_unsupported">Cette langue n\'est pas encore prise en charge.</string>
     <string name="chat_translate_error_unknown_language">Impossible de savoir dans quelle langue c\'est écrit.</string>
+    <string name="chat_translate_auto_on">Traduit automatiquement les nouveaux messages ici</string>
+    <string name="chat_translate_auto_off">Désactivé</string>
     <string name="chat_translate_error_empty">Rien à traduire ici.</string>
     <string name="chat_translate_error_unknown">La traduction a échoué.</string>
     <string name="chat_translate_retry">Réessayer</string>

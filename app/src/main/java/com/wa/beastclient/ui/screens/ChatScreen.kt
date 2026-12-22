@@ -301,6 +301,7 @@ import com.wa.beastclient.domain.contacts.MemberLabelStore
 import com.wa.beastclient.domain.contacts.ParticipantDisplayResolver
 import com.wa.beastclient.domain.security.AppLockManager
 import com.wa.beastclient.domain.translate.MessageTranslationManager
+import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.domain.stealth.CallBackendMode
 import com.wa.beastclient.domain.stealth.ReadPopupPosition
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
@@ -589,6 +590,23 @@ fun ChatScreen(
     val chatReactionCounts by remember(chatJid) { viewModel.observeChatReactionCounts(chatJid) }
         .collectAsStateWithLifecycle(initialValue = emptyMap())
     val pagedItems = remember(chatJid) { viewModel.pagedMessages(chatJid) }.collectAsLazyPagingItems()
+
+    // Contact info switch: when it is on, what arrives in this chat is translated without asking.
+    val autoTranslateChat = remember(chatJid) { MessageTranslationManager.isChatAutoTranslate(chatJid) }
+    LaunchedEffect(chatJid, autoTranslateChat) {
+        if (!autoTranslateChat) return@LaunchedEffect
+        snapshotFlow {
+            pagedItems.itemSnapshotList.items
+                .asSequence()
+                .filter { it.msgType == "TEXT" && !it.isFromMe && it.body.isNotBlank() }
+                .take(AUTO_TRANSLATE_BATCH)
+                .map { it.id to it.body }
+                .toList()
+        }.collect { newest ->
+            val pending = newest.filterNot { MessageTranslationManager.stateOf(it.first) is TranslationState.Ready }
+            if (pending.isNotEmpty()) MessageTranslationManager.translateConversation(pending)
+        }
+    }
     var showCallingSetupDialog by remember(chatJid) { mutableStateOf(false) }
     var pendingSetupOfficialFallbackDigits by remember(chatJid) { mutableStateOf("") }
     var pendingColdCallVideo by remember(chatJid) { mutableStateOf<Boolean?>(null) }
@@ -6829,6 +6847,9 @@ internal fun resolveMessageDeleteDialogMode(msg: MessageEntity): MessageDeleteDi
     msg.isFromMe -> MessageDeleteDialogMode.DELETE_OUTGOING_OPTIONS
     else -> MessageDeleteDialogMode.DELETE_FOR_ME_INCOMING
 }
+
+/** How many of the newest incoming messages the automatic chat translation takes at once. */
+private const val AUTO_TRANSLATE_BATCH = 10
 
 internal enum class SelectionBarAction {
     REPLY,
