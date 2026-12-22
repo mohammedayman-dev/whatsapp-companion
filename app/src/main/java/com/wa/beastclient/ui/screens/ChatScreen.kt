@@ -6864,7 +6864,6 @@ internal fun resolveSelectionBarLayout(
         }
         add(SelectionBarAction.MESSAGE_INFO)
         add(SelectionBarAction.PIN_UNPIN)
-        add(SelectionBarAction.STAR_UNSTAR)
         if (msg.isFromMe && msg.msgType == "TEXT") add(SelectionBarAction.EDIT)
         if (!msg.localMediaPath.isNullOrBlank()) {
             add(SelectionBarAction.SAVE_MEDIA)
