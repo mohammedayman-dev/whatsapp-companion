@@ -3708,30 +3708,12 @@ fun ChatScreen(
                                                 } else {
                                                     labelForSingleAction(target, isTargetDoc, action)
                                                 }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clickable {
-                                                            triggerSingleMessageAction(target, isTargetDoc, action)
-                                                        }
-                                                        .padding(start = 18.dp, end = 20.dp, top = 12.5.dp, bottom = 12.5.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                                ) {
-                                                    ContextMenuActionGlyph(
-                                                        action = action,
-                                                        tint = itemTint,
-                                                        modifier = Modifier.size(22.dp)
-                                                    )
-                                                    Text(
-                                                        text = itemLabel,
-                                                        color = itemTint,
-                                                        fontSize = WuppTextSize.Title,
-                                                        fontWeight = FontWeight.Normal,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
+                                                ContextMenuActionRow(
+                                                    action = action,
+                                                    label = itemLabel,
+                                                    tint = itemTint,
+                                                    onClick = { triggerSingleMessageAction(target, isTargetDoc, action) }
+                                                )
                                             }
 
                                             // Expandable "More" row (Pin/Unpin, Save to Gallery, Open Doc, Edit History, Select)
@@ -8690,8 +8672,44 @@ private fun ComposerStickerIcon(
     }
 }
 
+/**
+ * One row of the long-press message menu: the drawn glyph, then its label.
+ *
+ * Pulled out of the menu so the same row can be rendered on its own in the screenshot test.
+ */
 @Composable
-private fun ContextMenuActionGlyph(
+internal fun ContextMenuActionRow(
+    action: SelectionBarAction,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 18.dp, end = 20.dp, top = 12.5.dp, bottom = 12.5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        ContextMenuActionGlyph(
+            action = action,
+            tint = tint,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            color = tint,
+            fontSize = WuppTextSize.Title,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+internal fun ContextMenuActionGlyph(
     action: SelectionBarAction?,
     tint: Color,
     modifier: Modifier = Modifier
