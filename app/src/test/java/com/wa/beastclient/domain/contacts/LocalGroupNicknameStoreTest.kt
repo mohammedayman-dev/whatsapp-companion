@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,6 +27,16 @@ class LocalGroupNicknameStoreTest {
     private val otherGroup = "120363000000000002@g.us"
     private val member = "201111111111@s.whatsapp.net"
     private val otherMember = "202222222222@s.whatsapp.net"
+
+    @Before
+    fun cleanSlate() {
+        // The store keeps an in-memory copy for the session, so a test starts from empty storage
+        // and no cache: otherwise one test's names are the next test's leftovers.
+        com.wa.beastclient.domain.accounts.AccountManager
+            .getScopedPreferences(context, "wupp_group_nicknames")
+            .edit().clear().apply()
+        LocalGroupNicknameStore.forgetCache()
+    }
 
     @Test
     fun `a member starts with no local name`() {

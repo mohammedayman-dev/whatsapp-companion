@@ -55,6 +55,14 @@ object LocalGroupNicknameStore {
         return member to nickname
     }
 
+    /** Drops the in-memory copy so the next read goes back to preferences. Used by tests. */
+    internal fun forgetCache() {
+        synchronized(this) {
+            nicknames.clear()
+            loadedFor = null
+        }
+    }
+
     private fun prefs(context: Context): SharedPreferences =
         AccountManager.getScopedPreferences(context.applicationContext, PREFS_BASE)
 
