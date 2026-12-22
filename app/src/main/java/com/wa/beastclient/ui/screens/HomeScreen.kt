@@ -8849,7 +8849,7 @@ private fun ToolsVaultTab(
                         else -> null
                     }
 
-                    ExpressiveSegmentedGroup(title = appString(R.string.home_updates_amp_github_support)) {
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_about_updates_title)) {
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.UpdateArrow,
                             title = appString(R.string.home_check_for_updates),
@@ -8869,18 +8869,21 @@ private fun ToolsVaultTab(
                             icon = WuppGlyphs.Flask,
                             title = appString(R.string.home_receive_pre_release_updates),
                             checked = includePreReleases,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_receive_pre_release_updates) to
                                     appString(R.string.home_tester_channel_fetches_github_pre_releases)
                             },
                             onCheckedChange = { viewModel.setIncludePreReleases(it) }
                         )
+                    }
+                    // Ways to reach the people behind the app belong together, apart from update checks.
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_about_feedback_title)) {
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Bug,
                             title = appString(R.string.home_report_a_bug_issue),
                             subtitle = appString(R.string.home_open_a_pre_filled_bug_report),
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onClick = { onOpenFeedback(GitHubFeedbackType.BUG) }
                         )
                         ExpressiveSegmentedActionRow(
@@ -8897,6 +8900,16 @@ private fun ToolsVaultTab(
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onClick = { onOpenFeedback(GitHubFeedbackType.FEEDBACK) }
                         )
+                        ExpressiveSegmentedActionRow(
+                            icon = WuppGlyphs.CommunityRing,
+                            title = appString(R.string.home_join_telegram_community),
+                            subtitle = appString(R.string.home_chat_with_users_share_ideas_and),
+                            position = ExpressiveSegmentPosition.BOTTOM,
+                            flashHighlightAlpha = telegramFlashAlpha.value,
+                            onClick = { com.wa.beastclient.ui.components.openTelegramCommunity(context) }
+                        )
+                    }
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_about_app_title)) {
                         val hasPendingCrash = AppLogManager.hasCrashLog(context)
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.Terminal,
@@ -8913,16 +8926,8 @@ private fun ToolsVaultTab(
                                 bridgeStatus.isAndroidCompanion -> appString(R.string.ui_full_screen_media_viewer_view_once)
                                 else -> null
                             },
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onClick = { showDiagnosticsLogsDialog = true }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CommunityRing,
-                            title = appString(R.string.home_join_telegram_community),
-                            subtitle = appString(R.string.home_chat_with_users_share_ideas_and),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            flashHighlightAlpha = telegramFlashAlpha.value,
-                            onClick = { com.wa.beastclient.ui.components.openTelegramCommunity(context) }
                         )
                         ExpressiveSegmentedActionRow(
                             icon = WuppGlyphs.CodeBranch,
