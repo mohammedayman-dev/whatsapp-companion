@@ -7652,7 +7652,7 @@ private fun ToolsVaultTab(
                             icon = WuppGlyphs.TypingBubble,
                             title = appString(R.string.home_hide_typing_amp_recording),
                             checked = stealth.hideTypingRecording,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.BOTTOM,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_hide_typing_amp_recording) to
                                     appString(R.string.home_suppresses_typing_and_recording_audio_indicators)
@@ -7661,11 +7661,15 @@ private fun ToolsVaultTab(
                                 viewModel.updateGlobalStealth { c -> c.copy(hideTypingRecording = it) }
                             }
                         )
+                    }
+                    // Keeping messages and media is a different promise from hiding receipts, so it
+                    // gets its own group instead of trailing the receipts card.
+                    ExpressiveSegmentedGroup(title = appString(R.string.settings_privacy_content_title)) {
                         ExpressiveSegmentedSwitchRow(
                             icon = WuppGlyphs.TrashRestore,
                             title = appString(R.string.home_anti_delete_messages_amp_statuses),
                             checked = stealth.antiDeleteEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
+                            position = ExpressiveSegmentPosition.TOP,
                             onInfoClick = {
                                 infoDialogContent = appString(R.string.home_anti_delete_messages_amp_statuses) to
                                     appString(R.string.home_keeps_messages_media_and_statuses_even)

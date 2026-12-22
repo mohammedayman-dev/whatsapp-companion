@@ -230,6 +230,7 @@
     <string name="status_post_audience_note">تصل إلى الأشخاص الذين اخترتهم في هاتفك من الإعدادات › الخصوصية › الحالة.</string>
     <string name="status_post_too_fast">انتظر بضع ثوانٍ قبل النشر مرة أخرى</string>
     <string name="status_post_needs_update">حدّث Wupp لنشر الحالات من هنا</string>
+    <string name="settings_privacy_content_title">المحتوى والحماية</string>
     <string name="settings_privacy_receipts_title">الإشعارات والظهور</string>
     <string name="settings_section_quick_actions">إجراءات سريعة</string>
     <string name="status_media_too_large">حجم هذا الملف %1$d ميجابايت. الحالات تقبل ملفات حتى %2$d ميجابايت، فاختصر الملف أولًا.</string>
