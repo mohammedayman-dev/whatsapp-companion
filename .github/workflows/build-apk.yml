@@ -109,7 +109,7 @@ jobs:
 
       - name: Upload debug APK
         if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wupp-debug-apk
           path: app/build/outputs/apk/debug/*.apk
@@ -251,7 +251,7 @@ jobs:
             echo "no release mapping.txt in this run"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: r8-mapping
@@ -261,7 +261,7 @@ jobs:
 
       - name: Upload release APKs (universal, arm64-v8a, armeabi-v7a)
         if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wupp-release-apk
           path: |
@@ -273,7 +273,7 @@ jobs:
 
       - name: Upload x86_64 release APK for the emulator smoke test
         if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wupp-release-smoke-x86_64
           path: app/build/outputs/apk/release/*x86_64*.apk
@@ -294,7 +294,7 @@ jobs:
       # the release when a batch is ready.
       - name: Keep the Compose screenshots with the run
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compose-screenshots
           path: app/build/outputs/roborazzi/
@@ -337,7 +337,7 @@ jobs:
       # fetched and shown to a person without opening the Actions page.
       - name: Keep the screen captures with the run
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-screens
           path: smoke-shots/
