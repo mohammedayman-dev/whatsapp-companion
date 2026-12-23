@@ -277,61 +277,6 @@ jobs:
           path: app/build/outputs/roborazzi/
           if-no-files-found: warn
 
-      # Downloading an Actions artifact needs an Actions-scoped token, and the release-download
-      # token this project keeps cannot read runs. The same renders on a plain branch can be
-      # fetched with any clone, which is what makes them usable for showing someone the app.
-      - name: Publish the Compose renders to the ci-screenshots branch
-        if: github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          WORK="$RUNNER_TEMP/renders"
-          rm -rf "$WORK"; mkdir -p "$WORK"
-          if [ -d app/build/outputs/roborazzi ]; then
-            find app/build/outputs/roborazzi -maxdepth 1 -name '*.png' -exec cp {} "$WORK"/ \;
-          fi
-          if [ -z "$(ls -A "$WORK")" ]; then
-            echo "no PNG renders this run; nothing to publish"
-            exit 0
-          fi
-          cd "$WORK"
-          git init -q
-          git checkout -q -b ci-screenshots
-          git config user.name "wupp-ci"
-          git config user.email "ci@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Compose renders from run #${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})"
-          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
-
-      # Room exports the schema for the version it compiles, and only that version. Keeping those
-      # files in the repo is what lets a migration test start one version back instead of from the
-      # oldest schema every time. Runs on main, and on a schema-export branch so an old version can
-      # still be exported after the code has moved past it.
-      - name: Publish the Room schemas to the ci-schemas branch
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/schema-export')
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ ! -d app/schemas ]; then
-            echo "no schema directory this run; nothing to publish"
-            exit 0
-          fi
-          WORK="$RUNNER_TEMP/schemas"
-          rm -rf "$WORK"; mkdir -p "$WORK"
-          cp -r app/schemas/. "$WORK"/
-          cd "$WORK"
-          git init -q
-          git checkout -q -b ci-schemas
-          git config user.name "wupp-ci"
-          git config user.email "ci@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Room schemas from run #${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})"
-          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-schemas
-
   smoke:
     name: Release APK smoke test (emulator)
     needs: build
