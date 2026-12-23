@@ -374,8 +374,10 @@ import com.wa.beastclient.ui.components.resolveMentionsInText
 import com.wa.beastclient.domain.scheduling.ScheduledAlarmPolicy
 import com.wa.beastclient.domain.scheduling.ScheduledMessage
 import com.wa.beastclient.domain.scheduling.ScheduledMessageManager
+import com.wa.beastclient.domain.scheduling.ScheduledStatus
 import com.wa.beastclient.ui.components.QuickScheduleSheet
 import com.wa.beastclient.ui.components.ScheduleMessageDialog
+import com.wa.beastclient.ui.components.PendingScheduledMessages
 import com.wa.beastclient.ui.components.ScheduledExactAlarmDialog
 import com.wa.beastclient.ui.components.ScheduledMessagesSheet
 import com.wa.beastclient.ui.components.formatMessageClock
@@ -1451,6 +1453,14 @@ fun ChatScreen(
     var showScheduledSheet by remember { mutableStateOf(false) }
     var editingScheduledMessage by remember { mutableStateOf<ScheduledMessage?>(null) }
     var showExactAlarmPrompt by remember { mutableStateOf(false) }
+    // Messages still waiting to go out in this chat, soonest first: the strip above the message box
+    // shows the next one so a pending message is never confused with a sent one.
+    val scheduledMessages by ScheduledMessageManager.messages.collectAsStateWithLifecycle()
+    val pendingScheduledHere = remember(scheduledMessages, chatJid) {
+        scheduledMessages
+            .filter { it.chatJid == chatJid && it.status == ScheduledStatus.PENDING }
+            .sortedBy { it.scheduledEpochMs }
+    }
     // Multi-selection: keyed by message id so toggling is O(1).
     var selectedMessages by remember(chatJid) { mutableStateOf<Map<String, MessageEntity>>(emptyMap()) }
     // Bulk delete/forward targets (populated when the user triggers the action from multi-select bar).
@@ -3994,6 +4004,13 @@ fun ChatScreen(
                         .fillMaxWidth()
                         .onSizeChanged { bottomOverlayPx = it.height }
                 ) {
+                if (pendingScheduledHere.isNotEmpty()) {
+                    PendingScheduledMessages(
+                        items = pendingScheduledHere,
+                        colors = colors,
+                        onClick = { showScheduledSheet = true }
+                    )
+                }
                 if (isGroupComposerBlocked && !isChannel) {
                     Surface(
                         color = colors.appSurface,

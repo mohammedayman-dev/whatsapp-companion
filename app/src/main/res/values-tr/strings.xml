@@ -601,6 +601,8 @@
     <string name="scheduled_messages_maybe_late">Birkaç dakika gecikebilir</string>
     <string name="scheduled_messages_retrying">Yeniden deneniyor (%1$d/%2$d)</string>
     <string name="scheduled_messages_gave_up">%1$d denemeden sonra bırakıldı</string>
+    <string name="scheduled_pending_marker">%1$s için zamanlandı</string>
+    <string name="scheduled_pending_more">%1$d tane daha</string>
     <string name="scheduled_messages_paused">Duraklatıldı</string>
     <string name="scheduled_messages_failed">Başarısız</string>
     <string name="scheduled_messages_scheduled">Planlandı</string>

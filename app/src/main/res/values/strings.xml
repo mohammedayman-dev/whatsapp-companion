@@ -1030,6 +1030,8 @@
     <string name="scheduled_messages_maybe_late">May go out a few minutes late</string>
     <string name="scheduled_messages_retrying">Trying again (%1$d of %2$d)</string>
     <string name="scheduled_messages_gave_up">Gave up after %1$d tries</string>
+    <string name="scheduled_pending_marker">Scheduled for %1$s</string>
+    <string name="scheduled_pending_more">%1$d more</string>
     <string name="scheduled_messages_paused">Paused</string>
     <string name="scheduled_messages_failed">Failed</string>
     <string name="scheduled_messages_scheduled">Scheduled</string>

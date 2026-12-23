@@ -958,6 +958,8 @@
     <string name="scheduled_messages_maybe_late">Peut partir quelques minutes en retard</string>
     <string name="scheduled_messages_retrying">Nouvelle tentative (%1$d sur %2$d)</string>
     <string name="scheduled_messages_gave_up">Abandonné après %1$d essais</string>
+    <string name="scheduled_pending_marker">Programmé pour %1$s</string>
+    <string name="scheduled_pending_more">%1$d de plus</string>
     <string name="scheduled_messages_paused">En pause</string>
     <string name="scheduled_messages_failed">Échec</string>
     <string name="scheduled_messages_scheduled">Programmé</string>
