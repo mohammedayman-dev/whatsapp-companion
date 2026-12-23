@@ -2258,4 +2258,7 @@
     <string name="storage_clear_selected_media">Borrar multimedia</string>
     <string name="channel_messages_custom_sound_name">Mensajes (sonido propio)</string>
     <string name="channel_messages_custom_sound_desc">Los chats con sonido propio suenan en este canal.</string>
+    <string name="per_chat_sound_default">Sonido: el de la app</string>
+    <string name="per_chat_sound_custom">Sonido: propio</string>
+    <string name="per_chat_sound_channel_muted">El sonido está desactivado en los ajustes del teléfono para los chats con sonido propio, así que este no sonará.</string>
 </resources>

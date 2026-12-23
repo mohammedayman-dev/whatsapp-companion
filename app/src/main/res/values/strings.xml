@@ -2475,4 +2475,7 @@
     <string name="storage_clear_selected_media">Clear media</string>
     <string name="channel_messages_custom_sound_name">Messages (custom sound)</string>
     <string name="channel_messages_custom_sound_desc">Chats with a sound of their own play on this channel.</string>
+    <string name="per_chat_sound_default">Notification sound: app default</string>
+    <string name="per_chat_sound_custom">Notification sound: own</string>
+    <string name="per_chat_sound_channel_muted">Sound is off for chats with their own sound in the phone settings, so this one will not ring.</string>
 </resources>

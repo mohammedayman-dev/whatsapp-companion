@@ -96,6 +96,10 @@ fun PerChatQuickControlsSheet(
     onSetHideChatNamesAndDps: ((Boolean) -> Unit)? = null,
     onSetTextDirection: ((ChatTextDirection) -> Unit)? = null,
     onSetKeepHistory: ((Boolean) -> Unit)? = null,
+    /** Opens the phone's ringtone picker for this chat's own notification sound. */
+    onPickSound: (() -> Unit)? = null,
+    /** The system sound setting for chats with their own sound is off, so nothing would play. */
+    soundChannelMuted: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val colors = LocalWaColors.current
@@ -330,6 +334,37 @@ fun PerChatQuickControlsSheet(
                 globalDefaultVisible = stealthConfig.mediaVisibilityInGallery,
                 onSelectOverride = onSetGalleryVisibility
             )
+
+            if (onPickSound != null) {
+                val hasOwnSound = chat?.customNotificationSound?.isNotBlank() == true
+                Column(modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onPickSound()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Notifications, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = appString(
+                                if (hasOwnSound) R.string.per_chat_sound_custom else R.string.per_chat_sound_default
+                            ),
+                            fontSize = WuppTextSize.BodySmall
+                        )
+                    }
+                    if (hasOwnSound && soundChannelMuted) {
+                        // Said once, where the sound is chosen: the phone itself is holding it silent.
+                        Text(
+                            text = appString(R.string.per_chat_sound_channel_muted),
+                            color = colors.textSecondary,
+                            fontSize = WuppTextSize.Label,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                        )
+                    }
+                }
+            }
 
             // Shortcuts to Saved Chat History & Per-Chat Wallpaper
             if (onOpenWallpaper != null || onOpenChatHistory != null) {

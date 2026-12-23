@@ -2262,4 +2262,7 @@
     <string name="storage_clear_selected_media">Cancella media</string>
     <string name="channel_messages_custom_sound_name">Messaggi (suono personale)</string>
     <string name="channel_messages_custom_sound_desc">Le chat con un suono proprio suonano su questo canale.</string>
+    <string name="per_chat_sound_default">Suono: quello predefinito</string>
+    <string name="per_chat_sound_custom">Suono: proprio</string>
+    <string name="per_chat_sound_channel_muted">Il suono è disattivato nelle impostazioni del telefono per le chat con un suono proprio, quindi questa resta muta.</string>
 </resources>

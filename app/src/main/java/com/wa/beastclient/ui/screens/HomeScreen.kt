@@ -672,6 +672,45 @@ fun HomeScreen(
     }
     var selectionOverflowExpanded by remember { mutableStateOf(false) }
     var pendingDeleteJids by remember { mutableStateOf<List<String>>(emptyList()) }
+    // The chat whose notification sound the user is choosing.
+    var soundTargetJid by remember { mutableStateOf<String?>(null) }
+    val soundScope = rememberCoroutineScope()
+    val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val jid = soundTargetJid
+        soundTargetJid = null
+        if (jid == null || result.resultCode != android.app.Activity.RESULT_OK) {
+            return@rememberLauncherForActivityResult
+        }
+        val uri: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI, android.net.Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        val defaultUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+        val stored = when {
+            uri == null -> ""
+            uri == defaultUri -> ""
+            else -> uri.toString()
+        }
+        soundScope.launch { viewModel.setChatNotificationSound(jid, stored) }
+    }
+    LaunchedEffect(soundTargetJid) {
+        val jid = soundTargetJid ?: return@LaunchedEffect
+        val existing = runCatching { viewModel.chatNotificationSound(jid) }.getOrNull()
+        val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            putExtra(
+                android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                existing?.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) }
+            )
+        }
+        runCatching { soundPicker.launch(intent) }
+    }
     var peekChatTarget by remember { mutableStateOf<ChatEntity?>(null) }
     val peekChat = remember(peekChatTarget, allChats, allArchivedThreads, localPins) {
         peekChatTarget?.let { target ->
@@ -2785,6 +2824,8 @@ fun HomeScreen(
             onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(liveTarget.jid, mode) },
             onSetHideChatNamesAndDps = { enabled -> viewModel.setChatHideNamesAndDps(liveTarget.jid, enabled) },
             onSetKeepHistory = { keep -> viewModel.setChatKeepsHistory(liveTarget.jid, keep) },
+            onPickSound = { soundTargetJid = liveTarget.jid },
+            soundChannelMuted = soundChannelIsMuted(context),
             onDismiss = { quickControlsChatTarget = null }
         )
     }
@@ -10264,3 +10305,11 @@ private fun ChatsAtAGlanceStrip(
         }
     }
 }
+
+/** True when the phone's own settings are holding the custom-sound channel silent. */
+private fun soundChannelIsMuted(context: android.content.Context): Boolean = runCatching {
+    val mgr = context.getSystemService(android.app.NotificationManager::class.java)
+    mgr?.getNotificationChannel(
+        com.wa.beastclient.core.service.WaRealtimeService.MESSAGES_CUSTOM_SOUND_CHANNEL_ID
+    )?.importance == android.app.NotificationManager.IMPORTANCE_NONE
+}.getOrDefault(false)

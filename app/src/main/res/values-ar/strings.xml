@@ -2374,4 +2374,7 @@
     <string name="storage_clear_selected_media">مسح الوسائط</string>
     <string name="channel_messages_custom_sound_name">الرسائل (صوت مخصص)</string>
     <string name="channel_messages_custom_sound_desc">المحادثات التي لها صوت خاص تُشغَّل على هذه القناة.</string>
+    <string name="per_chat_sound_default">صوت الإشعار: الافتراضي</string>
+    <string name="per_chat_sound_custom">صوت الإشعار: خاص</string>
+    <string name="per_chat_sound_channel_muted">الصوت مغلق في إعدادات الهاتف للمحادثات ذات الصوت الخاص، لذا لن يرن هذا الصوت.</string>
 </resources>

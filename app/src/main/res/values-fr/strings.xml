@@ -2262,4 +2262,7 @@
     <string name="storage_clear_selected_media">Effacer les médias</string>
     <string name="channel_messages_custom_sound_name">Messages (son personnalisé)</string>
     <string name="channel_messages_custom_sound_desc">Les conversations avec leur propre son jouent sur ce canal.</string>
+    <string name="per_chat_sound_default">Son de notification : celui par défaut</string>
+    <string name="per_chat_sound_custom">Son de notification : le sien</string>
+    <string name="per_chat_sound_channel_muted">Le son est coupé dans les réglages du téléphone pour les conversations avec leur propre son, donc celle-ci reste muette.</string>
 </resources>

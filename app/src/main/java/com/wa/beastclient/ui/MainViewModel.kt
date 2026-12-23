@@ -3827,6 +3827,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+    /** The sound this chat plays now, empty meaning the app's own. */
+    suspend fun chatNotificationSound(chatJid: String): String? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        dao.getChat(chatJid)?.customNotificationSound
+    }
+
+    /** Remembers the sound this chat should play, or clears it back to the app's own. */
+    suspend fun setChatNotificationSound(chatJid: String, uri: String?): Boolean =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val chat = dao.getChat(chatJid) ?: return@withContext false
+            dao.upsertChat(chat.copy(customNotificationSound = uri.orEmpty()))
+            true
+        }
+
     /** What clearing the saved files of these messages would free. */
     suspend fun selectedMediaBytes(messageIds: List<String>): Long = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val wanted = messageIds.toSet()
