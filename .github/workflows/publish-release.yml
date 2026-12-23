@@ -80,15 +80,13 @@ jobs:
           echo "name=0.2.0-build.${COUNT}" >> "$GITHUB_OUTPUT"
           echo "build-${{ steps.run.outputs.number }} carries Wupp 0.2.0-build.${COUNT}"
 
-      - name: Fetch the APKs and the pictures from that run
+      # The download area is APKs and nothing else: the renders live in the repo under
+      # assets/screenshots, and the emulator captures stay with the run as artifacts.
+      - name: Fetch the APKs from that run
         run: |
           set -euo pipefail
-          mkdir -p apk shots compose
+          mkdir -p apk
           gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n wupp-release-apk -D apk
-          gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n smoke-screens -D shots \
-            || echo "no emulator captures in that run"
-          gh run download "${{ steps.run.outputs.id }}" --repo "$REPO" -n compose-screenshots -D compose \
-            || echo "no Compose renders in that run"
           ls -l apk
 
       - name: Split the arm64 APK into parts under 20 MB
@@ -113,7 +111,6 @@ jobs:
           if [ "${DRY_RUN}" = "true" ]; then
             echo "dry run: $TAG would carry"
             ls -l apk "$RUNNER_TEMP/parts"
-            ls shots compose || true
             exit 0
           fi
           if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
@@ -133,10 +130,6 @@ jobs:
           for f in apk/*.apk "$RUNNER_TEMP"/parts/*.part*; do
             echo "uploading $f"
             gh release upload "$TAG" "$f" --repo "$REPO" --clobber
-          done
-          shopt -s nullglob
-          for f in shots/*.png shots/*.xml compose/*.png; do
-            gh release upload "$TAG" "$f" --repo "$REPO" --clobber || echo "could not attach $f"
           done
           gh release view "$TAG" --repo "$REPO" --json assets \
             --jq '.assets[] | "\(.name) \(.size) bytes"'
