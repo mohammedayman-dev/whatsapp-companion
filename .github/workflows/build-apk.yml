@@ -67,6 +67,24 @@ jobs:
           WUPP_RUST_ABIS: arm64-v8a armeabi-v7a x86_64
         run: bash rustbridge/build-android.sh
 
+      # A branch run used to compile Kotlin only, so a Rust error could not show up until the
+      # change was already on main. This type-checks the engine for one ABI on every other branch:
+      # minutes of work instead of the three-ABI release build main does, and enough to catch a
+      # break before it lands.
+      - name: Check the engine compiles (arm64-v8a)
+        if: github.ref != 'refs/heads/main'
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+        run: |
+          set -euo pipefail
+          NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
+          export RANLIB_aarch64_linux_android="$NDK_BIN/llvm-ranlib"
+          export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android26-clang"
+          export CXX_aarch64_linux_android="$NDK_BIN/aarch64-linux-android26-clang++"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android26-clang"
+          cargo check --release --target aarch64-linux-android --manifest-path rustbridge/Cargo.toml
+
       - name: Verify 16 KB ELF alignment
         if: github.ref == 'refs/heads/main'
         run: |
