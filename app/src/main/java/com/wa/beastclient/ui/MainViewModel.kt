@@ -3827,6 +3827,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+    /** What clearing the saved files of these messages would free. */
+    suspend fun selectedMediaBytes(messageIds: List<String>): Long = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val wanted = messageIds.toSet()
+        val plan = com.wa.beastclient.domain.storage.planMediaCleanup(dao.getMessageMediaRefs()) { it.id in wanted }
+        plan.files.sumOf { path -> ownedMediaFile(path)?.takeIf { it.isFile }?.length() ?: 0L }
+    }
+
+    /**
+     * Clears the saved files of the messages the user picked, keeping the messages themselves so
+     * they can be downloaded again. Returns the bytes freed.
+     */
+    suspend fun clearSelectedMedia(messageIds: List<String>): Long = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val wanted = messageIds.toSet()
+        val plan = com.wa.beastclient.domain.storage.planMediaCleanup(dao.getMessageMediaRefs()) { it.id in wanted }
+        var freed = 0L
+        plan.files.forEach { path ->
+            val file = ownedMediaFile(path) ?: return@forEach
+            val size = if (file.isFile) file.length() else 0L
+            if (!file.exists() || file.delete()) freed += size
+        }
+        plan.messageIds.chunked(500).forEach { dao.clearLocalMediaPaths(it) }
+        freed
+    }
+
     /** Clears the kinds of saved media the user ticked; returns the bytes freed. */
     suspend fun deleteDownloadedMediaForKinds(kinds: List<String>): Long =
         kotlinx.coroutines.withContext(Dispatchers.IO) {

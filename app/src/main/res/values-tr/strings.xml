@@ -2250,4 +2250,5 @@
     <string name="storage_kind_document">Belgeler</string>
     <string name="storage_kind_sticker">Çıkartmalar</string>
     <string name="storage_kind_other">Diğer</string>
+    <string name="storage_clear_selected_media">Medyayı temizle</string>
 </resources>

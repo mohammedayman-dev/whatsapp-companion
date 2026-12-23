@@ -2371,4 +2371,5 @@
     <string name="storage_kind_document">المستندات</string>
     <string name="storage_kind_sticker">الملصقات</string>
     <string name="storage_kind_other">أخرى</string>
+    <string name="storage_clear_selected_media">مسح الوسائط</string>
 </resources>

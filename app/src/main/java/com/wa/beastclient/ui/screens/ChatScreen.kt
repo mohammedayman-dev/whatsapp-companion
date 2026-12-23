@@ -116,6 +116,7 @@ import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
@@ -170,6 +171,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import com.wa.beastclient.ui.icons.Icon
 import com.wa.beastclient.ui.icons.WuppGlyphs
+import com.wa.beastclient.ui.components.DeleteDownloadedMediaConfirmDialog
+import com.wa.beastclient.ui.components.formatBytesCompact
 import com.wa.beastclient.ui.components.TypingBubble
 import com.wa.beastclient.ui.components.MediaOrigins
 import com.wa.beastclient.ui.components.MediaAlbum
@@ -1431,6 +1434,8 @@ fun ChatScreen(
     var selectedMessages by remember(chatJid) { mutableStateOf<Map<String, MessageEntity>>(emptyMap()) }
     // Bulk delete/forward targets (populated when the user triggers the action from multi-select bar).
     var deleteConfirmTargets by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
+    // Messages whose saved files the user is clearing, with the messages kept.
+    var clearMediaTargets by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
     var forwardTargets by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
 
     BackHandler(enabled = showAttachTray) {
@@ -1964,6 +1969,20 @@ fun ChatScreen(
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.Forward,
                                             contentDescription = appString(R.string.chat_forward),
+                                            tint = colors.textPrimary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+                                val withFiles = msgs.filter { !it.localMediaPath.isNullOrBlank() }
+                                if (withFiles.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { clearMediaTargets = withFiles },
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteSweep,
+                                            contentDescription = appString(R.string.storage_clear_selected_media),
                                             tint = colors.textPrimary,
                                             modifier = Modifier.size(22.dp)
                                         )
@@ -6790,6 +6809,34 @@ fun ChatScreen(
     }
 
     // Bulk-delete dialog (from multi-select)
+    if (clearMediaTargets.isNotEmpty()) {
+        val ids = clearMediaTargets.map { it.id }
+        var sizeText by remember(ids) { mutableStateOf<String?>(null) }
+        LaunchedEffect(ids) {
+            sizeText = formatBytesCompact(viewModel.selectedMediaBytes(ids))
+        }
+        val shown = sizeText
+        if (shown != null) {
+            DeleteDownloadedMediaConfirmDialog(
+                sizeText = shown,
+                allChats = false,
+                onConfirm = {
+                    clearMediaTargets = emptyList()
+                    selectedMessages = emptyMap()
+                    scope.launch {
+                        val freed = viewModel.clearSelectedMedia(ids)
+                        Toast.makeText(
+                            context,
+                            appString(R.string.storage_downloaded_media_deleted, formatBytesCompact(freed)),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onDismiss = { clearMediaTargets = emptyList() }
+            )
+        }
+    }
+
     if (deleteConfirmTargets.isNotEmpty()) {
         val hasOutgoing = deleteConfirmTargets.any { it.isFromMe && !it.isDeletedBySender }
         AlertDialog(
