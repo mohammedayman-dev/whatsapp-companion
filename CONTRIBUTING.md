@@ -1,19 +1,32 @@
-# Contributing to Wupp
+# Contributing
 
-Thanks for helping out. [Wupp](README.md) is a free, open-source Android companion app for WhatsApp, written in Kotlin and Jetpack Compose on top of a Rust bridge to [`whatsapp-rust`](https://github.com/oxidezap/whatsapp-rust).
+This is a personal build of [Wupp](README.md), so the fastest way to get a change in is a small,
+focused pull request against `main`.
 
-## Reporting issues and requesting features
+## Build and test
 
-- **Questions, setup help, and open ideas:** Use [GitHub Discussions](https://github.com/hanzalaramz/Wupp/discussions) (`Q&A`, `Ideas`, `General`, or `Show and tell`).
-- **Bugs and confirmed feature requests:** File an issue from inside Wupp (**Settings > Updates & GitHub Support**) or through the GitHub issue forms. Include your Wupp version, Android version, device model, and steps to reproduce when reporting a bug.
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+cd rustbridge && cargo check --lib   # only when the bridge changes
+```
+
+You need JDK 17, the Android SDK with platform 37 and build-tools 36, and a Rust toolchain.
+
+## Rules that keep the app installable
+
+- The signing key, the `applicationId` (`com.mohammed.wuppbuild`) and the version scheme must not
+  change. A build that changes any of them stops installing over the last one.
+- Do not change a Room `@Entity` without bumping the database version and adding a migration, plus
+  a test in `app/src/test/java/com/wa/beastclient/data/db` that starts one version back and opens
+  the database with the migration. Every older migration test has to carry the new step too.
+- Keep keystores, `local.properties`, compiled `.so` files and any `.apk` out of Git.
+- Never pull in upstream work after commit `731dc64`: from there on it is PolyForm Strict, not MIT.
+  See `FORK.md`.
 
 ## Pull requests
 
-1. Fork the repository and create a branch from `main`, for example `fix/delivery-ticks` or `feat/voice-waveform`.
-2. Build and check the Rust bridge before committing bridge changes:
-   ```bash
-   cd rustbridge && cargo check --lib
-   ```
-3. Do not alter Room `@Entity` definitions without handling the database version and migration path.
-4. Keep keystores (`*.jks`, `*.keystore`), `local.properties`, compiled native libraries (`app/src/main/jniLibs/`, `*.so`), and `.apk` or `.xapk` files out of Git.
-5. Open your pull request against `main` and attach before/after screenshots if you changed the UI.
+1. Branch from `main`.
+2. Keep one change per pull request, and say in the description what a person sees that changed.
+3. The build has to pass. Every push runs the build, the unit tests and, on `main`, an emulator
+   smoke test.
