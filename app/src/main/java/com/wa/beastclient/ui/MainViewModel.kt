@@ -3827,6 +3827,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+    /**
+     * Keeps a copy of the picture the user chose for this chat and remembers it on the chat row.
+     * The copy lives in the app's own files, so the chat keeps its picture even if the gallery
+     * item is deleted.
+     */
+    suspend fun setChatCustomAvatar(chatJid: String, source: android.net.Uri): Boolean =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching {
+                val dir = java.io.File(appContext.filesDir, "chat_pictures").apply { mkdirs() }
+                val safeName = chatJid.replace(Regex("[^A-Za-z0-9]"), "_")
+                val target = java.io.File(dir, "$safeName.jpg")
+                val stream = appContext.contentResolver.openInputStream(source)
+                    ?: return@runCatching false
+                stream.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+                val chat = dao.getChat(chatJid) ?: return@runCatching false
+                dao.upsertChat(chat.copy(customAvatarPath = target.absolutePath))
+                true
+            }.getOrDefault(false)
+        }
+
+    /** Drops the chat's own picture and the copy this phone kept for it. */
+    suspend fun clearChatCustomAvatar(chatJid: String): Boolean = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val chat = dao.getChat(chatJid) ?: return@withContext false
+        val path = chat.customAvatarPath
+        dao.upsertChat(chat.copy(customAvatarPath = ""))
+        if (path.isNotBlank()) runCatching { java.io.File(path).delete() }
+        true
+    }
+
     /** What clearing the saved files of these messages would free. */
     suspend fun selectedMediaBytes(messageIds: List<String>): Long = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val wanted = messageIds.toSet()

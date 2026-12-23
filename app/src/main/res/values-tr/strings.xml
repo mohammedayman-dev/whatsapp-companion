@@ -2251,4 +2251,7 @@
     <string name="storage_kind_sticker">Çıkartmalar</string>
     <string name="storage_kind_other">Diğer</string>
     <string name="storage_clear_selected_media">Medyayı temizle</string>
+    <string name="chat_set_picture">Fotoğraf seç</string>
+    <string name="chat_change_picture">Fotoğrafı değiştir</string>
+    <string name="chat_picture_failed">Bu fotoğraf kullanılamadı</string>
 </resources>

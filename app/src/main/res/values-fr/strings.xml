@@ -2260,4 +2260,7 @@
     <string name="storage_kind_sticker">Stickers</string>
     <string name="storage_kind_other">Autres</string>
     <string name="storage_clear_selected_media">Effacer les médias</string>
+    <string name="chat_set_picture">Choisir une photo</string>
+    <string name="chat_change_picture">Changer la photo</string>
+    <string name="chat_picture_failed">Cette photo ne peut pas être utilisée</string>
 </resources>
