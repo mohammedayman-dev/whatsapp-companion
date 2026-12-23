@@ -34,6 +34,11 @@ and cannot collide with upstream's signing key.
 <img src="assets/screenshots/settings_appearance.png" alt="Appearance settings with sticker size, emoji style and message bar options" width="24%" />
 <img src="assets/screenshots/settings_updates.png" alt="Updates, backup and GitHub support settings" width="24%" />
 
+<b>New in this build</b>
+
+<img src="assets/screenshots/translation.png" alt="A message translated under the original, with Show original to switch back" width="32%" />
+<img src="assets/screenshots/group-nicknames.png" alt="Group members in Contact info, each with a name only this phone shows" width="32%" />
+
 <sub>Every screenshot is drawn from the app's own UI code with made-up people, so no real account appears.</sub>
 
 </div>
