@@ -955,6 +955,8 @@
     <string name="scheduled_exact_alarm_body">Android está bloqueando las alarmas exactas para Wupp. Permítelas o un mensaje programado puede salir unos minutos tarde.</string>
     <string name="scheduled_exact_alarm_open_settings">Abrir ajustes</string>
     <string name="scheduled_messages_maybe_late">Puede salir unos minutos tarde</string>
+    <string name="scheduled_messages_retrying">Reintentando (%1$d de %2$d)</string>
+    <string name="scheduled_messages_gave_up">Se dejó tras %1$d intentos</string>
     <string name="scheduled_messages_paused">En pausa</string>
     <string name="scheduled_messages_failed">Fallido</string>
     <string name="scheduled_messages_scheduled">Programado</string>

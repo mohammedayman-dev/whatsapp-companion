@@ -970,6 +970,8 @@
     <string name="scheduled_exact_alarm_body">أندرويد يمنع المنبهات الدقيقة للتطبيق. اسمح بها، وإلا فقد تخرج الرسالة المجدولة متأخرة بضع دقائق.</string>
     <string name="scheduled_exact_alarm_open_settings">فتح الإعدادات</string>
     <string name="scheduled_messages_maybe_late">قد تخرج متأخرة بضع دقائق</string>
+    <string name="scheduled_messages_retrying">إعادة المحاولة (%1$d من %2$d)</string>
+    <string name="scheduled_messages_gave_up">توقفت بعد %1$d محاولات</string>
     <string name="scheduled_messages_paused">متوقفة مؤقتًا</string>
     <string name="scheduled_messages_failed">فشلت</string>
     <string name="scheduled_messages_scheduled">مجدولة</string>

@@ -1028,6 +1028,8 @@
     <string name="scheduled_exact_alarm_body">Android is holding back exact alarms for Wupp. Allow them, or a scheduled message can go out a few minutes late.</string>
     <string name="scheduled_exact_alarm_open_settings">Open settings</string>
     <string name="scheduled_messages_maybe_late">May go out a few minutes late</string>
+    <string name="scheduled_messages_retrying">Trying again (%1$d of %2$d)</string>
+    <string name="scheduled_messages_gave_up">Gave up after %1$d tries</string>
     <string name="scheduled_messages_paused">Paused</string>
     <string name="scheduled_messages_failed">Failed</string>
     <string name="scheduled_messages_scheduled">Scheduled</string>

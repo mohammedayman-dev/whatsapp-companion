@@ -58,6 +58,7 @@ import com.wa.beastclient.domain.scheduling.ScheduledMessageManager
 import com.wa.beastclient.domain.scheduling.ScheduledRepeatType
 import com.wa.beastclient.domain.scheduling.ScheduledStatus
 import com.wa.beastclient.domain.scheduling.ScheduledAlarmPolicy
+import com.wa.beastclient.domain.scheduling.ScheduledSendPolicy
 import com.wa.beastclient.domain.scheduling.formatRecurrenceLabel
 import com.wa.beastclient.domain.scheduling.formatScheduledDateTime
 import com.wa.beastclient.ui.theme.contrastingContentColor
@@ -341,11 +342,34 @@ private fun ScheduledMessageCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (!item.failureReason.isNullOrBlank()) {
+            if (item.status == ScheduledStatus.FAILED && !item.failureReason.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
+                if (item.retryCount > 1) {
+                    Text(
+                        text = appString(R.string.scheduled_messages_gave_up, item.retryCount),
+                        color = Color(0xFFF44336),
+                        fontSize = WuppTextSize.Label,
+                        maxLines = 2
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
                 Text(
                     text = appString(R.string.scheduled_messages_reason, item.failureReason),
                     color = Color(0xFFF44336),
+                    fontSize = WuppTextSize.Label,
+                    maxLines = 2
+                )
+            } else if (item.status == ScheduledStatus.PENDING && item.retryCount > 0) {
+                // It failed at least once and is waiting for the next attempt, so say that instead
+                // of showing the last error as if it were final.
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = appString(
+                        R.string.scheduled_messages_retrying,
+                        item.retryCount + 1,
+                        ScheduledSendPolicy.MAX_ATTEMPTS
+                    ),
+                    color = Color(0xFFFF9800),
                     fontSize = WuppTextSize.Label,
                     maxLines = 2
                 )

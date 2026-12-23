@@ -57,7 +57,9 @@ data class ScheduledMessage(
     val status: ScheduledStatus = ScheduledStatus.PENDING,
     val createdAtMs: Long = System.currentTimeMillis(),
     val lastTriggeredAtMs: Long = 0L,
-    val failureReason: String? = null
+    val failureReason: String? = null,
+    /** Attempts made so far. Grows on each failure and goes back to zero when one goes through. */
+    val retryCount: Int = 0
 )
 
 /**

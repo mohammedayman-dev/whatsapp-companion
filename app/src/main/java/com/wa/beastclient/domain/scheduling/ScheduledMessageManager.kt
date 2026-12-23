@@ -143,7 +143,9 @@ object ScheduledMessageManager {
                     it.copy(
                         status = ScheduledStatus.PENDING,
                         scheduledEpochMs = now + 2_000L,
-                        failureReason = null
+                        failureReason = null,
+                        // A person asking again earns the full set of attempts.
+                        retryCount = 0
                     )
                 } else {
                     it
@@ -164,9 +166,7 @@ object ScheduledMessageManager {
         val now = System.currentTimeMillis()
         val dueList: List<ScheduledMessage>
         synchronized(ScheduledMessageManager) {
-            dueList = _messages.value.filter {
-                it.status == ScheduledStatus.PENDING && it.scheduledEpochMs <= now
-            }
+            dueList = ScheduledSendPolicy.dueMessages(_messages.value, now)
         }
         if (dueList.isEmpty()) return@withContext 0
 
@@ -207,44 +207,15 @@ object ScheduledMessageManager {
                 if (idx != -1) {
                     val updated = if (isActuallySent) {
                         processedCount++
-                        if (item.repeatType == ScheduledRepeatType.ONCE) {
-                            item.copy(
-                                status = ScheduledStatus.SENT,
-                                lastTriggeredAtMs = updatedNow,
-                                failureReason = null
-                            )
-                        } else {
-                            val nextTime = computeNextTriggerEpoch(
-                                item.scheduledEpochMs,
-                                item.repeatType,
-                                item.customDaysOfWeek,
-                                updatedNow
-                            )
-                            if (nextTime != null) {
-                                item.copy(
-                                    scheduledEpochMs = nextTime,
-                                    lastTriggeredAtMs = updatedNow,
-                                    failureReason = null
-                                )
-                            } else {
-                                item.copy(
-                                    status = ScheduledStatus.SENT,
-                                    lastTriggeredAtMs = updatedNow,
-                                    failureReason = null
-                                )
-                            }
-                        }
+                        ScheduledSendPolicy.afterSuccess(item, updatedNow)
                     } else {
                         val errMsg = when {
                             sentEntity?.id?.startsWith("LOCAL_") == true -> appString(R.string.scheduled_message_offline_message_not_sent_to_whatsapp)
                             result.isFailure -> result.exceptionOrNull()?.message ?: appString(R.string.scheduled_message_failed_to_send_message)
                             else -> appString(R.string.scheduled_message_companion_not_connected)
                         }
-                        item.copy(
-                            status = ScheduledStatus.FAILED,
-                            lastTriggeredAtMs = updatedNow,
-                            failureReason = errMsg
-                        )
+                        // A send that failed waits for another attempt instead of being dropped.
+                        ScheduledSendPolicy.afterFailure(item, updatedNow, errMsg)
                     }
                     current[idx] = updated
                     _messages.value = current
@@ -323,6 +294,7 @@ object ScheduledMessageManager {
                 put("status", item.status.name)
                 put("createdAtMs", item.createdAtMs)
                 put("lastTriggeredAtMs", item.lastTriggeredAtMs)
+                put("retryCount", item.retryCount)
                 item.failureReason?.let { put("failureReason", it) }
 
                 val daysArr = JSONArray()
@@ -360,7 +332,9 @@ object ScheduledMessageManager {
                         status = ScheduledStatus.fromStorageKey(obj.optString("status")),
                         createdAtMs = obj.optLong("createdAtMs"),
                         lastTriggeredAtMs = obj.optLong("lastTriggeredAtMs"),
-                        failureReason = if (obj.has("failureReason")) obj.getString("failureReason") else null
+                        failureReason = if (obj.has("failureReason")) obj.getString("failureReason") else null,
+                        // Rows written before retries existed read back as never tried.
+                        retryCount = obj.optInt("retryCount", 0)
                     )
                 )
             }
