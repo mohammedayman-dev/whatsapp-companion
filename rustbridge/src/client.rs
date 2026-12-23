@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use whatsapp_rust::bot::Bot;
+use whatsapp_rust::client::Client;
 use whatsapp_rust::features::{PresencePolicy, PresenceStatus};
 use whatsapp_rust::pair_code::PairCodeOptions;
 use whatsapp_rust::runtime_impl::TokioRuntime;
@@ -702,6 +703,75 @@ pub fn get_own_jid(runtime: &BridgeRuntime) -> String {
         .unwrap_or_default()
 }
 
+/// How long a pair-code request waits for the bridge socket to come up before giving up. The
+/// library's own pair-code flow allows the same 30 s in `Bot::start_background`, so a slow network
+/// behaves the same here as it does there.
+const PAIR_SOCKET_WAIT: Duration = Duration::from_secs(30);
+
+/// The socket a pair-code request rides on. Behind a trait so the required order can be pinned by a
+/// test without a real WhatsApp connection.
+#[async_trait::async_trait]
+pub(crate) trait PairingSocket {
+    fn is_ready(&self) -> bool;
+    async fn resume(&self);
+    async fn reconnect(&self);
+    async fn wait_ready(&self, timeout: Duration) -> Result<(), String>;
+    async fn request_code(&self, options: PairCodeOptions) -> Result<String, String>;
+}
+
+/// Asks for a pair code in the order the connection requires: a code can only be requested over a
+/// live socket, so there has to be one first.
+///
+/// Skipping this is what a user hits after the QR codes on the link screen rotate out: the library
+/// closes the socket then, and a code request arriving on that dead socket is answered with
+/// "client is not connected" — a message about our connection, shown to someone who just typed
+/// their phone number.
+pub(crate) async fn pair_on_ready_socket<S: PairingSocket>(
+    socket: &S,
+    options: PairCodeOptions,
+) -> Result<String, String> {
+    if !socket.is_ready() {
+        // A paused socket comes back in place; a dropped one needs a redial.
+        socket.resume().await;
+        if !socket.is_ready() {
+            socket.reconnect().await;
+        }
+        socket.wait_ready(PAIR_SOCKET_WAIT).await.map_err(|e| {
+            format!("the connection is not up yet ({e}) — wait a moment and try again")
+        })?;
+    }
+    socket.request_code(options).await
+}
+
+/// The live client, held as an `Arc` because the library's reconnect and pair-code calls take
+/// `self: &Arc<Self>`.
+struct LivePairingSocket<'a>(&'a Arc<Client>);
+
+#[async_trait::async_trait]
+impl PairingSocket for LivePairingSocket<'_> {
+    fn is_ready(&self) -> bool {
+        self.0.is_socket_ready()
+    }
+    async fn resume(&self) {
+        self.0.resume();
+    }
+    async fn reconnect(&self) {
+        self.0.reconnect_immediately().await;
+    }
+    async fn wait_ready(&self, timeout: Duration) -> Result<(), String> {
+        self.0
+            .wait_for_socket_ready(timeout)
+            .await
+            .map_err(|e| e.to_string())
+    }
+    async fn request_code(&self, options: PairCodeOptions) -> Result<String, String> {
+        self.0
+            .pair_with_code(options)
+            .await
+            .map_err(|e| format!("pair_with_code failed: {e}"))
+    }
+}
+
 pub async fn pair_with_phone_number(runtime: &BridgeRuntime, phone: &str) -> Result<String, String> {
     if runtime.is_android_companion() {
         return Err(
@@ -718,16 +788,19 @@ pub async fn pair_with_phone_number(runtime: &BridgeRuntime, phone: &str) -> Res
     if digits.len() < 7 {
         return Err("invalid phone number".to_string());
     }
+    // The QR codes running out closes the runner (see `Event::PairingQrCodesExhausted`). Say that
+    // plainly instead of letting a dead socket answer with the library's wording; the app restarts
+    // the bridge on this state before it asks again.
+    if !runtime.runner_alive.load(Ordering::Acquire) {
+        return Err("the pairing connection is closed — reopen the link screen to reconnect".to_string());
+    }
     let opts = PairCodeOptions {
         phone_number: digits,
         show_push_notification: true,
         custom_code: None,
         ..Default::default()
     };
-    client
-        .pair_with_code(opts)
-        .await
-        .map_err(|e| format!("pair_with_code failed: {e}"))
+    pair_on_ready_socket(&LivePairingSocket(&client), opts).await
 }
 
 #[cfg(test)]
@@ -774,5 +847,104 @@ mod network_switch_tests {
     #[test]
     fn waits_after_a_fresh_init() {
         assert!(!may_reconnect_after_network_switch(NOW, 0, NOW - 3_999, true, false));
+    }
+}
+
+#[cfg(test)]
+mod pair_socket_tests {
+    use super::{PAIR_SOCKET_WAIT, PairingSocket, pair_on_ready_socket};
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+    use whatsapp_rust::pair_code::PairCodeOptions;
+
+    /// Records the order of the calls one pair-code request makes on its socket.
+    struct FakeSocket {
+        ready: AtomicBool,
+        ready_after_reconnect: bool,
+        wait_result: Result<(), String>,
+        calls: Mutex<Vec<&'static str>>,
+    }
+
+    impl FakeSocket {
+        fn new(ready: bool, ready_after_reconnect: bool, wait_ok: bool) -> Self {
+            Self {
+                ready: AtomicBool::new(ready),
+                ready_after_reconnect,
+                wait_result: if wait_ok {
+                    Ok(())
+                } else {
+                    Err("socket did not come up".to_string())
+                },
+                calls: Mutex::new(Vec::new()),
+            }
+        }
+
+        fn record(&self, call: &'static str) {
+            self.calls.lock().unwrap().push(call);
+        }
+
+        fn calls(&self) -> Vec<&'static str> {
+            self.calls.lock().unwrap().clone()
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl PairingSocket for FakeSocket {
+        fn is_ready(&self) -> bool {
+            self.ready.load(Ordering::SeqCst)
+        }
+        async fn resume(&self) {
+            self.record("resume");
+        }
+        async fn reconnect(&self) {
+            self.record("reconnect");
+            self.ready.store(self.ready_after_reconnect, Ordering::SeqCst);
+        }
+        async fn wait_ready(&self, timeout: Duration) -> Result<(), String> {
+            assert_eq!(timeout, PAIR_SOCKET_WAIT, "a code request waits the same 30 s the library does");
+            self.record("wait_ready");
+            self.wait_result.clone()
+        }
+        async fn request_code(&self, _options: PairCodeOptions) -> Result<String, String> {
+            self.record("request_code");
+            Ok("ABCD-1234".to_string())
+        }
+    }
+
+    #[tokio::test]
+    async fn pairs_straight_away_when_the_socket_is_already_up() {
+        let socket = FakeSocket::new(true, true, true);
+        let code = pair_on_ready_socket(&socket, PairCodeOptions::default())
+            .await
+            .expect("a live socket must yield a code");
+        assert_eq!(code, "ABCD-1234");
+        assert_eq!(socket.calls(), vec!["request_code"]);
+    }
+
+    #[tokio::test]
+    async fn redials_and_waits_before_it_asks_for_a_code() {
+        let socket = FakeSocket::new(false, true, true);
+        pair_on_ready_socket(&socket, PairCodeOptions::default())
+            .await
+            .expect("a socket that comes back must yield a code");
+        assert_eq!(
+            socket.calls(),
+            vec!["resume", "reconnect", "wait_ready", "request_code"],
+            "the wait has to happen before the request, not after it"
+        );
+    }
+
+    #[tokio::test]
+    async fn never_asks_for_a_code_on_a_socket_that_stays_down() {
+        let socket = FakeSocket::new(false, false, false);
+        let err = pair_on_ready_socket(&socket, PairCodeOptions::default())
+            .await
+            .expect_err("a socket that never comes up must not be asked for a code");
+        assert_eq!(socket.calls(), vec!["resume", "reconnect", "wait_ready"]);
+        assert!(
+            !err.contains("pair_with_code failed"),
+            "the socket never being up is not a pairing failure: {err}"
+        );
     }
 }

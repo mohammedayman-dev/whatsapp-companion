@@ -6622,8 +6622,22 @@ class WaRealtimeService : Service() {
             Whatsbridge.requestMediaDownload(msg.chatJid, msg.senderJid, msg.id, msg.timestamp)
         }
 
+        /**
+         * Asks for a pair code for the number the user typed.
+         *
+         * A code can only be asked for over a live socket. When the link screen is sitting on a
+         * state whose connection is already gone — the QR codes having rotated out is the common
+         * one, because the library closes the socket then — the bridge is restarted first, so the
+         * request does not land on a dead client and come back as "client is not connected". The
+         * native side then waits for the socket itself before it asks for the code.
+         */
         suspend fun pairWithPhoneNumber(phoneDigits: String): Result<String> = withContext(Dispatchers.IO) {
             runCatching {
+                if (shouldReinitForUnlinkedReload(_bridgeStatus.value.connectionState) &&
+                    !runCatching { Whatsbridge.isConnected() }.getOrDefault(false)
+                ) {
+                    bridgeLifecycleMutex.withLock { reinitBridgeLocked() }
+                }
                 val code = Whatsbridge.pairWithPhoneNumber(phoneDigits)
                 _bridgeStatus.value = _bridgeStatus.value.copy(latestPairCode = code, connectionState = "PAIR_CODE_READY")
                 code
