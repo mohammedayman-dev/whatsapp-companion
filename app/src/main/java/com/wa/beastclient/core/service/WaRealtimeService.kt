@@ -5688,13 +5688,7 @@ class WaRealtimeService : Service() {
                 .setContentIntent(contentPendingIntent)
             if (customSoundUri != null) {
                 // The channel is silent on purpose, so the chat's own sound is heard from here.
-                builder.setSound(
-                    customSoundUri,
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
+                builder.setSound(customSoundUri, android.media.AudioManager.STREAM_NOTIFICATION)
             }
 
             if (conversationHandle != null) {
