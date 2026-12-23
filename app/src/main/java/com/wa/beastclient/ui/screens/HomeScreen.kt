@@ -3126,10 +3126,6 @@ fun HomeScreen(
                 onDeleteChat = {
                     peekChatTarget = null
                     pendingDeleteJids = listOf(activePeek.jid)
-                },
-                onSetPicture = {
-                    peekChatTarget = null
-                    pictureTargetJid = it.jid
                 }
             )
         }
