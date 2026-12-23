@@ -2236,4 +2236,9 @@
     <string name="chat_local_name_hint">Bu adı yalnızca siz görürsünüz</string>
     <string name="chat_local_name_remove">Adı kaldır</string>
     <string name="chat_local_name_edit">Yerel adı düzenle</string>
+    <string name="storage_manage_by_chat">Sohbete göre yönet</string>
+    <string name="storage_manage_by_chat_title">Sohbete göre kayıtlı medya</string>
+    <string name="storage_manage_by_chat_empty">Temizlenecek kayıtlı medya yok</string>
+    <string name="storage_manage_by_chat_files">%1$d dosya</string>
+    <string name="storage_manage_by_chat_delete">%1$s temizle</string>
 </resources>

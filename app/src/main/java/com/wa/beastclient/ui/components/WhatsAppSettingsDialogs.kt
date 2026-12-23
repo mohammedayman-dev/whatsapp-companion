@@ -31,11 +31,13 @@ import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import com.wa.beastclient.ui.icons.Icon
@@ -68,6 +70,7 @@ import com.wa.beastclient.core.service.BlockedContactUi
 import com.wa.beastclient.core.service.OwnProfileUi
 import com.wa.beastclient.core.service.WuppStorageStats
 import com.wa.beastclient.data.db.ChatEntity
+import com.wa.beastclient.domain.storage.ChatMediaUsage
 import com.wa.beastclient.ui.screens.ContactAvatar
 import com.wa.beastclient.ui.theme.LocalWaColors
 import kotlinx.coroutines.launch
@@ -829,7 +832,9 @@ fun StorageUsageDialog(
     onClearTempCache: suspend () -> Long,
     onDismiss: () -> Unit,
     onLoadDownloadedMediaBytes: (suspend () -> Long)? = null,
-    onDeleteDownloadedMedia: (suspend () -> Long)? = null
+    onDeleteDownloadedMedia: (suspend () -> Long)? = null,
+    onLoadChatUsage: (suspend () -> List<Pair<ChatMediaUsage, String>>)? = null,
+    onDeleteChatMedia: (suspend (List<String>) -> Long)? = null
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
@@ -844,6 +849,7 @@ fun StorageUsageDialog(
     // #464: downloaded chat media can be deleted while the messages stay.
     var downloadedMediaBytes by remember { mutableStateOf(0L) }
     var confirmDeleteMedia by remember { mutableStateOf(false) }
+    var showChatList by remember { mutableStateOf(false) }
 
     LaunchedEffect(unlocked) {
         if (unlocked) {
@@ -871,6 +877,25 @@ fun StorageUsageDialog(
                 }
             },
             onDismiss = { confirmDeleteMedia = false }
+        )
+    }
+
+    if (showChatList && onLoadChatUsage != null && onDeleteChatMedia != null) {
+        ChatStorageListDialog(
+            onLoad = onLoadChatUsage,
+            onDelete = onDeleteChatMedia,
+            onDismiss = { showChatList = false },
+            onDeleted = { freed ->
+                scope.launch {
+                    stats = onLoadStats()
+                    downloadedMediaBytes = onLoadDownloadedMediaBytes?.invoke() ?: 0L
+                    Toast.makeText(
+                        context,
+                        appString(R.string.storage_downloaded_media_deleted, formatBytesCompact(freed)),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
     }
 
@@ -940,6 +965,21 @@ fun StorageUsageDialog(
                             )
                         }
                     }
+                    if (onLoadChatUsage != null && onDeleteChatMedia != null) {
+                        OutlinedButton(
+                            onClick = { showChatList = true },
+                            enabled = downloadedMediaBytes > 0L,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Storage, null, tint = colors.textPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.storage_manage_by_chat),
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     HorizontalDivider(color = colors.divider.copy(alpha = 0.5f))
                     Text(
                         text = stringResource(R.string.ui_whats_app_settings_clearing_temp_cache_frees_temporary),
@@ -970,6 +1010,141 @@ fun StorageUsageDialog(
                 Icon(Icons.Rounded.CleaningServices, null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.ui_whats_app_settings_clear_temp_cache), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close), color = colors.textSecondary)
+            }
+        }
+    )
+}
+
+/**
+ * The saved media of each chat, biggest first, with a tick per chat. Every size comes from the
+ * cleanup the delete button runs, so the total shown is the space the delete really frees.
+ */
+@Composable
+fun ChatStorageListDialog(
+    onLoad: suspend () -> List<Pair<ChatMediaUsage, String>>,
+    onDelete: suspend (List<String>) -> Long,
+    onDismiss: () -> Unit,
+    onDeleted: (Long) -> Unit
+) {
+    val colors = LocalWaColors.current
+    val scope = rememberCoroutineScope()
+    var rows by remember { mutableStateOf<List<Pair<ChatMediaUsage, String>>?>(null) }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var confirming by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { rows = onLoad() }
+
+    val loaded = rows
+    val selectedBytes = loaded.orEmpty()
+        .filter { it.first.chatJid in selected }
+        .sumOf { it.first.bytes }
+
+    if (confirming) {
+        DeleteDownloadedMediaConfirmDialog(
+            sizeText = formatBytesCompact(selectedBytes),
+            allChats = false,
+            onConfirm = {
+                confirming = false
+                val jids = selected.toList()
+                scope.launch {
+                    val freed = onDelete(jids)
+                    rows = onLoad()
+                    selected = emptySet()
+                    onDeleted(freed)
+                }
+            },
+            onDismiss = { confirming = false }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.elevatedBar,
+        title = {
+            Text(
+                text = stringResource(R.string.storage_manage_by_chat_title),
+                color = colors.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            when {
+                loaded == null -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = colors.brightGreen)
+                }
+                loaded.isEmpty() -> Text(
+                    text = stringResource(R.string.storage_manage_by_chat_empty),
+                    color = colors.textSecondary,
+                    fontSize = WuppTextSize.Body
+                )
+                else -> LazyColumn(
+                    modifier = Modifier.heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    items(loaded, key = { it.first.chatJid }) { row ->
+                        val usage = row.first
+                        val name = row.second
+                        val checked = usage.chatJid in selected
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selected = if (checked) selected - usage.chatJid else selected + usage.chatJid
+                                }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { on ->
+                                    selected = if (on) selected + usage.chatJid else selected - usage.chatJid
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = name,
+                                    color = colors.textPrimary,
+                                    fontSize = WuppTextSize.BodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = appString(R.string.storage_manage_by_chat_files, usage.fileCount),
+                                    color = colors.textSecondary,
+                                    fontSize = WuppTextSize.BodySmall
+                                )
+                            }
+                            Text(
+                                text = formatBytesCompact(usage.bytes),
+                                color = colors.textSecondary,
+                                fontSize = WuppTextSize.BodySmall
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { confirming = true }, enabled = selected.isNotEmpty()) {
+                Text(
+                    text = appString(
+                        R.string.storage_manage_by_chat_delete,
+                        formatBytesCompact(selectedBytes)
+                    ),
+                    color = if (selected.isEmpty()) colors.textSecondary else colors.antiDeleteRed,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {

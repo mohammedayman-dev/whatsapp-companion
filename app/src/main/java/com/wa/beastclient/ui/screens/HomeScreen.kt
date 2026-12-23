@@ -9109,7 +9109,9 @@ private fun ToolsVaultTab(
             onClearTempCache = { viewModel.clearTempCache() },
             onDismiss = { showStorageUsageDialog = false },
             onLoadDownloadedMediaBytes = { viewModel.downloadedMediaBytes() },
-            onDeleteDownloadedMedia = { viewModel.deleteDownloadedMedia() }
+            onDeleteDownloadedMedia = { viewModel.deleteDownloadedMedia() },
+            onLoadChatUsage = { viewModel.chatMediaUsage() },
+            onDeleteChatMedia = { jids -> viewModel.deleteDownloadedMediaForChats(jids) }
         )
     }
 

@@ -2357,4 +2357,9 @@
     <string name="chat_local_name_hint">هذا الاسم يظهر لك فقط</string>
     <string name="chat_local_name_remove">إزالة الاسم</string>
     <string name="chat_local_name_edit">تعديل الاسم المحلي</string>
+    <string name="storage_manage_by_chat">إدارة حسب المحادثة</string>
+    <string name="storage_manage_by_chat_title">الوسائط المحفوظة حسب المحادثة</string>
+    <string name="storage_manage_by_chat_empty">لا توجد وسائط محفوظة لمسحها</string>
+    <string name="storage_manage_by_chat_files">%1$d ملفات</string>
+    <string name="storage_manage_by_chat_delete">مسح %1$s</string>
 </resources>

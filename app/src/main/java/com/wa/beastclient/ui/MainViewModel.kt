@@ -3807,6 +3807,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         freed
     }
 
+    /** Saved media per chat, biggest first, each with the name to show for that chat. */
+    suspend fun chatMediaUsage(): List<Pair<com.wa.beastclient.domain.storage.ChatMediaUsage, String>> =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val usage = com.wa.beastclient.domain.storage.mediaUsageByChat(dao.getMessageMediaRefs()) { path ->
+                ownedMediaFile(path)?.takeIf { it.isFile }?.length() ?: 0L
+            }
+            usage.map { row ->
+                val name = runCatching { dao.getChat(row.chatJid)?.name }.getOrNull().orEmpty()
+                row to name.ifBlank { row.chatJid.substringBefore("@") }
+            }
+        }
+
+    /** Clears downloaded media for the chats the user ticked; returns the bytes freed. */
+    suspend fun deleteDownloadedMediaForChats(chatJids: List<String>): Long {
+        var freed = 0L
+        chatJids.forEach { jid -> freed += deleteDownloadedMedia(jid) }
+        return freed
+    }
+
     /** [path] as a file, only when it sits inside Wupp's own storage; never touch anything else. */
     private fun ownedMediaFile(path: String): java.io.File? = runCatching {
         val file = java.io.File(path).canonicalFile

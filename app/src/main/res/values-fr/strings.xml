@@ -2245,4 +2245,9 @@
     <string name="chat_local_name_hint">Vous seul voyez ce nom</string>
     <string name="chat_local_name_remove">Retirer le nom</string>
     <string name="chat_local_name_edit">Modifier le nom local</string>
+    <string name="storage_manage_by_chat">Gérer par conversation</string>
+    <string name="storage_manage_by_chat_title">Médias enregistrés par conversation</string>
+    <string name="storage_manage_by_chat_empty">Aucun média enregistré à effacer</string>
+    <string name="storage_manage_by_chat_files">%1$d fichiers</string>
+    <string name="storage_manage_by_chat_delete">Effacer %1$s</string>
 </resources>

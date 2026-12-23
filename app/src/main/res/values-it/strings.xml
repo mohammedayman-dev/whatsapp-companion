@@ -2245,4 +2245,9 @@
     <string name="chat_local_name_hint">Solo tu vedi questo nome</string>
     <string name="chat_local_name_remove">Rimuovi nome</string>
     <string name="chat_local_name_edit">Modifica nome locale</string>
+    <string name="storage_manage_by_chat">Gestisci per chat</string>
+    <string name="storage_manage_by_chat_title">Media salvati per chat</string>
+    <string name="storage_manage_by_chat_empty">Nessun media salvato da cancellare</string>
+    <string name="storage_manage_by_chat_files">%1$d file</string>
+    <string name="storage_manage_by_chat_delete">Cancella %1$s</string>
 </resources>

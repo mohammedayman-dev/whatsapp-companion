@@ -3,7 +3,7 @@ package com.wa.beastclient.domain.storage
 import com.wa.beastclient.data.db.MessageMediaRef
 
 /** One chat's share of the media saved on this phone, for the storage screen. */
-internal data class ChatMediaUsage(
+data class ChatMediaUsage(
     val chatJid: String,
     /** Bytes that clearing this chat's downloaded media would free. */
     val bytes: Long,
