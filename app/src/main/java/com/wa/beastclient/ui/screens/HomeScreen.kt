@@ -9111,7 +9111,9 @@ private fun ToolsVaultTab(
             onLoadDownloadedMediaBytes = { viewModel.downloadedMediaBytes() },
             onDeleteDownloadedMedia = { viewModel.deleteDownloadedMedia() },
             onLoadChatUsage = { viewModel.chatMediaUsage() },
-            onDeleteChatMedia = { jids -> viewModel.deleteDownloadedMediaForChats(jids) }
+            onDeleteChatMedia = { jids -> viewModel.deleteDownloadedMediaForChats(jids) },
+            onLoadTypeUsage = { viewModel.mediaKindUsage() },
+            onDeleteTypeMedia = { kinds -> viewModel.deleteDownloadedMediaForKinds(kinds) }
         )
     }
 

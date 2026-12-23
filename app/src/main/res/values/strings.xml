@@ -2463,4 +2463,13 @@
     <string name="storage_manage_by_chat_empty">No saved media to clear</string>
     <string name="storage_manage_by_chat_files">%1$d files</string>
     <string name="storage_manage_by_chat_delete">Clear %1$s</string>
+    <string name="storage_by_type">By type</string>
+    <string name="storage_by_type_title">Saved media by type</string>
+    <string name="storage_kind_photo">Photos</string>
+    <string name="storage_kind_video">Videos</string>
+    <string name="storage_kind_voice">Voice notes</string>
+    <string name="storage_kind_audio">Audio</string>
+    <string name="storage_kind_document">Documents</string>
+    <string name="storage_kind_sticker">Stickers</string>
+    <string name="storage_kind_other">Other</string>
 </resources>

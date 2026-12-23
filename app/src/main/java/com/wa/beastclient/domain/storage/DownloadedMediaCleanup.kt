@@ -19,12 +19,22 @@ internal data class DownloadedMediaCleanupPlan(
  * statuses (their saved copies live in Media Vault). A file that another, untouched message also points to is
  * kept, together with every message that uses it, so nothing outside the choice changes.
  */
-internal fun planDownloadedMediaCleanup(refs: List<MessageMediaRef>, chatJid: String?): DownloadedMediaCleanupPlan {
+internal fun planDownloadedMediaCleanup(refs: List<MessageMediaRef>, chatJid: String?): DownloadedMediaCleanupPlan =
+    planMediaCleanup(refs) { chatJid == null || it.chatJid == chatJid }
+
+/**
+ * The same plan over any slice of the media: one chat, one kind, or a mix the caller picks.
+ * [scope] only chooses candidates; the sharing rule below still protects every message outside it.
+ */
+internal fun planMediaCleanup(
+    refs: List<MessageMediaRef>,
+    scope: (MessageMediaRef) -> Boolean
+): DownloadedMediaCleanupPlan {
     val candidates = refs.filter { ref ->
         !ref.isViewOnce &&
             !ref.isDeletedBySender &&
             ref.chatJid != STATUS_BROADCAST_JID &&
-            (chatJid == null || ref.chatJid == chatJid)
+            scope(ref)
     }
     val candidateIds = candidates.mapTo(HashSet()) { it.id }
     val pathsStillUsed = refs.asSequence()

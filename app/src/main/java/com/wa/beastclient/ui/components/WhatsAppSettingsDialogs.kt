@@ -834,7 +834,9 @@ fun StorageUsageDialog(
     onLoadDownloadedMediaBytes: (suspend () -> Long)? = null,
     onDeleteDownloadedMedia: (suspend () -> Long)? = null,
     onLoadChatUsage: (suspend () -> List<Pair<ChatMediaUsage, String>>)? = null,
-    onDeleteChatMedia: (suspend (List<String>) -> Long)? = null
+    onDeleteChatMedia: (suspend (List<String>) -> Long)? = null,
+    onLoadTypeUsage: (suspend () -> List<com.wa.beastclient.domain.storage.MediaKindUsage>)? = null,
+    onDeleteTypeMedia: (suspend (List<String>) -> Long)? = null
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
@@ -850,6 +852,7 @@ fun StorageUsageDialog(
     var downloadedMediaBytes by remember { mutableStateOf(0L) }
     var confirmDeleteMedia by remember { mutableStateOf(false) }
     var showChatList by remember { mutableStateOf(false) }
+    var showTypeList by remember { mutableStateOf(false) }
 
     LaunchedEffect(unlocked) {
         if (unlocked) {
@@ -885,6 +888,25 @@ fun StorageUsageDialog(
             onLoad = onLoadChatUsage,
             onDelete = onDeleteChatMedia,
             onDismiss = { showChatList = false },
+            onDeleted = { freed ->
+                scope.launch {
+                    stats = onLoadStats()
+                    downloadedMediaBytes = onLoadDownloadedMediaBytes?.invoke() ?: 0L
+                    Toast.makeText(
+                        context,
+                        appString(R.string.storage_downloaded_media_deleted, formatBytesCompact(freed)),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
+
+    if (showTypeList && onLoadTypeUsage != null && onDeleteTypeMedia != null) {
+        MediaTypeStorageDialog(
+            onLoad = onLoadTypeUsage,
+            onDelete = onDeleteTypeMedia,
+            onDismiss = { showTypeList = false },
             onDeleted = { freed ->
                 scope.launch {
                     stats = onLoadStats()
@@ -980,6 +1002,21 @@ fun StorageUsageDialog(
                             )
                         }
                     }
+                    if (onLoadTypeUsage != null && onDeleteTypeMedia != null) {
+                        OutlinedButton(
+                            onClick = { showTypeList = true },
+                            enabled = downloadedMediaBytes > 0L,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Storage, null, tint = colors.textPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.storage_by_type),
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     HorizontalDivider(color = colors.divider.copy(alpha = 0.5f))
                     Text(
                         text = stringResource(R.string.ui_whats_app_settings_clearing_temp_cache_frees_temporary),
@@ -1020,29 +1057,36 @@ fun StorageUsageDialog(
     )
 }
 
+/** One line of a storage cleanup list: what it is, what it costs, and how many files. */
+data class StorageCleanupRow(
+    val id: String,
+    val label: String,
+    val detail: String,
+    val bytes: Long
+)
+
 /**
- * The saved media of each chat, biggest first, with a tick per chat. Every size comes from the
- * cleanup the delete button runs, so the total shown is the space the delete really frees.
+ * A tick list of things that take space, with the total for what is ticked. Both the per-chat
+ * and the per-type lists are this, so the two behave the same and a fix lands in both.
  */
 @Composable
-fun ChatStorageListDialog(
-    onLoad: suspend () -> List<Pair<ChatMediaUsage, String>>,
+fun StorageCleanupListDialog(
+    title: String,
+    emptyText: String,
+    rows: List<StorageCleanupRow>?,
     onDelete: suspend (List<String>) -> Long,
     onDismiss: () -> Unit,
     onDeleted: (Long) -> Unit
 ) {
     val colors = LocalWaColors.current
     val scope = rememberCoroutineScope()
-    var rows by remember { mutableStateOf<List<Pair<ChatMediaUsage, String>>?>(null) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var confirming by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { rows = onLoad() }
-
     val loaded = rows
     val selectedBytes = loaded.orEmpty()
-        .filter { it.first.chatJid in selected }
-        .sumOf { it.first.bytes }
+        .filter { it.id in selected }
+        .sumOf { it.bytes }
 
     if (confirming) {
         DeleteDownloadedMediaConfirmDialog(
@@ -1050,10 +1094,9 @@ fun ChatStorageListDialog(
             allChats = false,
             onConfirm = {
                 confirming = false
-                val jids = selected.toList()
+                val ids = selected.toList()
                 scope.launch {
-                    val freed = onDelete(jids)
-                    rows = onLoad()
+                    val freed = onDelete(ids)
                     selected = emptySet()
                     onDeleted(freed)
                 }
@@ -1066,11 +1109,7 @@ fun ChatStorageListDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.elevatedBar,
         title = {
-            Text(
-                text = stringResource(R.string.storage_manage_by_chat_title),
-                color = colors.textPrimary,
-                fontWeight = FontWeight.Bold
-            )
+            Text(text = title, color = colors.textPrimary, fontWeight = FontWeight.Bold)
         },
         text = {
             when {
@@ -1083,7 +1122,7 @@ fun ChatStorageListDialog(
                     CircularProgressIndicator(color = colors.brightGreen)
                 }
                 loaded.isEmpty() -> Text(
-                    text = stringResource(R.string.storage_manage_by_chat_empty),
+                    text = emptyText,
                     color = colors.textSecondary,
                     fontSize = WuppTextSize.Body
                 )
@@ -1091,15 +1130,13 @@ fun ChatStorageListDialog(
                     modifier = Modifier.heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    items(loaded, key = { it.first.chatJid }) { row ->
-                        val usage = row.first
-                        val name = row.second
-                        val checked = usage.chatJid in selected
+                    items(loaded, key = { it.id }) { row ->
+                        val checked = row.id in selected
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    selected = if (checked) selected - usage.chatJid else selected + usage.chatJid
+                                    selected = if (checked) selected - row.id else selected + row.id
                                 }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1107,26 +1144,26 @@ fun ChatStorageListDialog(
                             Checkbox(
                                 checked = checked,
                                 onCheckedChange = { on ->
-                                    selected = if (on) selected + usage.chatJid else selected - usage.chatJid
+                                    selected = if (on) selected + row.id else selected - row.id
                                 }
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = name,
+                                    text = row.label,
                                     color = colors.textPrimary,
                                     fontSize = WuppTextSize.BodyLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = appString(R.string.storage_manage_by_chat_files, usage.fileCount),
+                                    text = row.detail,
                                     color = colors.textSecondary,
                                     fontSize = WuppTextSize.BodySmall
                                 )
                             }
                             Text(
-                                text = formatBytesCompact(usage.bytes),
+                                text = formatBytesCompact(row.bytes),
                                 color = colors.textSecondary,
                                 fontSize = WuppTextSize.BodySmall
                             )
@@ -1152,6 +1189,78 @@ fun ChatStorageListDialog(
                 Text(stringResource(R.string.common_close), color = colors.textSecondary)
             }
         }
+    )
+}
+
+/** The saved media of each chat, biggest first, with a tick per chat. */
+@Composable
+fun ChatStorageListDialog(
+    onLoad: suspend () -> List<Pair<ChatMediaUsage, String>>,
+    onDelete: suspend (List<String>) -> Long,
+    onDismiss: () -> Unit,
+    onDeleted: (Long) -> Unit
+) {
+    var rows by remember { mutableStateOf<List<Pair<ChatMediaUsage, String>>?>(null) }
+    LaunchedEffect(Unit) { rows = onLoad() }
+    StorageCleanupListDialog(
+        title = stringResource(R.string.storage_manage_by_chat_title),
+        emptyText = stringResource(R.string.storage_manage_by_chat_empty),
+        rows = rows?.map { (usage, name) ->
+            StorageCleanupRow(
+                id = usage.chatJid,
+                label = name,
+                detail = appString(R.string.storage_manage_by_chat_files, usage.fileCount),
+                bytes = usage.bytes
+            )
+        },
+        onDelete = { ids ->
+            val freed = onDelete(ids)
+            rows = onLoad()
+            freed
+        },
+        onDismiss = onDismiss,
+        onDeleted = onDeleted
+    )
+}
+
+/** The same list by kind of media, so one kind can go without touching the rest. */
+@Composable
+fun MediaTypeStorageDialog(
+    onLoad: suspend () -> List<com.wa.beastclient.domain.storage.MediaKindUsage>,
+    onDelete: suspend (List<String>) -> Long,
+    onDismiss: () -> Unit,
+    onDeleted: (Long) -> Unit
+) {
+    var rows by remember { mutableStateOf<List<com.wa.beastclient.domain.storage.MediaKindUsage>?>(null) }
+    LaunchedEffect(Unit) { rows = onLoad() }
+    // The labels are read here, not inside the map below: stringResource only runs in composition.
+    val kindLabels = mapOf(
+        com.wa.beastclient.domain.storage.MediaKind.PHOTO to stringResource(R.string.storage_kind_photo),
+        com.wa.beastclient.domain.storage.MediaKind.VIDEO to stringResource(R.string.storage_kind_video),
+        com.wa.beastclient.domain.storage.MediaKind.VOICE to stringResource(R.string.storage_kind_voice),
+        com.wa.beastclient.domain.storage.MediaKind.AUDIO to stringResource(R.string.storage_kind_audio),
+        com.wa.beastclient.domain.storage.MediaKind.DOCUMENT to stringResource(R.string.storage_kind_document),
+        com.wa.beastclient.domain.storage.MediaKind.STICKER to stringResource(R.string.storage_kind_sticker),
+        com.wa.beastclient.domain.storage.MediaKind.OTHER to stringResource(R.string.storage_kind_other)
+    )
+    StorageCleanupListDialog(
+        title = stringResource(R.string.storage_by_type_title),
+        emptyText = stringResource(R.string.storage_manage_by_chat_empty),
+        rows = rows?.map { usage ->
+            StorageCleanupRow(
+                id = usage.kind.name,
+                label = kindLabels[usage.kind].orEmpty(),
+                detail = appString(R.string.storage_manage_by_chat_files, usage.fileCount),
+                bytes = usage.bytes
+            )
+        },
+        onDelete = { ids ->
+            val freed = onDelete(ids)
+            rows = onLoad()
+            freed
+        },
+        onDismiss = onDismiss,
+        onDeleted = onDeleted
     )
 }
 

@@ -2250,4 +2250,13 @@
     <string name="storage_manage_by_chat_empty">Nessun media salvato da cancellare</string>
     <string name="storage_manage_by_chat_files">%1$d file</string>
     <string name="storage_manage_by_chat_delete">Cancella %1$s</string>
+    <string name="storage_by_type">Per tipo</string>
+    <string name="storage_by_type_title">Media salvati per tipo</string>
+    <string name="storage_kind_photo">Foto</string>
+    <string name="storage_kind_video">Video</string>
+    <string name="storage_kind_voice">Messaggi vocali</string>
+    <string name="storage_kind_audio">Audio</string>
+    <string name="storage_kind_document">Documenti</string>
+    <string name="storage_kind_sticker">Sticker</string>
+    <string name="storage_kind_other">Altro</string>
 </resources>

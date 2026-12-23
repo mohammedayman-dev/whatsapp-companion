@@ -36,3 +36,41 @@ internal fun mediaUsageByChat(
 }
 
 private const val STATUS_BROADCAST_JID = "status@broadcast"
+
+/** What kind of thing a saved file is, for the storage screen's breakdown. */
+enum class MediaKind { PHOTO, VIDEO, VOICE, AUDIO, DOCUMENT, STICKER, OTHER }
+
+/** One kind's share of the media saved on this phone. */
+data class MediaKindUsage(
+    val kind: MediaKind,
+    val bytes: Long,
+    val fileCount: Int
+)
+
+/** WhatsApp's message type as a kind the user can pick in the storage screen. */
+fun mediaKindOf(msgType: String): MediaKind = when (msgType.uppercase()) {
+    "IMAGE", "VIEW_ONCE_IMAGE", "GIF" -> MediaKind.PHOTO
+    "VIDEO", "VIEW_ONCE_VIDEO" -> MediaKind.VIDEO
+    "PTT" -> MediaKind.VOICE
+    "AUDIO" -> MediaKind.AUDIO
+    "DOCUMENT" -> MediaKind.DOCUMENT
+    "STICKER" -> MediaKind.STICKER
+    else -> MediaKind.OTHER
+}
+
+/**
+ * Sizes the saved media kind by kind, biggest first, using the same cleanup the delete runs so
+ * the number shown is the space clearing that kind frees.
+ */
+internal fun mediaUsageByKind(
+    refs: List<MessageMediaRef>,
+    sizeOf: (String) -> Long
+): List<MediaKindUsage> = MediaKind.values().mapNotNull { kind ->
+    val plan = planMediaCleanup(refs) { mediaKindOf(it.msgType) == kind }
+    if (plan.files.isEmpty()) return@mapNotNull null
+    MediaKindUsage(
+        kind = kind,
+        bytes = plan.files.sumOf { path -> sizeOf(path).coerceAtLeast(0L) },
+        fileCount = plan.files.size
+    )
+}.sortedWith(compareByDescending<MediaKindUsage> { it.bytes }.thenBy { it.kind.ordinal })

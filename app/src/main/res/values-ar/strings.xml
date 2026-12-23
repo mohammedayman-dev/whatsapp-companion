@@ -2362,4 +2362,13 @@
     <string name="storage_manage_by_chat_empty">لا توجد وسائط محفوظة لمسحها</string>
     <string name="storage_manage_by_chat_files">%1$d ملفات</string>
     <string name="storage_manage_by_chat_delete">مسح %1$s</string>
+    <string name="storage_by_type">حسب النوع</string>
+    <string name="storage_by_type_title">الوسائط المحفوظة حسب النوع</string>
+    <string name="storage_kind_photo">الصور</string>
+    <string name="storage_kind_video">الفيديوهات</string>
+    <string name="storage_kind_voice">الرسائل الصوتية</string>
+    <string name="storage_kind_audio">الصوتيات</string>
+    <string name="storage_kind_document">المستندات</string>
+    <string name="storage_kind_sticker">الملصقات</string>
+    <string name="storage_kind_other">أخرى</string>
 </resources>

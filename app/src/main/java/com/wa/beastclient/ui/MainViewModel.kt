@@ -3819,6 +3819,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+    /** Saved media per kind, biggest first, for the storage screen's breakdown. */
+    suspend fun mediaKindUsage(): List<com.wa.beastclient.domain.storage.MediaKindUsage> =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            com.wa.beastclient.domain.storage.mediaUsageByKind(dao.getMessageMediaRefs()) { path ->
+                ownedMediaFile(path)?.takeIf { it.isFile }?.length() ?: 0L
+            }
+        }
+
+    /** Clears the kinds of saved media the user ticked; returns the bytes freed. */
+    suspend fun deleteDownloadedMediaForKinds(kinds: List<String>): Long =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val wanted = kinds.mapNotNull { name ->
+                com.wa.beastclient.domain.storage.MediaKind.values().firstOrNull { it.name == name }
+            }
+            if (wanted.isEmpty()) return@withContext 0L
+            val refs = dao.getMessageMediaRefs()
+            val files = LinkedHashSet<String>()
+            val messageIds = mutableListOf<String>()
+            wanted.forEach { kind ->
+                val plan = com.wa.beastclient.domain.storage.planMediaCleanup(refs) {
+                    com.wa.beastclient.domain.storage.mediaKindOf(it.msgType) == kind
+                }
+                files += plan.files
+                messageIds += plan.messageIds
+            }
+            var freed = 0L
+            files.forEach { path ->
+                val file = ownedMediaFile(path) ?: return@forEach
+                val size = if (file.isFile) file.length() else 0L
+                if (!file.exists() || file.delete()) freed += size
+            }
+            dao.clearLocalMediaPaths(messageIds.distinct().chunked(500).flatten())
+            freed
+        }
+
     /** Clears downloaded media for the chats the user ticked; returns the bytes freed. */
     suspend fun deleteDownloadedMediaForChats(chatJids: List<String>): Long {
         var freed = 0L

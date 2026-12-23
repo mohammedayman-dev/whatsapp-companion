@@ -2246,4 +2246,13 @@
     <string name="storage_manage_by_chat_empty">No hay multimedia guardada que borrar</string>
     <string name="storage_manage_by_chat_files">%1$d archivos</string>
     <string name="storage_manage_by_chat_delete">Borrar %1$s</string>
+    <string name="storage_by_type">Por tipo</string>
+    <string name="storage_by_type_title">Multimedia guardada por tipo</string>
+    <string name="storage_kind_photo">Fotos</string>
+    <string name="storage_kind_video">Vídeos</string>
+    <string name="storage_kind_voice">Notas de voz</string>
+    <string name="storage_kind_audio">Audio</string>
+    <string name="storage_kind_document">Documentos</string>
+    <string name="storage_kind_sticker">Stickers</string>
+    <string name="storage_kind_other">Otros</string>
 </resources>

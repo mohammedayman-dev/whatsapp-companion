@@ -2250,4 +2250,13 @@
     <string name="storage_manage_by_chat_empty">Aucun média enregistré à effacer</string>
     <string name="storage_manage_by_chat_files">%1$d fichiers</string>
     <string name="storage_manage_by_chat_delete">Effacer %1$s</string>
+    <string name="storage_by_type">Par type</string>
+    <string name="storage_by_type_title">Médias enregistrés par type</string>
+    <string name="storage_kind_photo">Photos</string>
+    <string name="storage_kind_video">Vidéos</string>
+    <string name="storage_kind_voice">Messages vocaux</string>
+    <string name="storage_kind_audio">Audio</string>
+    <string name="storage_kind_document">Documents</string>
+    <string name="storage_kind_sticker">Stickers</string>
+    <string name="storage_kind_other">Autres</string>
 </resources>

@@ -2241,4 +2241,13 @@
     <string name="storage_manage_by_chat_empty">Temizlenecek kayıtlı medya yok</string>
     <string name="storage_manage_by_chat_files">%1$d dosya</string>
     <string name="storage_manage_by_chat_delete">%1$s temizle</string>
+    <string name="storage_by_type">Türe göre</string>
+    <string name="storage_by_type_title">Türe göre kayıtlı medya</string>
+    <string name="storage_kind_photo">Fotoğraflar</string>
+    <string name="storage_kind_video">Videolar</string>
+    <string name="storage_kind_voice">Sesli mesajlar</string>
+    <string name="storage_kind_audio">Ses</string>
+    <string name="storage_kind_document">Belgeler</string>
+    <string name="storage_kind_sticker">Çıkartmalar</string>
+    <string name="storage_kind_other">Diğer</string>
 </resources>
