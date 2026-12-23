@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.2.0-build.409] - 2026-12-23
+
+### New
+- Translate a message from its long-press menu and read the translation under the original, with
+  "Show original" to switch back. A translation that fails now says so and offers a retry.
+- Turn automatic translation on or off for one chat, from the chat's controls.
+- Give a group member a name only this phone shows, from the group's member list. It appears on
+  their messages and in the chat list.
+- Storage shows saved media by chat and by kind of media, with a total that matches what clearing
+  it frees. Select messages in a chat and clear their files while keeping the messages.
+- Give a chat a picture of its own, and a notification sound of its own. Chats with their own sound
+  play on a second notification channel, "Messages (custom sound)"; if that channel is muted in the
+  phone's settings, the chat's sound setting says so.
+
+### Improvements
+- The source language of a message is detected from the message itself instead of being guessed
+  from the phone.
+- The database schema files for versions 20 and 21 are now kept in the repository, so a migration
+  test can start one version back.
+
+### Fixes
+- Translation no longer fails silently, and the language a message is translated from is correct
+  for messages that are not in the phone's language.
+- Two files the app never read are gone from the repository.
+
 ## [1.1.3-pre.1] - 2026-12-05
 
 ### ✨ New
