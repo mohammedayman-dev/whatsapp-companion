@@ -4196,6 +4196,13 @@ class WaRealtimeService : Service() {
         private const val TAG = "WaRealtimeService"
         const val CHANNEL_ID = "wa_realtime_channel"
         const val MESSAGES_CHANNEL_ID = "wa_messages_channel"
+
+        /**
+         * Chats with a sound of their own play on this channel. Android takes the sound from the
+         * channel on 8 and later, so the only way a per-chat sound can be heard is a channel with
+         * no sound of its own, where each notification brings its own.
+         */
+        const val MESSAGES_CUSTOM_SOUND_CHANNEL_ID = "wa_messages_custom_sound"
         private const val NOTIF_ID = 1042
         const val ACTION_RECONNECT = "com.wupp.app.action.RECONNECT"
         const val ACTION_DISCONNECT = "com.wupp.app.action.DISCONNECT"
@@ -5569,6 +5576,21 @@ class WaRealtimeService : Service() {
                     }
                 }
                 mgr.createNotificationChannel(msgCh)
+                val customCh = NotificationChannel(
+                    MESSAGES_CUSTOM_SOUND_CHANNEL_ID,
+                    appString(R.string.channel_messages_custom_sound_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = appString(R.string.channel_messages_custom_sound_desc)
+                    enableVibration(true)
+                    setShowBadge(true)
+                    // The chat's own sound arrives with each notification; the channel stays quiet.
+                    setSound(null, null)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        setAllowBubbles(true)
+                    }
+                }
+                mgr.createNotificationChannel(customCh)
             }
         }
 
@@ -5643,7 +5665,14 @@ class WaRealtimeService : Service() {
                 else -> latest.text
             }
 
-            val builder = NotificationCompat.Builder(appCtx, MESSAGES_CHANNEL_ID)
+            // A chat can bring its own sound; it then plays on the soundless channel.
+            val customSoundUri = chatEntity?.customNotificationSound
+                ?.takeIf { it.isNotBlank() }
+                ?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+            val builder = NotificationCompat.Builder(
+                appCtx,
+                if (customSoundUri != null) MESSAGES_CUSTOM_SOUND_CHANNEL_ID else MESSAGES_CHANNEL_ID
+            )
                 .setSmallIcon(R.drawable.ic_stat_wupp)
                 .setContentTitle(if (privateConversation) "Wupp" else state.chatTitle)
                 .setVisibility(if (privateConversation) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
@@ -5657,6 +5686,16 @@ class WaRealtimeService : Service() {
                 .setShowWhen(true)
                 .setGroup(MESSAGE_GROUP_KEY)
                 .setContentIntent(contentPendingIntent)
+            if (customSoundUri != null) {
+                // The channel is silent on purpose, so the chat's own sound is heard from here.
+                builder.setSound(
+                    customSoundUri,
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
 
             if (conversationHandle != null) {
                 builder

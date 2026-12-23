@@ -2473,4 +2473,6 @@
     <string name="storage_kind_sticker">Stickers</string>
     <string name="storage_kind_other">Other</string>
     <string name="storage_clear_selected_media">Clear media</string>
+    <string name="channel_messages_custom_sound_name">Messages (custom sound)</string>
+    <string name="channel_messages_custom_sound_desc">Chats with a sound of their own play on this channel.</string>
 </resources>

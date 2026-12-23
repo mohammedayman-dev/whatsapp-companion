@@ -2256,4 +2256,6 @@
     <string name="storage_kind_sticker">Stickers</string>
     <string name="storage_kind_other">Otros</string>
     <string name="storage_clear_selected_media">Borrar multimedia</string>
+    <string name="channel_messages_custom_sound_name">Mensajes (sonido propio)</string>
+    <string name="channel_messages_custom_sound_desc">Los chats con sonido propio suenan en este canal.</string>
 </resources>

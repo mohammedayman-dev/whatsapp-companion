@@ -2251,4 +2251,6 @@
     <string name="storage_kind_sticker">Çıkartmalar</string>
     <string name="storage_kind_other">Diğer</string>
     <string name="storage_clear_selected_media">Medyayı temizle</string>
+    <string name="channel_messages_custom_sound_name">Mesajlar (özel ses)</string>
+    <string name="channel_messages_custom_sound_desc">Kendi sesi olan sohbetler bu kanalda çalar.</string>
 </resources>

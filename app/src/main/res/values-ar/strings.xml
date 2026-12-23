@@ -2372,4 +2372,6 @@
     <string name="storage_kind_sticker">الملصقات</string>
     <string name="storage_kind_other">أخرى</string>
     <string name="storage_clear_selected_media">مسح الوسائط</string>
+    <string name="channel_messages_custom_sound_name">الرسائل (صوت مخصص)</string>
+    <string name="channel_messages_custom_sound_desc">المحادثات التي لها صوت خاص تُشغَّل على هذه القناة.</string>
 </resources>
