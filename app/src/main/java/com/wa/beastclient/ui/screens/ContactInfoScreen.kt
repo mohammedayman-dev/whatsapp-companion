@@ -345,6 +345,12 @@ fun ContactInfoScreen(
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
+    val openChatSoundPicker = com.wa.beastclient.ui.components.rememberPerChatSoundPicker(
+        currentSoundOf = { jid -> viewModel.chatNotificationSound(jid) },
+        onSave = { jid, uri -> viewModel.setChatNotificationSound(jid, uri) }
+    )
+    val soundChannelMuted = com.wa.beastclient.ui.components.customSoundChannelIsMuted(context)
+
     val colors = LocalWaColors.current
     val dao = remember { WaUiDatabase.getInstance(context).waDao() }
 
@@ -2172,6 +2178,8 @@ fun ContactInfoScreen(
             onToggleLock = { chat?.let { viewModel.setChatLock(it.jid, !it.isLocked) } },
             onOpenWallpaper = { showWallpaperDialog = true },
             onOpenChatHistory = { showChatHistorySheet = true },
+            onPickSound = { openChatSoundPicker(chatJid) },
+            soundChannelMuted = soundChannelMuted,
             onSetHideChatNames = { enabled -> viewModel.setChatHideNames(chatJid, enabled) },
             onSetHideChatDps = { enabled -> viewModel.setChatHideDps(chatJid, enabled) },
             onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },

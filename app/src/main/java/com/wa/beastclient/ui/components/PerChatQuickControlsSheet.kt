@@ -470,3 +470,64 @@ private fun QuickControlTile(
         }
     }
 }
+
+/**
+ * Opens the phone's ringtone picker for one chat and saves what the user chose.
+ *
+ * The returned lambda takes the chat's jid, so every entry point that shows the chat's controls
+ * can offer the same row without each one growing its own picker.
+ */
+@Composable
+fun rememberPerChatSoundPicker(
+    currentSoundOf: suspend (String) -> String?,
+    onSave: suspend (String, String) -> Unit
+): (String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val target = remember { mutableStateOf<String?>(null) }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val jid = target.value
+        target.value = null
+        if (jid == null || result.resultCode != android.app.Activity.RESULT_OK) {
+            return@rememberLauncherForActivityResult
+        }
+        val uri: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI, android.net.Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        val defaultUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+        val stored = when {
+            uri == null -> ""
+            uri == defaultUri -> ""
+            else -> uri.toString()
+        }
+        scope.launch { onSave(jid, stored) }
+    }
+    LaunchedEffect(target.value) {
+        val jid = target.value ?: return@LaunchedEffect
+        val existing = runCatching { currentSoundOf(jid) }.getOrNull()
+        val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            putExtra(
+                android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                existing?.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) }
+            )
+        }
+        runCatching { launcher.launch(intent) }
+    }
+    return remember { { jid: String -> target.value = jid } }
+}
+
+/** True when the phone's own settings are holding the custom-sound channel silent. */
+fun customSoundChannelIsMuted(context: android.content.Context): Boolean = runCatching {
+    val mgr = context.getSystemService(android.app.NotificationManager::class.java)
+    mgr?.getNotificationChannel(
+        com.wa.beastclient.core.service.WaRealtimeService.MESSAGES_CUSTOM_SOUND_CHANNEL_ID
+    )?.importance == android.app.NotificationManager.IMPORTANCE_NONE
+}.getOrDefault(false)

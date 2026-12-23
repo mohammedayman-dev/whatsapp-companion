@@ -429,6 +429,12 @@ fun ChatScreen(
     val showSeconds = LocalWuppShowSeconds.current
     val use24Hour = LocalWuppUse24Hour.current
     val context = LocalContext.current
+    val openChatSoundPicker = com.wa.beastclient.ui.components.rememberPerChatSoundPicker(
+        currentSoundOf = { jid -> viewModel.chatNotificationSound(jid) },
+        onSave = { jid, uri -> viewModel.setChatNotificationSound(jid, uri) }
+    )
+    val soundChannelMuted = com.wa.beastclient.ui.components.customSoundChannelIsMuted(context)
+
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { MessageTranslationManager.init(context) }
@@ -5160,6 +5166,8 @@ fun ChatScreen(
             onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
             onToggleLock = { chat?.let { viewModel.setChatLock(it.jid, !it.isLocked) } },
             onOpenWallpaper = { showWallpaperDialog = true },
+            onPickSound = { openChatSoundPicker(chatJid) },
+            soundChannelMuted = soundChannelMuted,
             onOpenChatHistory = { showChatHistorySheet = true },
             onSetHideChatNames = { enabled -> viewModel.setChatHideNames(chatJid, enabled) },
             onSetHideChatDps = { enabled -> viewModel.setChatHideDps(chatJid, enabled) },
