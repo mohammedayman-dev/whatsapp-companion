@@ -247,6 +247,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -370,9 +371,12 @@ import com.wa.beastclient.ui.components.buildDocumentExportFileName
 import com.wa.beastclient.ui.components.deleteBeforeSelection
 import com.wa.beastclient.ui.components.expressivePressScale
 import com.wa.beastclient.ui.components.resolveMentionsInText
+import com.wa.beastclient.domain.scheduling.ScheduledAlarmPolicy
 import com.wa.beastclient.domain.scheduling.ScheduledMessage
+import com.wa.beastclient.domain.scheduling.ScheduledMessageManager
 import com.wa.beastclient.ui.components.QuickScheduleSheet
 import com.wa.beastclient.ui.components.ScheduleMessageDialog
+import com.wa.beastclient.ui.components.ScheduledExactAlarmDialog
 import com.wa.beastclient.ui.components.ScheduledMessagesSheet
 import com.wa.beastclient.ui.components.formatMessageClock
 import com.wa.beastclient.ui.components.formatLastSeenWhen
@@ -470,6 +474,12 @@ fun ChatScreen(
         onDispose {
             viewModel.clearUnreadDivider(chatJid)
         }
+    }
+
+    // Back from the screen where exact alarms are allowed, the queue is armed again so the next
+    // message lands on its minute instead of near it. Cheap and idempotent.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        ScheduledMessageManager.scheduleNextAlarm(context)
     }
 
     // Start from the copy the chat list already has, so the header shows the real name and
@@ -1440,6 +1450,7 @@ fun ChatScreen(
     var showQuickSchedule by remember { mutableStateOf(false) }
     var showScheduledSheet by remember { mutableStateOf(false) }
     var editingScheduledMessage by remember { mutableStateOf<ScheduledMessage?>(null) }
+    var showExactAlarmPrompt by remember { mutableStateOf(false) }
     // Multi-selection: keyed by message id so toggling is O(1).
     var selectedMessages by remember(chatJid) { mutableStateOf<Map<String, MessageEntity>>(emptyMap()) }
     // Bulk delete/forward targets (populated when the user triggers the action from multi-select bar).
@@ -5355,6 +5366,7 @@ fun ChatScreen(
                         draftValue = androidx.compose.ui.text.input.TextFieldValue("")
                     }
                 }
+                if (!ScheduledAlarmPolicy.canUseExactAlarms(context)) showExactAlarmPrompt = true
                 showScheduleDialog = false
                 editingScheduledMessage = null
             }
@@ -5377,6 +5389,7 @@ fun ChatScreen(
                             scheduledEpochMs = epochMs
                         )
                     )
+                    if (!ScheduledAlarmPolicy.canUseExactAlarms(context)) showExactAlarmPrompt = true
                     draftValue = androidx.compose.ui.text.input.TextFieldValue("")
                     viewModel.saveChatDraft(chatJid, "")
                     Toast.makeText(
@@ -5419,6 +5432,10 @@ fun ChatScreen(
             onDeleteMessage = { viewModel.deleteScheduledMessage(it) },
             onRetryMessage = { viewModel.retryScheduledMessage(it) }
         )
+    }
+
+    if (showExactAlarmPrompt) {
+        ScheduledExactAlarmDialog(onDismiss = { showExactAlarmPrompt = false })
     }
 
     if (showInAppContactPicker) {

@@ -281,9 +281,17 @@ object ScheduledMessageManager {
         }
 
         val triggerAt = nextPending.scheduledEpochMs.coerceAtLeast(now + 1_000L)
+        // Without the exact-alarm permission the alarm still fires, but the phone picks the moment:
+        // near the chosen minute instead of on it. The chat asks for the permission when a message
+        // is scheduled, and the list marks a pending row that might be late.
+        val exactAllowed = ScheduledAlarmPolicy.canUseExactAlarms(appCtx)
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                if (exactAllowed) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                }
             } else {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pi)
             }

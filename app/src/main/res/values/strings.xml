@@ -1024,6 +1024,10 @@
     <string name="scheduled_messages_resume">Resume</string>
     <string name="scheduled_messages_retry">Retry</string>
     <string name="scheduled_messages_reason">Reason: %1$s</string>
+    <string name="scheduled_exact_alarm_title">Send on time?</string>
+    <string name="scheduled_exact_alarm_body">Android is holding back exact alarms for Wupp. Allow them, or a scheduled message can go out a few minutes late.</string>
+    <string name="scheduled_exact_alarm_open_settings">Open settings</string>
+    <string name="scheduled_messages_maybe_late">May go out a few minutes late</string>
     <string name="scheduled_messages_paused">Paused</string>
     <string name="scheduled_messages_failed">Failed</string>
     <string name="scheduled_messages_scheduled">Scheduled</string>

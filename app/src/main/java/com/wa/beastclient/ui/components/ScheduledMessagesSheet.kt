@@ -57,12 +57,14 @@ import com.wa.beastclient.domain.scheduling.ScheduledMessage
 import com.wa.beastclient.domain.scheduling.ScheduledMessageManager
 import com.wa.beastclient.domain.scheduling.ScheduledRepeatType
 import com.wa.beastclient.domain.scheduling.ScheduledStatus
+import com.wa.beastclient.domain.scheduling.ScheduledAlarmPolicy
 import com.wa.beastclient.domain.scheduling.formatRecurrenceLabel
 import com.wa.beastclient.domain.scheduling.formatScheduledDateTime
 import com.wa.beastclient.ui.theme.contrastingContentColor
 import com.wa.beastclient.ui.theme.WaColors
 import com.wa.beastclient.ui.theme.WuppTextSize
 import com.wa.beastclient.ui.theme.WuppRadius
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
 
@@ -81,6 +83,9 @@ fun ScheduledMessagesSheet(
     onRetryMessage: (String) -> Unit
 ) {
     val allMessages by ScheduledMessageManager.messages.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Asked once per sheet: whether this phone will let a message land on its minute.
+    val exactAlarmsAllowed = remember(context) { ScheduledAlarmPolicy.canUseExactAlarms(context) }
     var onlyThisChat by remember { mutableStateOf(!filterChatJid.isNullOrBlank()) }
 
     val displayedMessages = remember(allMessages, onlyThisChat, filterChatJid) {
@@ -246,6 +251,7 @@ fun ScheduledMessagesSheet(
                         ScheduledMessageCard(
                             item = item,
                             colors = colors,
+                            exactAlarmsAllowed = exactAlarmsAllowed,
                             onEdit = { onEditMessage(item) },
                             onTogglePause = {
                                 if (item.status == ScheduledStatus.PAUSED) {
@@ -268,6 +274,7 @@ fun ScheduledMessagesSheet(
 private fun ScheduledMessageCard(
     item: ScheduledMessage,
     colors: WaColors,
+    exactAlarmsAllowed: Boolean,
     onEdit: () -> Unit,
     onTogglePause: () -> Unit,
     onDelete: () -> Unit,
@@ -392,6 +399,18 @@ private fun ScheduledMessageCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Rounded.DeleteOutline, appString(R.string.chat_peek_delete), tint = Color(0xFFF44336), modifier = Modifier.size(16.dp))
                 }
+            }
+
+            // The phone decides when an inexact alarm fires, so say so here instead of showing a
+            // time this app cannot keep.
+            if (item.status == ScheduledStatus.PENDING && !exactAlarmsAllowed) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = appString(R.string.scheduled_messages_maybe_late),
+                    color = Color(0xFFFF9800),
+                    fontSize = WuppTextSize.Label,
+                    maxLines = 2
+                )
             }
         }
     }

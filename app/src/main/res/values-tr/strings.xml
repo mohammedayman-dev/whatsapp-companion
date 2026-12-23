@@ -595,6 +595,10 @@
     <string name="scheduled_messages_resume">Sürdür</string>
     <string name="scheduled_messages_retry">Tekrar dene</string>
     <string name="scheduled_messages_reason">Neden: %1$s</string>
+    <string name="scheduled_exact_alarm_title">Zamanında gönderilsin mi?</string>
+    <string name="scheduled_exact_alarm_body">Android, Wupp için tam alarmlara izin vermiyor. İzin verin, yoksa zamanlanmış bir mesaj birkaç dakika gecikebilir.</string>
+    <string name="scheduled_exact_alarm_open_settings">Ayarları aç</string>
+    <string name="scheduled_messages_maybe_late">Birkaç dakika gecikebilir</string>
     <string name="scheduled_messages_paused">Duraklatıldı</string>
     <string name="scheduled_messages_failed">Başarısız</string>
     <string name="scheduled_messages_scheduled">Planlandı</string>

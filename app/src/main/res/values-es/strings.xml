@@ -951,6 +951,10 @@
     <string name="scheduled_messages_resume">Reanudar</string>
     <string name="scheduled_messages_retry">Reintentar</string>
     <string name="scheduled_messages_reason">Motivo: %1$s</string>
+    <string name="scheduled_exact_alarm_title">¿Enviar a tiempo?</string>
+    <string name="scheduled_exact_alarm_body">Android está bloqueando las alarmas exactas para Wupp. Permítelas o un mensaje programado puede salir unos minutos tarde.</string>
+    <string name="scheduled_exact_alarm_open_settings">Abrir ajustes</string>
+    <string name="scheduled_messages_maybe_late">Puede salir unos minutos tarde</string>
     <string name="scheduled_messages_paused">En pausa</string>
     <string name="scheduled_messages_failed">Fallido</string>
     <string name="scheduled_messages_scheduled">Programado</string>
