@@ -1610,6 +1610,7 @@
     <string name="chat_translate_error_empty">Nothing to translate here.</string>
     <string name="chat_translate_error_unknown">Translation failed.</string>
     <string name="chat_translate_retry">Retry</string>
+    <string name="chat_translate_done_none">Nothing could be translated here.</string>
     <string name="main_view_model_pack_not_created">Could not create that pack</string>
     <string name="sticker_pack_save_to">Save to pack</string>
     <string name="sticker_pack_new">New pack</string>

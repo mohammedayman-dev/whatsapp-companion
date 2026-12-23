@@ -236,6 +236,29 @@ jobs:
           fi
           echo "bridge classes and reflected method names survived R8"
 
+      # A crash from a release build is a wall of one-letter names unless the mapping that made it
+      # is kept. It stays with the run, so the stack he sends can be read back to real classes and
+      # lines instead of guessed at from the dex.
+      - name: Keep the R8 mapping with the run
+        if: always()
+        run: |
+          set -euo pipefail
+          MAP="app/build/outputs/mapping/release/mapping.txt"
+          if [ -f "$MAP" ]; then
+            cp "$MAP" mapping-release.txt
+            echo "mapping.txt sha256: $(sha256sum mapping-release.txt | cut -d' ' -f1)"
+          else
+            echo "no release mapping.txt in this run"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r8-mapping
+          path: mapping-release.txt
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Upload release APKs (universal, arm64-v8a, armeabi-v7a)
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4

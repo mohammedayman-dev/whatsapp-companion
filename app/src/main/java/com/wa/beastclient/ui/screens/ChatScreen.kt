@@ -614,7 +614,7 @@ fun ChatScreen(
                 .toList()
         }.collect { newest ->
             val pending = newest.filterNot { MessageTranslationManager.stateOf(it.first) is TranslationState.Ready }
-            if (pending.isNotEmpty()) MessageTranslationManager.translateConversation(pending)
+            if (pending.isNotEmpty()) MessageTranslationManager.translateConversation(pending, automatic = true)
         }
     }
     var showCallingSetupDialog by remember(chatJid) { mutableStateOf(false) }
@@ -1422,10 +1422,14 @@ fun ChatScreen(
                 showTranslateLanguagePicker = true
             }
             else -> scope.launch {
-                MessageTranslationManager.translateConversation(pairs)
+                val translated = MessageTranslationManager.translateConversation(pairs)
                 Toast.makeText(
                     context,
-                    context.getString(R.string.chat_translate_done, pairs.size),
+                    if (translated == 0) {
+                        context.getString(R.string.chat_translate_done_none)
+                    } else {
+                        context.getString(R.string.chat_translate_done, translated)
+                    },
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -6113,10 +6117,14 @@ fun ChatScreen(
                     if (single != null) {
                         MessageTranslationManager.translateMessage(single.id, single.body)
                     } else if (wholeChat != null) {
-                        MessageTranslationManager.translateConversation(wholeChat)
+                        val translated = MessageTranslationManager.translateConversation(wholeChat)
                         Toast.makeText(
                             context,
-                            context.getString(R.string.chat_translate_done, wholeChat.size),
+                            if (translated == 0) {
+                                context.getString(R.string.chat_translate_done_none)
+                            } else {
+                                context.getString(R.string.chat_translate_done, translated)
+                            },
                             Toast.LENGTH_SHORT
                         ).show()
                     }

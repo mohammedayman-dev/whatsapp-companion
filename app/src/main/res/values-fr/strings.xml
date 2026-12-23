@@ -1518,6 +1518,13 @@
     <string name="chat_translate_error_empty">Rien à traduire ici.</string>
     <string name="chat_translate_error_unknown">La traduction a échoué.</string>
     <string name="chat_translate_retry">Réessayer</string>
+    <string name="chat_translate_pick_language">Traduire vers</string>
+    <string name="chat_translate_cancel">Annuler</string>
+    <string name="chat_translate_chat">Traduire cette discussion</string>
+    <string name="chat_translate_hide">Masquer les traductions</string>
+    <string name="chat_translate_nothing">Rien à traduire pour l\'instant.</string>
+    <string name="chat_translate_done">%1$d messages traduits</string>
+    <string name="chat_translate_done_none">Rien n\'a pu être traduit ici.</string>
     <string name="main_view_model_pack_not_created">Impossible de créer ce pack</string>
     <string name="sticker_pack_save_to">Enregistrer dans un pack</string>
     <string name="sticker_pack_new">Nouveau pack</string>

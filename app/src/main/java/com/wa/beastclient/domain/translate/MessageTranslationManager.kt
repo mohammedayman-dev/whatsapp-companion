@@ -12,7 +12,9 @@ import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
+import com.wa.beastclient.core.logging.AppLogManager
 import com.wa.beastclient.domain.accounts.AccountManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -113,6 +115,9 @@ object MessageTranslationManager {
     private const val CACHE_FLUSH_DELAY_MS = 2_000L
     /** The identifier only needs a sentence to work, and long bodies waste its time. */
     private const val DETECT_SAMPLE_CHARS = 400
+    /** How long a message that just failed is left alone by the automatic path. */
+    private const val FAILURE_COOLDOWN_MS = 10 * 60 * 1000L
+    private const val MAX_TRACKED_FAILURES = 256
 
     private lateinit var appContext: Context
     private lateinit var prefs: SharedPreferences
@@ -126,6 +131,16 @@ object MessageTranslationManager {
     private var autoChats: SharedPreferences? = null
 
     private val _states = MutableStateFlow<Map<String, TranslationState>>(emptyMap())
+
+    /** Message id to when it last failed, so the automatic path does not retry in a tight loop. */
+    private val recentFailures = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Test seam: stands in for ML Kit's detector. The failure this guards against — the client
+     * failing to come up inside the detector — cannot be produced on a JVM, and it is the one that
+     * took the app down on a real phone, so the path has to be exercisable without it.
+     */
+    internal var detectorForTest: (suspend (String) -> String?)? = null
 
     /** Message id to what the chat should draw under it. */
     val states: StateFlow<Map<String, TranslationState>> = _states.asStateFlow()
@@ -201,42 +216,81 @@ object MessageTranslationManager {
      * same one the chat will draw, so a caller can report it without re-reading the flow.
      */
     suspend fun translateMessage(messageId: String, text: String): TranslationState {
-        val target = targetLanguage()
-        val plan = planTranslation(text, target, detectLanguage(text), deviceLanguage())
-        val state = when (plan) {
-            TranslationPlan.Empty -> TranslationState.Failed(TranslationFailure.NOTHING_TO_TRANSLATE)
-            is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
-            is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
-            TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
-            is TranslationPlan.Translate -> translatePlanned(messageId, text.trim(), plan)
+        val state = try {
+            val target = targetLanguage()
+            val plan = planTranslation(text, target, detectLanguage(text), deviceLanguage())
+            when (plan) {
+                TranslationPlan.Empty -> TranslationState.Failed(TranslationFailure.NOTHING_TO_TRANSLATE)
+                is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
+                is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+                TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
+                is TranslationPlan.Translate -> translatePlanned(messageId, text.trim(), plan)
+            }
+        } catch (cancelled: CancellationException) {
+            // Leaving the screen mid-translation cancels this coroutine. Drop the "Translating…"
+            // line instead of leaving a spinner under the message for good.
+            clear(messageId)
+            throw cancelled
+        } catch (failure: Throwable) {
+            // Nothing this library throws may reach the UI as a crash: a translation that cannot
+            // happen is a sentence with a retry, never a dead app.
+            logMlKitFailure("translating one message failed", failure)
+            recordFailure(messageId)
+            TranslationState.Failed(TranslationFailure.UNKNOWN)
         }
         publish(messageId, state)
         return state
     }
 
-    /** Translates a whole conversation in order, skipping messages that are already showing. */
-    suspend fun translateConversation(messages: List<Pair<String, String>>) {
-        if (messages.isEmpty()) return
+    /**
+     * Translates a whole conversation in order, skipping messages that are already showing.
+     *
+     * Returns how many messages came out translated, so the caller can say what happened instead
+     * of how many it tried. [automatic] is the pass that runs on its own when a chat is set to
+     * translate what arrives: it leaves a message that just failed alone for
+     * [FAILURE_COOLDOWN_MS], because otherwise every new message retries the same failures.
+     */
+    suspend fun translateConversation(
+        messages: List<Pair<String, String>>,
+        automatic: Boolean = false
+    ): Int {
+        if (messages.isEmpty()) return 0
         val target = targetLanguage()
+        var translated = 0
         _busy.value = true
         try {
             for ((id, body) in messages) {
                 if (_states.value[id] is TranslationState.Ready) continue
+                if (automatic && isRecentFailure(id)) continue
                 val source = body.trim()
                 if (source.isEmpty()) continue
-                val plan = planTranslation(source, target, detectLanguage(source), deviceLanguage())
-                val state = when (plan) {
-                    TranslationPlan.Empty -> continue
-                    is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
-                    is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
-                    TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
-                    is TranslationPlan.Translate -> translatePlanned(id, source, plan)
+                val state = try {
+                    val plan = planTranslation(source, target, detectLanguage(source), deviceLanguage())
+                    when (plan) {
+                        TranslationPlan.Empty -> continue
+                        is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
+                        is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
+                        TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
+                        is TranslationPlan.Translate -> translatePlanned(id, source, plan)
+                    }
+                } catch (cancelled: CancellationException) {
+                    clear(id)
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    logMlKitFailure("translating a conversation failed", failure)
+                    TranslationState.Failed(TranslationFailure.UNKNOWN)
                 }
                 publish(id, state)
+                when (state) {
+                    is TranslationState.Ready -> translated++
+                    is TranslationState.Failed -> recordFailure(id)
+                    else -> Unit
+                }
             }
         } finally {
             _busy.value = false
         }
+        return translated
     }
 
     private suspend fun translatePlanned(
@@ -247,55 +301,86 @@ object MessageTranslationManager {
         cache.get(text, plan.target)?.let { return TranslationState.Ready(it, plan.target) }
         publish(messageId, TranslationState.Working)
         _busy.value = true
-        val translator = translatorFor(plan.source, plan.target)
-        val model = runCatching { translator.ensureModelReady() }
-        val state = model.fold(
-            onSuccess = {
-                runCatching { translator.runTranslation(text) }.fold(
-                    onSuccess = { translated ->
-                        cache.put(text, plan.target, translated)
-                        TranslationState.Ready(translated, plan.target)
-                    },
-                    onFailure = { TranslationState.Failed(TranslationFailure.UNKNOWN) }
-                )
-            },
-            onFailure = {
-                TranslationState.Failed(
-                    if (hasNetwork()) TranslationFailure.MODEL_DOWNLOAD_FAILED else TranslationFailure.NO_NETWORK
-                )
-            }
-        )
-        _busy.value = false
-        return state
+        try {
+            val translator = translatorFor(plan.source, plan.target)
+                ?: return TranslationState.Failed(TranslationFailure.UNKNOWN)
+            val model = runCatching { translator.ensureModelReady() }
+            return model.fold(
+                onSuccess = {
+                    runCatching { translator.runTranslation(text) }.fold(
+                        onSuccess = { translated ->
+                            cache.put(text, plan.target, translated)
+                            TranslationState.Ready(translated, plan.target)
+                        },
+                        onFailure = {
+                            logMlKitFailure("the engine refused the text", it)
+                            TranslationState.Failed(TranslationFailure.UNKNOWN)
+                        }
+                    )
+                },
+                onFailure = {
+                    logMlKitFailure("the model could not be downloaded", it)
+                    TranslationState.Failed(
+                        if (hasNetwork()) TranslationFailure.MODEL_DOWNLOAD_FAILED else TranslationFailure.NO_NETWORK
+                    )
+                }
+            )
+        } finally {
+            _busy.value = false
+        }
     }
 
     private fun publish(messageId: String, state: TranslationState) {
         _states.value = _states.value + (messageId to state)
     }
 
-    /** The message's own language, or null when the detector is not sure. */
+    /**
+     * The message's own language, or null when the detector is not sure.
+     *
+     * ML Kit's client is built on first use and can fail to come up at all — that construction is
+     * outside any listener, so it is caught here. A detector that cannot be built means "language
+     * unknown", which is a sentence on screen, not a crash on the main thread.
+     */
     private suspend fun detectLanguage(text: String): String? {
+        detectorForTest?.let { return it(text) }
         val sample = text.trim().take(DETECT_SAMPLE_CHARS)
         if (sample.isEmpty()) return null
+        val detector = runCatching { identifier }.getOrElse { failure ->
+            logMlKitFailure("the language detector is unavailable", failure)
+            return null
+        }
         return suspendCancellableCoroutine<String?> { cont ->
-            identifier.identifyLanguage(sample)
-                .addOnSuccessListener { tag ->
-                    if (cont.isActive) cont.resume(tag?.takeIf { it.isNotBlank() && it != "und" })
-                }
-                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+            runCatching {
+                detector.identifyLanguage(sample)
+                    .addOnSuccessListener { tag ->
+                        if (cont.isActive) cont.resume(tag?.takeIf { it.isNotBlank() && it != "und" })
+                    }
+                    .addOnFailureListener { failure ->
+                        logMlKitFailure("identifying the language failed", failure)
+                        if (cont.isActive) cont.resume(null)
+                    }
+            }.onFailure { failure ->
+                logMlKitFailure("the language detector could not start", failure)
+                if (cont.isActive) cont.resume(null)
+            }
         }
     }
 
-    private fun translatorFor(source: String, target: String): Translator = synchronized(translators) {
-        translators.getOrPut("$source>$target") {
-            Translation.getClient(
-                TranslatorOptions.Builder()
-                    .setSourceLanguage(source)
-                    .setTargetLanguage(target)
-                    .build()
-            )
+    /** The engine for one language pair, or null when ML Kit cannot hand one over. */
+    private fun translatorFor(source: String, target: String): Translator? = runCatching {
+        synchronized(translators) {
+            translators.getOrPut("$source>$target") {
+                Translation.getClient(
+                    TranslatorOptions.Builder()
+                        .setSourceLanguage(source)
+                        .setTargetLanguage(target)
+                        .build()
+                )
+            }
         }
-    }
+    }.onFailure {
+        logMlKitFailure("the engine for $source>$target is unavailable", it)
+    }.getOrNull()
 
     /** Fetches the model the first time this pair is used; later calls return at once. */
     private suspend fun Translator.ensureModelReady() {
@@ -312,6 +397,28 @@ object MessageTranslationManager {
                 .addOnSuccessListener { if (cont.isActive) cont.resume(it) }
                 .addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
         }
+
+    /** ML Kit is the one dependency that fails for reasons outside the app; keep them in the log. */
+    private fun logMlKitFailure(what: String, failure: Throwable) {
+        runCatching {
+            AppLogManager.log("ERROR", "Translate", "$what: ${failure.javaClass.name}: ${failure.message}", failure)
+        }
+    }
+
+    private fun recordFailure(messageId: String) {
+        recentFailures[messageId] = System.currentTimeMillis()
+        if (recentFailures.size > MAX_TRACKED_FAILURES) {
+            val cutoff = System.currentTimeMillis() - FAILURE_COOLDOWN_MS
+            recentFailures.entries.removeIf { it.value < cutoff }
+        }
+    }
+
+    private fun isRecentFailure(messageId: String): Boolean {
+        val at = recentFailures[messageId] ?: return false
+        if (System.currentTimeMillis() - at < FAILURE_COOLDOWN_MS) return true
+        recentFailures.remove(messageId)
+        return false
+    }
 
     private fun hasNetwork(): Boolean = runCatching {
         val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

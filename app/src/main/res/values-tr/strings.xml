@@ -1161,6 +1161,13 @@
     <string name="chat_translate_error_empty">Çevrilecek metin yok.</string>
     <string name="chat_translate_error_unknown">Çeviri başarısız oldu.</string>
     <string name="chat_translate_retry">Yeniden dene</string>
+    <string name="chat_translate_pick_language">Şuna çevir</string>
+    <string name="chat_translate_cancel">İptal</string>
+    <string name="chat_translate_chat">Bu sohbeti çevir</string>
+    <string name="chat_translate_hide">Çevirileri gizle</string>
+    <string name="chat_translate_nothing">Henüz çevrilecek bir şey yok.</string>
+    <string name="chat_translate_done">%1$d mesaj çevrildi</string>
+    <string name="chat_translate_done_none">Burada hiçbir şey çevrilemedi.</string>
     <string name="main_view_model_pack_not_created">Bu paket oluşturulamadı</string>
     <string name="sticker_pack_save_to">Pakete kaydet</string>
     <string name="sticker_pack_new">Yeni paket</string>

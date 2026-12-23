@@ -1517,6 +1517,13 @@
     <string name="chat_translate_error_empty">No hay nada que traducir.</string>
     <string name="chat_translate_error_unknown">La traducción falló.</string>
     <string name="chat_translate_retry">Reintentar</string>
+    <string name="chat_translate_pick_language">Traducir a</string>
+    <string name="chat_translate_cancel">Cancelar</string>
+    <string name="chat_translate_chat">Traducir este chat</string>
+    <string name="chat_translate_hide">Ocultar traducciones</string>
+    <string name="chat_translate_nothing">Aún no hay nada que traducir.</string>
+    <string name="chat_translate_done">Traducidos %1$d mensajes</string>
+    <string name="chat_translate_done_none">No se pudo traducir nada aquí.</string>
     <string name="main_view_model_pack_not_created">No se pudo crear ese paquete</string>
     <string name="sticker_pack_save_to">Guardar en paquete</string>
     <string name="sticker_pack_new">Paquete nuevo</string>
