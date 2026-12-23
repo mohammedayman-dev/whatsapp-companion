@@ -55,6 +55,12 @@ data class ChatEntity(
      */
     @ColumnInfo(name = "last_message_sender_jid", defaultValue = "")
     val lastMessageSenderJid: String = "",
+    /** A sound this chat uses instead of the app's, as a stored URI; empty means the app default. */
+    @ColumnInfo(name = "custom_notification_sound", defaultValue = "")
+    val customNotificationSound: String = "",
+    /** A picture the user set for this chat, as a file path; empty means the app's own avatar. */
+    @ColumnInfo(name = "custom_avatar_path", defaultValue = "")
+    val customAvatarPath: String = "",
     @ColumnInfo(name = "has_deleted_messages")
     val hasDeletedMessages: Boolean = false,
     @ColumnInfo(name = "has_edited_messages")

@@ -27,7 +27,7 @@ import java.io.File
         ContactUsernameEntity::class,
         OutboxEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class WaUiDatabase : RoomDatabase() {
@@ -233,6 +233,14 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Old chats keep the app's sound and avatar: empty means "nothing chosen".
+                db.execSQL("ALTER TABLE chats ADD COLUMN custom_notification_sound TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE chats ADD COLUMN custom_avatar_path TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
             // A restore staged by the chat backup screen lands here, before Room opens the file.
@@ -264,7 +272,8 @@ abstract class WaUiDatabase : RoomDatabase() {
                         MIGRATION_16_17,
                         MIGRATION_17_18,
                         MIGRATION_18_19,
-                        MIGRATION_19_20
+                        MIGRATION_19_20,
+                        MIGRATION_20_21
                     )
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .addCallback(object : Callback() {
