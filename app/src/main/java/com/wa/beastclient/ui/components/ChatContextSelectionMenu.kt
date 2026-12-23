@@ -353,7 +353,8 @@ internal fun FloatingChatSelectionMenuOverlay(
                                                 onToggleFavorite = onToggleFavorite,
                                                 onQuickControls = onQuickControls,
                                                 onOpenInfo = onOpenInfo,
-                                                onDeleteChat = onDeleteChat
+                                                onDeleteChat = onDeleteChat,
+                                                onSetPicture = onSetPicture
                                             )
                                         }
                                         .padding(start = 18.dp, end = 20.dp, top = 12.5.dp, bottom = 12.5.dp),
@@ -427,7 +428,8 @@ internal fun FloatingChatSelectionMenuOverlay(
                                                         onToggleFavorite = onToggleFavorite,
                                                         onQuickControls = onQuickControls,
                                                         onOpenInfo = onOpenInfo,
-                                                        onDeleteChat = onDeleteChat
+                                                        onDeleteChat = onDeleteChat,
+                                                        onSetPicture = onSetPicture
                                                     )
                                                 }
                                                 .padding(start = 18.dp, end = 20.dp, top = 11.5.dp, bottom = 11.5.dp),
