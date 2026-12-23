@@ -711,6 +711,33 @@ fun HomeScreen(
         }
         runCatching { soundPicker.launch(intent) }
     }
+    // The chat whose picture the user is choosing; the picker returns the image.
+    var pictureTargetJid by remember { mutableStateOf<String?>(null) }
+    val pictureScope = rememberCoroutineScope()
+    val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val jid = pictureTargetJid
+        pictureTargetJid = null
+        if (uri != null && jid != null) {
+            pictureScope.launch {
+                val saved = viewModel.setChatCustomAvatar(jid, uri)
+                if (!saved) {
+                    Toast.makeText(context, appString(R.string.chat_picture_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    LaunchedEffect(pictureTargetJid) {
+        val jid = pictureTargetJid ?: return@LaunchedEffect
+        runCatching {
+            picturePicker.launch(
+                androidx.activity.result.PickVisualMediaRequest(
+                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        }
+    }
     var peekChatTarget by remember { mutableStateOf<ChatEntity?>(null) }
     val peekChat = remember(peekChatTarget, allChats, allArchivedThreads, localPins) {
         peekChatTarget?.let { target ->
@@ -2312,7 +2339,8 @@ fun HomeScreen(
                             quickContactTarget = it
                         }
                     },
-                    onDeleteChat = { pendingDeleteJids = listOf(it.jid) }
+                    onDeleteChat = { pendingDeleteJids = listOf(it.jid) },
+                    onSetPicture = { pictureTargetJid = it.jid }
                 )
             }
         }
@@ -4997,7 +5025,7 @@ internal fun ChatListRow(
             Box(modifier = Modifier.clip(avatarMorphShape)) {
                 ContactAvatar(
                     jid = chat.jid,
-                    avatarPath = chat.avatarPath,
+                    avatarPath = chat.customAvatarPath.ifBlank { chat.avatarPath },
                     isGroup = chat.isGroup,
                     size = avatarSize
                 )

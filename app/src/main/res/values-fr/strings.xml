@@ -2265,4 +2265,7 @@
     <string name="per_chat_sound_default">Son de notification : celui par défaut</string>
     <string name="per_chat_sound_custom">Son de notification : le sien</string>
     <string name="per_chat_sound_channel_muted">Le son est coupé dans les réglages du téléphone pour les conversations avec leur propre son, donc celle-ci reste muette.</string>
+    <string name="chat_set_picture">Choisir une photo</string>
+    <string name="chat_change_picture">Changer la photo</string>
+    <string name="chat_picture_failed">Cette photo ne peut pas être utilisée</string>
 </resources>

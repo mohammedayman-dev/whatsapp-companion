@@ -2265,4 +2265,7 @@
     <string name="per_chat_sound_default">Suono: quello predefinito</string>
     <string name="per_chat_sound_custom">Suono: proprio</string>
     <string name="per_chat_sound_channel_muted">Il suono è disattivato nelle impostazioni del telefono per le chat con un suono proprio, quindi questa resta muta.</string>
+    <string name="chat_set_picture">Imposta foto</string>
+    <string name="chat_change_picture">Cambia foto</string>
+    <string name="chat_picture_failed">Impossibile usare quella foto</string>
 </resources>

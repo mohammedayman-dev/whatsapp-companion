@@ -2377,4 +2377,7 @@
     <string name="per_chat_sound_default">صوت الإشعار: الافتراضي</string>
     <string name="per_chat_sound_custom">صوت الإشعار: خاص</string>
     <string name="per_chat_sound_channel_muted">الصوت مغلق في إعدادات الهاتف للمحادثات ذات الصوت الخاص، لذا لن يرن هذا الصوت.</string>
+    <string name="chat_set_picture">تعيين صورة</string>
+    <string name="chat_change_picture">تغيير الصورة</string>
+    <string name="chat_picture_failed">تعذر استخدام هذه الصورة</string>
 </resources>

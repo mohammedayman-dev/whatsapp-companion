@@ -2261,4 +2261,7 @@
     <string name="per_chat_sound_default">Sonido: el de la app</string>
     <string name="per_chat_sound_custom">Sonido: propio</string>
     <string name="per_chat_sound_channel_muted">El sonido está desactivado en los ajustes del teléfono para los chats con sonido propio, así que este no sonará.</string>
+    <string name="chat_set_picture">Poner foto</string>
+    <string name="chat_change_picture">Cambiar foto</string>
+    <string name="chat_picture_failed">No se pudo usar esa foto</string>
 </resources>

@@ -151,6 +151,8 @@ internal enum class ChatContextMenuAction {
     FAVORITE_UNFAVORITE,
     QUICK_CONTROLS,
     INFO,
+    /** Picks a picture this phone shows for the chat instead of WhatsApp's avatar. */
+    SET_PICTURE,
     DELETE
 }
 
@@ -174,6 +176,7 @@ internal fun resolveChatContextMenuLayout(chat: ChatEntity): ChatContextMenuLayo
         if (!isChannel) {
             add(ChatContextMenuAction.QUICK_CONTROLS)
         }
+        add(ChatContextMenuAction.SET_PICTURE)
     }
     return ChatContextMenuLayout(primaryActions = primary, moreActions = more)
 }
@@ -195,7 +198,8 @@ internal fun FloatingChatSelectionMenuOverlay(
     onToggleFavorite: (ChatEntity) -> Unit,
     onQuickControls: (ChatEntity) -> Unit,
     onOpenInfo: (ChatEntity) -> Unit,
-    onDeleteChat: (ChatEntity) -> Unit
+    onDeleteChat: (ChatEntity) -> Unit,
+    onSetPicture: (ChatEntity) -> Unit = {}
 ) {
     val colors = LocalWaColors.current
     val density = LocalDensity.current
@@ -349,7 +353,8 @@ internal fun FloatingChatSelectionMenuOverlay(
                                                 onToggleFavorite = onToggleFavorite,
                                                 onQuickControls = onQuickControls,
                                                 onOpenInfo = onOpenInfo,
-                                                onDeleteChat = onDeleteChat
+                                                onDeleteChat = onDeleteChat,
+                                                onSetPicture = onSetPicture
                                             )
                                         }
                                         .padding(start = 18.dp, end = 20.dp, top = 12.5.dp, bottom = 12.5.dp),
@@ -423,7 +428,8 @@ internal fun FloatingChatSelectionMenuOverlay(
                                                         onToggleFavorite = onToggleFavorite,
                                                         onQuickControls = onQuickControls,
                                                         onOpenInfo = onOpenInfo,
-                                                        onDeleteChat = onDeleteChat
+                                                        onDeleteChat = onDeleteChat,
+                                                        onSetPicture = onSetPicture
                                                     )
                                                 }
                                                 .padding(start = 18.dp, end = 20.dp, top = 11.5.dp, bottom = 11.5.dp),
@@ -466,6 +472,7 @@ private fun dispatchChatContextAction(
     onToggleFavorite: (ChatEntity) -> Unit,
     onQuickControls: (ChatEntity) -> Unit,
     onOpenInfo: (ChatEntity) -> Unit,
+    onSetPicture: (ChatEntity) -> Unit,
     onDeleteChat: (ChatEntity) -> Unit
 ) {
     when (action) {
@@ -476,6 +483,7 @@ private fun dispatchChatContextAction(
         ChatContextMenuAction.FAVORITE_UNFAVORITE -> onToggleFavorite(chat)
         ChatContextMenuAction.QUICK_CONTROLS -> onQuickControls(chat)
         ChatContextMenuAction.INFO -> onOpenInfo(chat)
+        ChatContextMenuAction.SET_PICTURE -> onSetPicture(chat)
         ChatContextMenuAction.DELETE -> onDeleteChat(chat)
     }
 }
@@ -499,6 +507,9 @@ private fun chatActionLabel(chat: ChatEntity, action: ChatContextMenuAction): St
     )
     ChatContextMenuAction.QUICK_CONTROLS -> appString(R.string.chat_context_selection_menu_quick_controls)
     ChatContextMenuAction.INFO -> appString(R.string.chat_context_selection_menu_info)
+    ChatContextMenuAction.SET_PICTURE -> appString(
+        if (chat.customAvatarPath.isBlank()) R.string.chat_set_picture else R.string.chat_change_picture
+    )
     ChatContextMenuAction.DELETE -> stringResource(R.string.chat_peek_delete)
 }
 
@@ -510,6 +521,28 @@ private fun ChatContextActionGlyph(
     modifier: Modifier = Modifier
 ) {
     when (action) {
+        ChatContextMenuAction.SET_PICTURE -> {
+            Canvas(modifier = modifier) {
+                val w = size.width
+                val h = size.height
+                val sw = (w * 0.075f).coerceAtLeast(1.45f)
+                val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.16f, h * 0.20f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.68f, h * 0.60f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f),
+                    style = stroke
+                )
+                drawCircle(color = tint, radius = w * 0.055f, center = Offset(w * 0.34f, h * 0.36f))
+                val hill = Path().apply {
+                    moveTo(w * 0.20f, h * 0.74f)
+                    lineTo(w * 0.42f, h * 0.50f)
+                    lineTo(w * 0.60f, h * 0.74f)
+                }
+                drawPath(path = hill, color = tint, style = stroke)
+            }
+        }
         ChatContextMenuAction.DELETE -> {
             Canvas(modifier = modifier) {
                 val w = size.width

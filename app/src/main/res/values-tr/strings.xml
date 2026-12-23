@@ -2256,4 +2256,7 @@
     <string name="per_chat_sound_default">Bildirim sesi: uygulama varsayılanı</string>
     <string name="per_chat_sound_custom">Bildirim sesi: kendine özel</string>
     <string name="per_chat_sound_channel_muted">Telefon ayarlarında kendi sesi olan sohbetler için ses kapalı, bu yüzden bu sohbet çalmayacak.</string>
+    <string name="chat_set_picture">Fotoğraf seç</string>
+    <string name="chat_change_picture">Fotoğrafı değiştir</string>
+    <string name="chat_picture_failed">Bu fotoğraf kullanılamadı</string>
 </resources>
