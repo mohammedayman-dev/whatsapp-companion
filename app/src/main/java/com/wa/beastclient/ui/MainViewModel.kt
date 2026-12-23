@@ -2193,7 +2193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 showToast(appString(R.string.main_view_model_enter_country_code_phone_digits))
                 return@launch
             }
-            WaRealtimeService.pairWithPhoneNumber(digits)
+            WaRealtimeService.pairWithPhoneNumber(appContext, digits)
                 .onSuccess { code ->
                     showToast(appString(R.string.main_view_model_pairing_code, code))
                     onResult(code)

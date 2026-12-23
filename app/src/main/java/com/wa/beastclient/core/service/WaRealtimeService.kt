@@ -4222,6 +4222,10 @@ class WaRealtimeService : Service() {
         @Volatile
         private var lastWebOutdatedRetryElapsedMs: Long = 0L
 
+        /** How long a pair-code request waits for a rebuilt bridge before it asks anyway. */
+        private const val PAIR_RECONNECT_WAIT_MS = 25_000L
+        private const val BRIDGE_CONNECT_POLL_MS = 250L
+
         /** 401 retries before the app accepts that the session really is gone. */
         private const val MAX_TRANSIENT_UNAUTHORIZED_RETRIES = 2
 
@@ -6631,16 +6635,36 @@ class WaRealtimeService : Service() {
          * request does not land on a dead client and come back as "client is not connected". The
          * native side then waits for the socket itself before it asks for the code.
          */
-        suspend fun pairWithPhoneNumber(phoneDigits: String): Result<String> = withContext(Dispatchers.IO) {
+        suspend fun pairWithPhoneNumber(context: Context, phoneDigits: String): Result<String> = withContext(Dispatchers.IO) {
             runCatching {
                 if (shouldReinitForUnlinkedReload(_bridgeStatus.value.connectionState) &&
                     !runCatching { Whatsbridge.isConnected() }.getOrDefault(false)
                 ) {
-                    bridgeLifecycleMutex.withLock { reinitBridgeLocked() }
+                    // The connection is already gone — the QR codes running out closes it. The
+                    // service rebuilds the bridge on ACTION_RECONNECT, which is the same path the
+                    // Reload button takes; wait for the new socket, because a code cannot be asked
+                    // for without one.
+                    context.applicationContext.startService(
+                        Intent(context, WaRealtimeService::class.java).apply { action = ACTION_RECONNECT }
+                    )
+                    awaitBridgeConnected(PAIR_RECONNECT_WAIT_MS)
                 }
                 val code = Whatsbridge.pairWithPhoneNumber(phoneDigits)
                 _bridgeStatus.value = _bridgeStatus.value.copy(latestPairCode = code, connectionState = "PAIR_CODE_READY")
                 code
+            }
+        }
+
+        /**
+         * Waits for the bridge to report a live socket, then gives up so the caller can answer
+         * instead of hanging. The native side waits for the socket itself as well, so giving up
+         * here costs a slow answer, not a wrong one.
+         */
+        private suspend fun awaitBridgeConnected(timeoutMs: Long) {
+            val deadline = SystemClock.elapsedRealtime() + timeoutMs
+            while (SystemClock.elapsedRealtime() < deadline) {
+                if (runCatching { Whatsbridge.isConnected() }.getOrDefault(false)) return
+                kotlinx.coroutines.delay(BRIDGE_CONNECT_POLL_MS)
             }
         }
 
