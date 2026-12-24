@@ -66,6 +66,7 @@ import com.wa.beastclient.ui.components.TelegramCommunityDialog
 import com.wa.beastclient.ui.components.openTelegramCommunity
 import com.wa.beastclient.ui.components.shouldHighlightTelegramInSettings
 import com.wa.beastclient.ui.components.shouldPromptTelegramCommunity
+import com.wa.beastclient.ui.screens.CrashStamp
 import com.wa.beastclient.ui.screens.StartupCrashReport
 import com.wa.beastclient.ui.screens.StartupCrashScreen
 import com.wa.beastclient.ui.screens.ChatScreen
@@ -280,21 +281,31 @@ open class MainActivity : FragmentActivity() {
         setContent {
             // A crash before the first screen used to leave him with an app that just closed.
             // This draws what happened instead, with the text he can copy and a retry.
-            val lastCrash = remember {
+            // A saved report can be days old and from a build that is no longer installed, so the
+            // build it came from and the moment it was written travel with the screen and with the
+            // copied text. That is how a stale crash stops reading as a fresh one.
+            val crashState = remember {
                 // An init that failed before this activity existed comes first: it is the more
                 // likely reason the app closed, and it is the one with a stack in hand.
                 val initFailure = com.wa.beastclient.WaBeastApp.startupFailure
                 if (initFailure != null) {
-                    buildString {
+                    val text = buildString {
                         appendLine("${initFailure.javaClass.name}: ${initFailure.message}")
                         initFailure.stackTrace.take(12).forEach {
                             appendLine("at ${it.className}.${it.methodName}(${it.fileName}:${it.lineNumber})")
                         }
                     }
+                    text to CrashStamp(
+                        build = "${com.wa.beastclient.BuildConfig.VERSION_NAME} (${com.wa.beastclient.BuildConfig.VERSION_CODE})",
+                        captured = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                            .format(java.util.Date())
+                    )
                 } else {
-                    StartupCrashReport.read(this@MainActivity)
+                    StartupCrashReport.read(this@MainActivity) to StartupCrashReport.stamp(this@MainActivity)
                 }
             }
+            val lastCrash = crashState.first
+            val crashStamp = crashState.second
             if (lastCrash != null) {
                 WuppTheme(
                     themeMode = com.wa.beastclient.ui.theme.WuppThemeMode.AMOLED,
@@ -310,7 +321,8 @@ open class MainActivity : FragmentActivity() {
                         // One tap has to be enough: the version, the exception and the frames all
                         // travel, because that is the whole report he will paste back.
                         copyText = com.wa.beastclient.ui.screens.StartupCrashReport.fullReport(this@MainActivity)
-                            .ifBlank { lastCrash }
+                            .ifBlank { lastCrash },
+                        stamp = crashStamp
                     )
                 }
                 return@setContent
@@ -870,7 +882,12 @@ open class MainActivity : FragmentActivity() {
                         onRetry = { recreate() },
                         onContinue = { recreate() },
                         copyText = "Wupp ${com.wa.beastclient.BuildConfig.VERSION_NAME} " +
-                            "(${com.wa.beastclient.BuildConfig.VERSION_CODE})\n$report"
+                            "(${com.wa.beastclient.BuildConfig.VERSION_CODE})\n$report",
+                        stamp = CrashStamp(
+                            build = "${com.wa.beastclient.BuildConfig.VERSION_NAME} (${com.wa.beastclient.BuildConfig.VERSION_CODE})",
+                            captured = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                                .format(java.util.Date())
+                        )
                     )
                 }
             }

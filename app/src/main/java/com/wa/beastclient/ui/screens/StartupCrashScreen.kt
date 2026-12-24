@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.wa.beastclient.BuildConfig
 import com.wa.beastclient.R
 import com.wa.beastclient.core.i18n.appString
 import com.wa.beastclient.ui.theme.LocalWaColors
@@ -44,10 +45,25 @@ fun StartupCrashScreen(
     report: String,
     onRetry: () -> Unit,
     onContinue: () -> Unit,
-    copyText: String = report
+    copyText: String = report,
+    stamp: CrashStamp? = null
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
+    // The saved report can be from a build that is no longer installed, which is how a week-old
+    // crash got mistaken for a fresh one. The build and the moment it was written lead the screen
+    // and lead the copied text, so nobody has to read the stack to tell which crash this is.
+    val runningBuild = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    val stampLines = buildList {
+        if (stamp != null) {
+            add(appString(R.string.startup_crash_stamp_build, stamp.build))
+            stamp.captured?.let { add(appString(R.string.startup_crash_stamp_captured, it)) }
+            if (!stamp.build.contains(BuildConfig.VERSION_NAME)) {
+                add(appString(R.string.startup_crash_stamp_running, runningBuild))
+            }
+        }
+    }
+    val copyPayload = if (stampLines.isEmpty()) copyText else stampLines.joinToString("\n") + "\n\n" + copyText
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,6 +78,24 @@ fun StartupCrashScreen(
                 fontSize = WuppTextSize.Headline,
                 fontWeight = FontWeight.SemiBold
             )
+            if (stampLines.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.elevatedBar, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    stampLines.forEachIndexed { index, line ->
+                        Text(
+                            text = line,
+                            color = if (index == 0) colors.accentGreen else colors.textPrimary,
+                            fontSize = if (index == 0) WuppTextSize.BodyLarge else WuppTextSize.Label,
+                            fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
             Text(
                 text = appString(R.string.startup_crash_body),
                 color = colors.textSecondary,
@@ -82,7 +116,7 @@ fun StartupCrashScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = {
-                        copyReport(context, copyText)
+                        copyReport(context, copyPayload)
                         Toast.makeText(context, appString(R.string.startup_crash_copied), Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen)

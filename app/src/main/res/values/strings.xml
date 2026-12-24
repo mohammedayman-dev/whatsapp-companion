@@ -2564,4 +2564,7 @@
     <string name="startup_crash_retry">Try again</string>
     <string name="startup_crash_continue">Continue anyway</string>
     <string name="startup_crash_unknown">The app closed before it could record why.</string>
+    <string name="startup_crash_stamp_build">Crash from build %1$s</string>
+    <string name="startup_crash_stamp_captured">Captured %1$s</string>
+    <string name="startup_crash_stamp_running">You are running build %1$s now</string>
 </resources>
