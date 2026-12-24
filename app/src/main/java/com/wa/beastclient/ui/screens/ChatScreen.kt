@@ -1797,7 +1797,7 @@ fun ChatScreen(
                 showMoreReactionEmojis = false
                 if (MessageTranslationManager.hasChosenTargetLanguage()) {
                     scope.launch {
-                        MessageTranslationManager.translateMessage(selectedMsg.id, selectedMsg.body)
+                        MessageTranslationManager.translateMessageOrReport(selectedMsg.id, selectedMsg.body)
                     }
                 } else {
                     translateLanguageDialogTarget = selectedMsg
@@ -3205,7 +3205,7 @@ fun ChatScreen(
                                                 },
                                                 onRetry = {
                                                     scope.launch {
-                                                        MessageTranslationManager.translateMessage(msg.id, msg.body)
+                                                        MessageTranslationManager.translateMessageOrReport(msg.id, msg.body)
                                                     }
                                                 }
                                             )
@@ -6149,7 +6149,7 @@ fun ChatScreen(
                 showTranslateLanguagePicker = false
                 scope.launch {
                     if (single != null) {
-                        MessageTranslationManager.translateMessage(single.id, single.body)
+                        MessageTranslationManager.translateMessageOrReport(single.id, single.body)
                     } else if (wholeChat != null) {
                         val translated = MessageTranslationManager.translateConversation(wholeChat)
                         Toast.makeText(

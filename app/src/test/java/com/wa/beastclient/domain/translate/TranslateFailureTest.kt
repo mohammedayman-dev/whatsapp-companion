@@ -48,6 +48,28 @@ class TranslateFailureTest {
     }
 
     @Test
+    fun `a conversation that throws comes back as zero, not an exception`() = runBlocking {
+        MessageTranslationManager.detectorForTest = { throw IllegalStateException("no detector") }
+
+        val translated = MessageTranslationManager.translateConversation(listOf("chat-message" to "hello there"))
+
+        assertEquals(0, translated)
+        assertTrue(
+            "the failure must still be drawn under the message",
+            MessageTranslationManager.stateOf("chat-message") is TranslationState.Failed
+        )
+    }
+
+    @Test
+    fun `the call the chat makes never throws`() = runBlocking {
+        MessageTranslationManager.detectorForTest = { throw NullPointerException("Attempt to read from field 'eq9 ub4.b'") }
+
+        MessageTranslationManager.translateMessageOrReport("tapped-message", "hello there")
+
+        assertTrue(MessageTranslationManager.stateOf("tapped-message") is TranslationState.Failed)
+    }
+
+    @Test
     fun `a message with no text says so instead of failing`() = runBlocking {
         val state = MessageTranslationManager.translateMessage("empty-message", "   ")
 

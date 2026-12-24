@@ -216,6 +216,9 @@ object MessageTranslationManager {
      * same one the chat will draw, so a caller can report it without re-reading the flow.
      */
     suspend fun translateMessage(messageId: String, text: String): TranslationState {
+        // Written before anything can fail, so a log with no line for a tap means the tap never
+        // reached this class — which is a different problem from a translation that failed.
+        logTranslate("$messageId: asked to translate")
         val state = try {
             val target = targetLanguage()
             val plan = planTranslation(text, target, detectLanguage(text), deviceLanguage())
@@ -238,8 +241,20 @@ object MessageTranslationManager {
             recordFailure(messageId)
             TranslationState.Failed(TranslationFailure.UNKNOWN)
         }
-        publish(messageId, state)
+        runCatching { publish(messageId, state) }
         return state
+    }
+
+    /**
+     * The call the chat makes when someone taps Translate. It exists so the UI never has to trust
+     * that the manager cannot throw: if anything does escape, the message gets the failure line
+     * instead of the coroutine dying with nothing on screen.
+     */
+    suspend fun translateMessageOrReport(messageId: String, text: String) {
+        runCatching { translateMessage(messageId, text) }.onFailure { failure ->
+            logMlKitFailure("translating a message threw past its own handling", failure)
+            runCatching { publish(messageId, TranslationState.Failed(TranslationFailure.UNKNOWN)) }
+        }
     }
 
     /**
@@ -255,6 +270,22 @@ object MessageTranslationManager {
         automatic: Boolean = false
     ): Int {
         if (messages.isEmpty()) return 0
+        // Nothing in here may reach the caller as an exception: a whole-chat translate runs from a
+        // coroutine the UI does not wrap, so a throw would be a crash, not a sentence.
+        return try {
+            translateConversationInner(messages, automatic)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            logMlKitFailure("translating a conversation failed", failure)
+            0
+        }
+    }
+
+    private suspend fun translateConversationInner(
+        messages: List<Pair<String, String>>,
+        automatic: Boolean
+    ): Int {
         val target = targetLanguage()
         var translated = 0
         _busy.value = true
@@ -298,13 +329,23 @@ object MessageTranslationManager {
         text: String,
         plan: TranslationPlan.Translate
     ): TranslationState {
-        cache.get(text, plan.target)?.let { return TranslationState.Ready(it, plan.target) }
+        cache.get(text, plan.target)?.let {
+            logTranslate("$messageId: served from the cache for ${plan.target}")
+            return TranslationState.Ready(it, plan.target)
+        }
         publish(messageId, TranslationState.Working)
         _busy.value = true
         try {
+            logTranslate("$messageId: ${plan.source}->${plan.target}, ${text.length} chars")
             val translator = translatorFor(plan.source, plan.target)
                 ?: return TranslationState.Failed(TranslationFailure.UNKNOWN)
+            val modelStarted = System.currentTimeMillis()
             val model = runCatching { translator.ensureModelReady() }
+            // A model that was already on the phone comes back in milliseconds; a first-use
+            // download takes seconds. The number is what tells the two apart in a report.
+            val modelMs = System.currentTimeMillis() - modelStarted
+            model.exceptionOrNull()?.let { logMlKitFailure("the model could not be downloaded after ${modelMs}ms", it) }
+            model.getOrNull()?.let { logTranslate("$messageId: model ready in ${modelMs}ms") }
             return model.fold(
                 onSuccess = {
                     runCatching { translator.runTranslation(text) }.fold(
@@ -319,7 +360,6 @@ object MessageTranslationManager {
                     )
                 },
                 onFailure = {
-                    logMlKitFailure("the model could not be downloaded", it)
                     TranslationState.Failed(
                         if (hasNetwork()) TranslationFailure.MODEL_DOWNLOAD_FAILED else TranslationFailure.NO_NETWORK
                     )
@@ -332,6 +372,15 @@ object MessageTranslationManager {
 
     private fun publish(messageId: String, state: TranslationState) {
         _states.value = _states.value + (messageId to state)
+        // Every outcome, including the six failures, leaves one line naming it. A report that says
+        // "translation did not work" is only useful if it also says which of the six it was.
+        val outcome = when (state) {
+            TranslationState.Working -> "working"
+            is TranslationState.Ready -> "ready in ${state.language}"
+            is TranslationState.AlreadyInLanguage -> "already in ${state.language}"
+            is TranslationState.Failed -> "failed: ${state.reason.name}"
+        }
+        logTranslate("$messageId: $outcome")
     }
 
     /**
@@ -353,6 +402,7 @@ object MessageTranslationManager {
             runCatching {
                 detector.identifyLanguage(sample)
                     .addOnSuccessListener { tag ->
+                        logTranslate("detected language: ${tag ?: "none"}")
                         if (cont.isActive) cont.resume(tag?.takeIf { it.isNotBlank() && it != "und" })
                     }
                     .addOnFailureListener { failure ->
@@ -397,6 +447,11 @@ object MessageTranslationManager {
                 .addOnSuccessListener { if (cont.isActive) cont.resume(it) }
                 .addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
         }
+
+    /** One line per step of a translation, so an exported log shows the path it took. */
+    private fun logTranslate(message: String) {
+        runCatching { AppLogManager.log("INFO", "Translate", message) }
+    }
 
     /** ML Kit is the one dependency that fails for reasons outside the app; keep them in the log. */
     private fun logMlKitFailure(what: String, failure: Throwable) {
