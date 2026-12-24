@@ -53,6 +53,7 @@ import com.wa.beastclient.core.calling.OfficialWhatsAppHelper
 import com.wa.beastclient.core.calling.shouldPromptOfficialCallCoexistence
 import com.wa.beastclient.core.service.WaRealtimeService
 import com.wa.beastclient.core.update.WuppUpdater
+import com.wa.beastclient.domain.security.AppLockGate
 import com.wa.beastclient.domain.security.AppLockManager
 import com.wa.beastclient.domain.stealth.CallBackendMode
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
@@ -702,7 +703,7 @@ open class MainActivity : FragmentActivity() {
                     )
                 }
 
-                if (setupDone && isAppLocked) {
+                if (AppLockGate.blocksContent(appLockConfig, isAppLocked, setupDone)) {
                     AppLockOverlay(config = appLockConfig)
                 }
 
@@ -792,6 +793,9 @@ open class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // A chat link or a share arriving while the app is only paused (multi-window, an overlay
+        // on top of us) never goes through onStart, so the timeout has to be decided here too.
+        AppLockManager.onAppForegrounded()
         if (intent.getBooleanExtra("open_update_prompt", false)) {
             WuppUpdater.openPromptDialog()
         }

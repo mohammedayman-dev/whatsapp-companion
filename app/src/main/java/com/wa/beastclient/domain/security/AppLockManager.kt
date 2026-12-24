@@ -52,6 +52,42 @@ internal data class WindowPrivacyPolicy(
 )
 
 /**
+ * The decisions that decide whether the app's own screens sit behind the lock.
+ *
+ * They live here, apart from the state holder and with no Android in them, because a lock is only
+ * worth having if every way in takes the same decision: a bubble, a chat intent arriving while the
+ * overlay is up, an activity recreated by a rotation, a prompt the user cancelled, and a resume
+ * after the timeout. Each of those is a test below rather than a sentence in a report.
+ */
+internal object AppLockGate {
+
+    /** Whether the app's own screens must be covered right now. */
+    fun blocksContent(
+        config: AppLockConfig,
+        isLocked: Boolean,
+        setupDone: Boolean
+    ): Boolean = setupDone && config.mode != AppLockMode.OFF && isLocked
+
+    /**
+     * Coming back after at least the chosen timeout re-locks; sooner than that keeps the session
+     * open, so switching to another app for a moment does not ask for a fingerprint again.
+     */
+    fun relockOnResume(
+        backgroundedAtElapsedMs: Long,
+        nowElapsedMs: Long,
+        timeout: AppLockTimeout
+    ): Boolean = backgroundedAtElapsedMs > 0L &&
+        nowElapsedMs - backgroundedAtElapsedMs >= timeout.timeoutMs
+
+    /**
+     * Answering a ringing call never waits for the lock. A lock that stops someone answering a
+     * call is worse than the thing it protects against, so the call screen is deliberately outside
+     * the gate; anything it opens into the app goes back through it.
+     */
+    fun callUiAvailableWhileLocked(): Boolean = true
+}
+
+/**
  * Local-only App Lock controller (Zero WhatsApp flag risk).
  * Stores custom PINs and hidden-chat Secret Codes as salted SHA-256 hashes and keeps background sync uninterrupted while locked.
  */
@@ -82,6 +118,11 @@ object AppLockManager {
 
     @Volatile
     private var lastBackgroundElapsedMs: Long = 0L
+
+    /** Test seam: the elapsed-time source, so the timeout can be exercised without waiting. */
+    internal var elapsedRealtimeForTest: (() -> Long)? = null
+
+    private fun elapsedNow(): Long = elapsedRealtimeForTest?.invoke() ?: SystemClock.elapsedRealtime()
 
     @Volatile
     private var suppressNextBackgroundLock: Boolean = false
@@ -157,12 +198,12 @@ object AppLockManager {
     fun onAppBackgrounded() {
         if (!initialized) return
         if (suppressNextBackgroundLock) {
-            lastBackgroundElapsedMs = SystemClock.elapsedRealtime()
+            lastBackgroundElapsedMs = elapsedNow()
             return
         }
         _lockedChatsRevealed.value = false
         if (isLockActive()) {
-            lastBackgroundElapsedMs = SystemClock.elapsedRealtime()
+            lastBackgroundElapsedMs = elapsedNow()
         }
     }
 
@@ -177,10 +218,7 @@ object AppLockManager {
             _isLocked.value = false
             return
         }
-        val bgAt = lastBackgroundElapsedMs
-        if (bgAt <= 0L) return
-        val elapsed = SystemClock.elapsedRealtime() - bgAt
-        if (elapsed >= cfg.timeout.timeoutMs) {
+        if (AppLockGate.relockOnResume(lastBackgroundElapsedMs, elapsedNow(), cfg.timeout)) {
             _isLocked.value = true
             _lockedChatsRevealed.value = false
         }

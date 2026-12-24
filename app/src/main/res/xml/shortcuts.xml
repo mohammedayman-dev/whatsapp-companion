@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  targetPackage is the applicationId, written out: a shortcut whose package does not resolve is
+  dropped by the launcher, which is what happened while this said com.wupp.app. The id lives in
+  app/build.gradle.kts, so the two have to be changed together.
+-->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="shortcut_camera"
@@ -9,7 +14,7 @@
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
             android:action="com.wupp.app.action.SHORTCUT_CAMERA"
-            android:targetPackage="com.wupp.app"
+            android:targetPackage="com.mohammed.wuppbuild"
             android:targetClass="com.wa.beastclient.MainActivity" />
     </shortcut>
 
@@ -22,7 +27,7 @@
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
             android:action="com.wupp.app.action.SHORTCUT_NEW_CHAT"
-            android:targetPackage="com.wupp.app"
+            android:targetPackage="com.mohammed.wuppbuild"
             android:targetClass="com.wa.beastclient.MainActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
@@ -36,7 +41,7 @@
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
             android:action="com.wupp.app.action.SHORTCUT_SETTINGS"
-            android:targetPackage="com.wupp.app"
+            android:targetPackage="com.mohammed.wuppbuild"
             android:targetClass="com.wa.beastclient.MainActivity" />
     </shortcut>
 </shortcuts>
