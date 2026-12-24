@@ -53,6 +53,7 @@ import com.wa.beastclient.domain.groups.GroupFailure
 import com.wa.beastclient.domain.groups.GroupLimits
 import com.wa.beastclient.domain.groups.SubjectProblem
 import com.wa.beastclient.domain.groups.checkSubject
+import com.wa.beastclient.ui.screens.ContactAvatar
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.WuppTextSize
 
