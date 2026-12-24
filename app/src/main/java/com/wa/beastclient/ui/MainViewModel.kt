@@ -1728,6 +1728,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * The group's name, description and invite link, as the server has them right now. Read when
+     * the info screen opens and again after a change, so the screen never shows an old link.
+     */
+    suspend fun fetchGroupInfo(groupJid: String): com.wa.beastclient.domain.groups.GroupInfo? =
+        withContext(Dispatchers.IO) {
+            if (!groupJid.endsWith("@g.us")) return@withContext null
+            val raw = runCatching {
+                com.wa.bridge.whatsbridge.Whatsbridge.getGroupInfoJson(groupJid)
+            }.getOrNull() ?: return@withContext null
+            com.wa.beastclient.domain.groups.parseGroupInfo(raw)
+        }
+
+    suspend fun setGroupSubject(
+        groupJid: String,
+        subject: String
+    ): com.wa.beastclient.domain.groups.GroupResult<String> = withContext(Dispatchers.IO) {
+        if (stealthConfig.value.offlineMode) {
+            return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+            )
+        }
+        val result = com.wa.beastclient.domain.groups.groupOperations.setSubject(groupJid, subject)
+        if (result is com.wa.beastclient.domain.groups.GroupResult.Ok) {
+            dao.updateChatName(groupJid, result.value, overwrite = true)
+        }
+        result
+    }
+
+    suspend fun setGroupDescription(
+        groupJid: String,
+        description: String
+    ): com.wa.beastclient.domain.groups.GroupResult<String> = withContext(Dispatchers.IO) {
+        if (stealthConfig.value.offlineMode) {
+            return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+            )
+        }
+        com.wa.beastclient.domain.groups.groupOperations.setDescription(groupJid, description)
+    }
+
+    /**
+     * Reads the group's invite link, or makes a new one when [reset] is true. A reset kills the
+     * old link, so the screen asks first.
+     */
+    suspend fun groupInviteLink(
+        groupJid: String,
+        reset: Boolean
+    ): com.wa.beastclient.domain.groups.GroupResult<String> = withContext(Dispatchers.IO) {
+        if (stealthConfig.value.offlineMode) {
+            return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+            )
+        }
+        com.wa.beastclient.domain.groups.groupOperations.inviteLink(groupJid, reset)
+    }
+
+    /**
      * Adds people to a group. The answer names who went in and who was refused, so the screen can
      * say which it was instead of closing on a silent success.
      */

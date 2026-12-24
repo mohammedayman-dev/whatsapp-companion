@@ -218,6 +218,45 @@ fun parseCreatedGroup(raw: String): CreatedGroup? {
     return CreatedGroup(jid = jid, subject = root.string("subject"), participants = participants)
 }
 
+/**
+ * What a group's info screen shows: the name, the description, the invite link, and who may
+ * change them. Read once when the screen opens, and again after every change.
+ */
+data class GroupInfo(
+    val jid: String,
+    val subject: String,
+    val description: String,
+    val inviteLink: String,
+    /** True when only admins may change the group's info. */
+    val isLocked: Boolean,
+    val participantCount: Int,
+    val adminJids: Set<String>
+)
+
+/** Parses the bridge's group info answer, or null when it is not one. */
+fun parseGroupInfo(raw: String): GroupInfo? {
+    val root = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return null
+    val jid = root.string("jid")
+    if (jid.isBlank()) return null
+    val admins = (root["participants"] as? JsonArray)
+        ?.mapNotNull { element ->
+            val participant = element as? JsonObject ?: return@mapNotNull null
+            if (!participant.boolean("isAdmin") && !participant.boolean("isSuperAdmin")) return@mapNotNull null
+            participant.string("jid").ifBlank { participant.string("phoneJid") }.ifBlank { null }
+        }
+        .orEmpty()
+        .toSet()
+    return GroupInfo(
+        jid = jid,
+        subject = root.string("subject"),
+        description = root.string("description"),
+        inviteLink = root.string("inviteLink"),
+        isLocked = root.boolean("isLocked"),
+        participantCount = root.string("participantCount").toIntOrNull() ?: 0,
+        adminJids = admins
+    )
+}
+
 /** Reads one field of a `{field: "..."}` answer. */
 fun parseField(raw: String, field: String): String {
     val root = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return ""

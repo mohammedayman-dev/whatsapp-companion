@@ -424,6 +424,9 @@ fun ContactInfoScreen(
     var pendingRemoveTarget by remember { mutableStateOf<MemberActionTarget?>(null) }
     var showLeaveGroupConfirm by remember { mutableStateOf(false) }
     var groupMemberFailure by remember { mutableStateOf<com.wa.beastclient.domain.groups.GroupFailure?>(null) }
+    // The group's own settings: name, description, invite link, read when the screen opens.
+    var groupInfo by remember { mutableStateOf<com.wa.beastclient.domain.groups.GroupInfo?>(null) }
+    var groupSettingsBusy by remember { mutableStateOf(false) }
     val groupScope = rememberCoroutineScope()
 
     // Group participants & admin resolution
@@ -593,6 +596,7 @@ fun ContactInfoScreen(
             val list = viewModel.fetchGroupParticipants(chatJid)
             groupParticipants = list
             groupAdmins = viewModel.fetchGroupAdmins(chatJid)
+            groupInfo = viewModel.fetchGroupInfo(chatJid)
         }
         viewModel.requestFullProfilePicture(chatJid)
     }
@@ -917,6 +921,100 @@ fun ContactInfoScreen(
                 0 -> {
                     if (isGroup) {
                         // Group Members Tab (Image 2)
+                        item(key = "group_settings") {
+                            val info = groupInfo
+                            if (info != null) {
+                                com.wa.beastclient.ui.components.GroupSettingsCard(
+                                    subject = info.subject,
+                                    description = info.description,
+                                    inviteLink = info.inviteLink,
+                                    canEditInfo = com.wa.beastclient.domain.groups.GroupPermissions.canEditGroupInfo(
+                                        selfIsAdmin,
+                                        info.isLocked
+                                    ),
+                                    busy = groupSettingsBusy,
+                                    onSaveSubject = { newName ->
+                                        groupSettingsBusy = true
+                                        groupScope.launch {
+                                            val result = viewModel.setGroupSubject(chatJid, newName)
+                                            groupSettingsBusy = false
+                                            when (result) {
+                                                is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                                                    groupInfo = groupInfo?.copy(subject = result.value)
+                                                    Toast.makeText(
+                                                        context,
+                                                        appString(R.string.group_subject_changed),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                                is com.wa.beastclient.domain.groups.GroupResult.Failed -> Toast.makeText(
+                                                    context,
+                                                    com.wa.beastclient.ui.components.groupFailureMessage(result.failure),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        }
+                                    },
+                                    onSaveDescription = { newText ->
+                                        groupSettingsBusy = true
+                                        groupScope.launch {
+                                            val result = viewModel.setGroupDescription(chatJid, newText)
+                                            groupSettingsBusy = false
+                                            when (result) {
+                                                is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                                                    groupInfo = groupInfo?.copy(description = result.value)
+                                                    Toast.makeText(
+                                                        context,
+                                                        appString(R.string.group_description_changed),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                                is com.wa.beastclient.domain.groups.GroupResult.Failed -> Toast.makeText(
+                                                    context,
+                                                    com.wa.beastclient.ui.components.groupFailureMessage(result.failure),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        }
+                                    },
+                                    onResetInvite = {
+                                        groupSettingsBusy = true
+                                        groupScope.launch {
+                                            val result = viewModel.groupInviteLink(chatJid, reset = true)
+                                            groupSettingsBusy = false
+                                            when (result) {
+                                                is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                                                    groupInfo = groupInfo?.copy(inviteLink = result.value)
+                                                    Toast.makeText(
+                                                        context,
+                                                        appString(R.string.group_invite_reset),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                                is com.wa.beastclient.domain.groups.GroupResult.Failed -> Toast.makeText(
+                                                    context,
+                                                    com.wa.beastclient.ui.components.groupFailureMessage(result.failure),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        }
+                                    },
+                                    onCopyLink = {
+                                        val link = groupInfo?.inviteLink.orEmpty()
+                                        if (link.isNotBlank()) {
+                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            clipboard.setPrimaryClip(ClipData.newPlainText("invite link", link))
+                                            Toast.makeText(
+                                                context,
+                                                appString(R.string.group_link_copied),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+
                         item(key = "members_header") {
                             Row(
                                 modifier = Modifier

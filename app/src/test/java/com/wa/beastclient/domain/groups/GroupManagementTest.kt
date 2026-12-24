@@ -158,6 +158,30 @@ class GroupManagementTest {
         assertEquals(2, created?.participants?.size)
     }
 
+    @Test
+    fun groupInfoCarriesTheNameDescriptionInviteLinkAndTheAdmins() {
+        val info = parseGroupInfo(
+            """
+            {"jid":"120363000000000000@g.us","subject":"Family","description":"Sunday lunch",
+             "isLocked":true,"isAnnounce":false,"participantCount":3,
+             "inviteLink":"https://chat.whatsapp.com/AbCdEfGh",
+             "participants":[
+               {"jid":"1@s.whatsapp.net","phoneJid":"1@s.whatsapp.net","isAdmin":true,"isSuperAdmin":false},
+               {"jid":"2@lid","phoneJid":"2@s.whatsapp.net","isAdmin":false,"isSuperAdmin":false},
+               {"jid":"3@lid","phoneJid":"","isAdmin":false,"isSuperAdmin":true}
+             ]}
+            """.trimIndent()
+        )
+        assertEquals("Family", info?.subject)
+        assertEquals("Sunday lunch", info?.description)
+        assertEquals("https://chat.whatsapp.com/AbCdEfGh", info?.inviteLink)
+        assertEquals(true, info?.isLocked)
+        assertEquals(3, info?.participantCount)
+        assertEquals(setOf("1@s.whatsapp.net", "3@lid"), info?.adminJids)
+        assertNull(parseGroupInfo("not json"))
+        assertNull(parseGroupInfo("""{"jid":""}"""))
+    }
+
     // ---- the operations ----------------------------------------------------------------------
 
     @Test

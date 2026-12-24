@@ -2330,4 +2330,24 @@
     <string name="group_confirm_leave">Esci</string>
     <string name="group_left">Sei uscito dal gruppo</string>
     <string name="group_leave_needs_admin">Rendi amministratore qualcun altro prima di uscire.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">Gruppo</string>
+    <string name="group_subject_empty">Ancora senza nome</string>
+    <string name="group_description_label">Descrizione</string>
+    <string name="group_description_empty">Aggiungi una descrizione</string>
+    <string name="group_invite_link_label">Link di invito</string>
+    <string name="group_invite_link_empty">Ancora senza link</string>
+    <string name="group_copy_link">Copia link</string>
+    <string name="group_link_copied">Link copiato</string>
+    <string name="group_reset_invite">Reimposta link di invito</string>
+    <string name="group_reset_invite_confirm_title">Reimpostare il link di invito?</string>
+    <string name="group_reset_invite_confirm_body">Il vecchio link smette subito di funzionare e chi lo ha non può più entrare con quello.</string>
+    <string name="group_confirm_reset">Reimposta</string>
+    <string name="group_subject_changed">Nome del gruppo aggiornato</string>
+    <string name="group_description_changed">Descrizione aggiornata</string>
+    <string name="group_invite_reset">Nuovo link di invito creato</string>
+    <string name="group_edit">Modifica</string>
+    <string name="group_save">Salva</string>
+    <string name="group_info_read_only">Solo gli amministratori possono cambiare le info di questo gruppo</string>
 </resources>

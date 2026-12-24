@@ -2436,4 +2436,24 @@
     <string name="group_confirm_leave">مغادرة</string>
     <string name="group_left">غادرت المجموعة</string>
     <string name="group_leave_needs_admin">اجعل شخصًا آخر مشرفًا قبل أن تغادر.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">المجموعة</string>
+    <string name="group_subject_empty">لا يوجد اسم بعد</string>
+    <string name="group_description_label">الوصف</string>
+    <string name="group_description_empty">أضف وصفًا</string>
+    <string name="group_invite_link_label">رابط الدعوة</string>
+    <string name="group_invite_link_empty">لا يوجد رابط بعد</string>
+    <string name="group_copy_link">نسخ الرابط</string>
+    <string name="group_link_copied">تم نسخ الرابط</string>
+    <string name="group_reset_invite">إعادة تعيين رابط الدعوة</string>
+    <string name="group_reset_invite_confirm_title">إعادة تعيين رابط الدعوة؟</string>
+    <string name="group_reset_invite_confirm_body">سيتوقف الرابط القديم فورًا، ولن يستطيع من لديه الانضمام به.</string>
+    <string name="group_confirm_reset">إعادة تعيين</string>
+    <string name="group_subject_changed">تم تحديث اسم المجموعة</string>
+    <string name="group_description_changed">تم تحديث الوصف</string>
+    <string name="group_invite_reset">تم إنشاء رابط دعوة جديد</string>
+    <string name="group_edit">تعديل</string>
+    <string name="group_save">حفظ</string>
+    <string name="group_info_read_only">لا يغيّر معلومات هذه المجموعة إلا المشرفون</string>
 </resources>

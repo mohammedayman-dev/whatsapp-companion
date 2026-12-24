@@ -2321,4 +2321,24 @@
     <string name="group_confirm_leave">Ayrıl</string>
     <string name="group_left">Gruptan ayrıldın</string>
     <string name="group_leave_needs_admin">Ayrılmadan önce başka birini yönetici yap.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">Grup</string>
+    <string name="group_subject_empty">Henüz ad yok</string>
+    <string name="group_description_label">Açıklama</string>
+    <string name="group_description_empty">Açıklama ekle</string>
+    <string name="group_invite_link_label">Davet bağlantısı</string>
+    <string name="group_invite_link_empty">Henüz bağlantı yok</string>
+    <string name="group_copy_link">Bağlantıyı kopyala</string>
+    <string name="group_link_copied">Bağlantı kopyalandı</string>
+    <string name="group_reset_invite">Davet bağlantısını yenile</string>
+    <string name="group_reset_invite_confirm_title">Davet bağlantısı yenilensin mi?</string>
+    <string name="group_reset_invite_confirm_body">Eski bağlantı hemen geçersiz olur ve elinde olanlar onunla artık katılamaz.</string>
+    <string name="group_confirm_reset">Yenile</string>
+    <string name="group_subject_changed">Grup adı güncellendi</string>
+    <string name="group_description_changed">Açıklama güncellendi</string>
+    <string name="group_invite_reset">Yeni davet bağlantısı oluşturuldu</string>
+    <string name="group_edit">Düzenle</string>
+    <string name="group_save">Kaydet</string>
+    <string name="group_info_read_only">Bu grubun bilgilerini yalnızca yöneticiler değiştirebilir</string>
 </resources>
