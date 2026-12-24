@@ -1789,6 +1789,7 @@
     <string name="call_models_whatsapp_doesn_t_let_this_account">WhatsApp ne permet pas encore à ce compte de lancer des appels de groupe depuis un appareil associé. Lancez l’appel depuis votre téléphone.</string>
     <string name="notification_action_receiver_unable_to_mark_as_read">Impossible de marquer comme lu</string>
     <string name="notification_action_receiver_unable_to_send_reply">Impossible d’envoyer la réponse</string>
+    <string name="notification_reply_failed">Non envoyé : %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">Réponse envoyée, mais la notification n’a pas pu être mise à jour</string>
     <string name="eager_media_vault_private_folder">Dossier privé</string>
     <string name="voice_note_playback_stop">Arrêter</string>

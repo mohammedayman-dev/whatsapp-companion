@@ -1797,6 +1797,7 @@
     <string name="call_models_whatsapp_doesn_t_let_this_account">لا يسمح واتساب لهذا الحساب ببدء مكالمات جماعية من جهاز مرتبط بعد. ابدأ المكالمة من هاتفك.</string>
     <string name="notification_action_receiver_unable_to_mark_as_read">تعذر التعليم كمقروءة</string>
     <string name="notification_action_receiver_unable_to_send_reply">تعذر إرسال الرد</string>
+    <string name="notification_reply_failed">لم تُرسل: %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">تم إرسال الرد، لكن تعذر تحديث الإشعار</string>
     <string name="eager_media_vault_private_folder">مجلد خاص</string>
     <string name="voice_note_playback_stop">إيقاف</string>

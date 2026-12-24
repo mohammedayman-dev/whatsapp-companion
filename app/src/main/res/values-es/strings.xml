@@ -1788,6 +1788,7 @@
     <string name="call_models_whatsapp_doesn_t_let_this_account">WhatsApp aún no deja que esta cuenta inicie llamadas de grupo desde un dispositivo vinculado. Inicia la llamada desde tu teléfono.</string>
     <string name="notification_action_receiver_unable_to_mark_as_read">No se pudo marcar como leído</string>
     <string name="notification_action_receiver_unable_to_send_reply">No se pudo enviar la respuesta</string>
+    <string name="notification_reply_failed">No enviado: %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">Respuesta enviada, pero no se pudo actualizar la notificación</string>
     <string name="eager_media_vault_private_folder">Carpeta privada</string>
     <string name="voice_note_playback_stop">Detener</string>

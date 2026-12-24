@@ -1917,6 +1917,7 @@
     <!-- Moved out of NotificationActionReceiver.kt -->
     <string name="notification_action_receiver_unable_to_mark_as_read">Unable to mark as read</string>
     <string name="notification_action_receiver_unable_to_send_reply">Unable to send reply</string>
+    <string name="notification_reply_failed">Not sent: %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">Reply sent, but the notification couldn\'t be updated</string>
     <!-- Moved out of EagerMediaVault.kt -->
     <string name="eager_media_vault_private_folder">Private Folder</string>

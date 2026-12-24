@@ -5549,6 +5549,32 @@ class WaRealtimeService : Service() {
             dispatchChatNotification(appCtx, chatJid, state, alertOnce = true)
         }
 
+        /**
+         * A reply typed in the notification that did not go out. The shade is where the person is
+         * looking, so the failure belongs there rather than in a toast they may never see, and the
+         * next reply starts from a notification that says what happened.
+         */
+        suspend fun appendFailedReplyToNotification(
+            context: Context,
+            chatJid: String,
+            reason: String
+        ) {
+            val appCtx = context.applicationContext
+            val entry = NotificationHistoryEntry(
+                com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.ui_call_you),
+                com.wa.beastclient.core.i18n.appString(
+                    com.wa.beastclient.R.string.notification_reply_failed,
+                    reason
+                ),
+                System.currentTimeMillis(),
+                isSelf = true
+            )
+            val state = notificationThreads.computeIfPresent(chatJid) { _, current ->
+                current.copy(entries = (current.entries + entry).takeLast(6))
+            } ?: return
+            dispatchChatNotification(appCtx, chatJid, state, alertOnce = true)
+        }
+
         suspend fun refreshMessageNotificationAfterAction(context: Context, chatJid: String) {
             val appCtx = context.applicationContext
             val state = notificationThreads[chatJid] ?: return

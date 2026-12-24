@@ -1789,6 +1789,7 @@
     <string name="call_models_whatsapp_doesn_t_let_this_account">WhatsApp non consente ancora a questo account di avviare chiamate di gruppo da un dispositivo collegato. Avvia la chiamata dal telefono.</string>
     <string name="notification_action_receiver_unable_to_mark_as_read">Impossibile segnare come letto</string>
     <string name="notification_action_receiver_unable_to_send_reply">Impossibile inviare la risposta</string>
+    <string name="notification_reply_failed">Non inviato: %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">Risposta inviata, ma non è stato possibile aggiornare la notifica</string>
     <string name="eager_media_vault_private_folder">Cartella privata</string>
     <string name="voice_note_playback_stop">Ferma</string>

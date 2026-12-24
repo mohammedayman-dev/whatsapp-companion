@@ -123,6 +123,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     action == ACTION_MUTE -> appString(R.string.notification_action_mute_failed)
                     else -> appString(R.string.notification_action_receiver_unable_to_mark_as_read)
                 }
+                // A reply typed in the shade that did not go out says so in the shade, and keeps
+                // the typed text on screen for the next attempt instead of only flashing a toast.
+                if (action == ACTION_INLINE_REPLY && !replySent) {
+                    runCatching {
+                        WaRealtimeService.appendFailedReplyToNotification(appCtx, chatJid, message)
+                    }
+                }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(appCtx, message, Toast.LENGTH_LONG).show()
                 }

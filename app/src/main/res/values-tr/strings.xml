@@ -1432,6 +1432,7 @@
     <string name="call_models_whatsapp_doesn_t_let_this_account">WhatsApp bu hesabın bağlı bir cihazdan grup araması başlatmasına henüz izin vermiyor. Aramayı telefonunuzdan başlatın.</string>
     <string name="notification_action_receiver_unable_to_mark_as_read">Okundu olarak işaretlenemedi</string>
     <string name="notification_action_receiver_unable_to_send_reply">Yanıt gönderilemedi</string>
+    <string name="notification_reply_failed">Gönderilmedi: %1$s</string>
     <string name="notification_action_receiver_reply_sent_but_the_notification_couldn">Yanıt gönderildi ancak bildirim güncellenemedi</string>
     <string name="eager_media_vault_private_folder">Özel klasör</string>
     <string name="voice_note_playback_stop">Durdur</string>
