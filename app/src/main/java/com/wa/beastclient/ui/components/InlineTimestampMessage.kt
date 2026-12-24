@@ -78,7 +78,6 @@ import com.wa.beastclient.ui.theme.WuppRadius
 import androidx.compose.ui.res.stringResource
 
 /** A message that couldn't be sent (same red as the call screen's hang-up). */
-internal val NotSentRed = Color(0xFFE53935)
 
 private const val DELETED_MARK_FADE_MS = 220
 
@@ -562,7 +561,7 @@ fun DeliveryTickIcon(
         Icon(
             imageVector = Icons.Rounded.ErrorOutline,
             contentDescription = stringResource(R.string.message_not_sent),
-            tint = NotSentRed,
+            tint = colors.antiDeleteRed,
             modifier = modifier.size(width = 17.dp, height = 13.dp)
         )
         return

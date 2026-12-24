@@ -432,7 +432,7 @@ fun CallBackConfirmSheet(
     val colors = LocalWaColors.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF121518) else colors.elevatedBar
+        containerColor = colors.sheetSurface
     ) {
         CallBackSheetContent(name = name, preferVideo = preferVideo, avatar = avatar, onCall = onCall)
     }

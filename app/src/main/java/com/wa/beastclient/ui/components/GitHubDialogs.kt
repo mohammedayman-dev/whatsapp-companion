@@ -400,7 +400,7 @@ fun AppUpdateDialog(
     ModalBottomSheet(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         sheetState = sheetState,
-        containerColor = colors.appSurface,
+        containerColor = colors.sheetSurface,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {

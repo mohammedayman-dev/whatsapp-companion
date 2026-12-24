@@ -212,6 +212,8 @@ data class WaColors(
     val chatCanvas: Color,
     val appSurface: Color,
     val elevatedBar: Color,
+    /** The one colour every bottom sheet uses. It follows the bar colour unless a theme says otherwise. */
+    val sheetSurface: Color = elevatedBar,
     val outgoingBubble: Color,
     val incomingBubble: Color,
     val accentGreen: Color,

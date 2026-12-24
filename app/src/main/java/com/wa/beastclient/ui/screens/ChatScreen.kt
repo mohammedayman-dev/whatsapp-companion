@@ -289,7 +289,6 @@ import com.wa.beastclient.core.linkpreview.LinkPreviewData
 import com.wa.beastclient.core.linkpreview.LinkPreviewFetcher
 import com.wa.beastclient.core.service.OutboxStatus
 import com.wa.beastclient.core.service.WaRealtimeService
-import com.wa.beastclient.ui.components.NotSentRed
 import com.wa.beastclient.data.db.ChatEntity
 import com.wa.beastclient.data.db.MessageEntity
 import com.wa.beastclient.data.db.MessageReactionEntity
@@ -4926,7 +4925,7 @@ fun ChatScreen(
                     enter = fadeIn(trayMotion.fastEffectsSpec()) + expandVertically(trayMotion.fastSpatialSpec()),
                     exit = fadeOut(trayMotion.fastEffectsSpec()) + shrinkVertically(trayMotion.fastSpatialSpec())
                 ) {
-                    val sheetBg = if (colors.isDark) Color(0xFF0A0C0E) else colors.appSurface
+                    val sheetBg = colors.sheetSurface
                     val tileBg = if (colors.isDark) Color(0xFF161A1D) else Color(0xFFF0F3F6)
                     val tileBorder = if (colors.isDark) Color(0xFF23282D) else Color(0xFFE1E6EB)
                     val labelColor = if (colors.isDark) Color(0xFFB8C0C7) else colors.textSecondary
@@ -5690,7 +5689,7 @@ fun ChatScreen(
                 selectedEmojiFilter = null
             }
         }
-        val sheetBg = if (colors.isDark) Color(0xFF121518) else colors.elevatedBar
+        val sheetBg = colors.sheetSurface
         val chipBg = if (colors.isDark) Color(0xFF252A2E) else colors.pillInactiveBg
         val chipSelectedBg = if (colors.isDark) Color(0xFF353C42) else colors.pillActiveBg
 
@@ -10177,7 +10176,7 @@ private fun GroupParticipantActionSheet(
     onOpenContactInfo: () -> Unit
 ) {
     val colors = LocalWaColors.current
-    val sheetBg = if (colors.isDark) Color(0xFF14181B) else colors.elevatedBar
+    val sheetBg = colors.sheetSurface
     val cardBg = if (colors.isDark) Color(0xFF1F2428) else colors.appSurface
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -10535,7 +10534,7 @@ private fun NotSentRetryPill(onClick: () -> Unit) {
                 .padding(horizontal = 6.dp)
                 .clip(CircleShape)
                 .background(if (colors.isDark) Color(0xE61E2327) else Color(0xF0FFFFFF))
-                .border(0.6.dp, NotSentRed.copy(alpha = 0.45f), CircleShape)
+                .border(0.6.dp, colors.antiDeleteRed.copy(alpha = 0.45f), CircleShape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -10544,12 +10543,12 @@ private fun NotSentRetryPill(onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Rounded.Refresh,
                 contentDescription = null,
-                tint = NotSentRed,
+                tint = colors.antiDeleteRed,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = stringResource(R.string.message_not_sent_tap_to_retry),
-                color = NotSentRed,
+                color = colors.antiDeleteRed,
                 fontSize = WuppTextSize.BodySmall,
                 fontWeight = FontWeight.Medium
             )

@@ -304,7 +304,7 @@ fun ContactQrCodeSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetBg = if (colors.isDark) Color(0xFF14181B) else colors.elevatedBar
+    val sheetBg = colors.sheetSurface
 
     var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     var scannedContact by remember { mutableStateOf<ParsedContactQr?>(null) }

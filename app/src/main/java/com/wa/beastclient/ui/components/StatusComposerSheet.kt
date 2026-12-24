@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.domain.security.AppLockManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,6 +102,7 @@ fun StatusComposerSheet(
     initialMode: StatusComposerMode,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalWaColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -152,7 +154,7 @@ fun StatusComposerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF141D22),
+        containerColor = colors.sheetSurface,
         contentColor = Color.White
     ) {
         Column(

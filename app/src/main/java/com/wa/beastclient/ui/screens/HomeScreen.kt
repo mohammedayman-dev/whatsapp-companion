@@ -7128,18 +7128,17 @@ private fun CommunityAvatarBox(
 private enum class SettingsCategory(
     @androidx.annotation.StringRes val labelRes: Int,
     @androidx.annotation.StringRes val subtitleRes: Int,
-    val icon: ImageVector,
-    val tintColor: Color? = null
+    val icon: ImageVector
 ) {
     ALL(R.string.settings_category_all_label, R.string.settings_category_all_subtitle, WuppGlyphs.CatAll),
     ACCOUNT(R.string.settings_category_account_label, R.string.settings_category_account_subtitle, WuppGlyphs.CatAccount),
-    PRIVACY(R.string.chat_privacy, R.string.settings_category_privacy_subtitle, WuppGlyphs.CatPrivacy, Color(0xFF38BDF8)),
-    CALLS(R.string.nav_calls, R.string.settings_category_calls_subtitle, WuppGlyphs.CatCalls, Color(0xFF10B981)),
-    MEDIA(R.string.settings_category_media_label, R.string.settings_category_media_subtitle, WuppGlyphs.CatMedia, Color(0xFFF59E0B)),
-    APPEARANCE(R.string.settings_category_appearance_label, R.string.settings_category_appearance_subtitle, WuppGlyphs.CatAppearance, Color(0xFFA855F7)),
-    ALERTS(R.string.first_install_setup_notifications, R.string.settings_category_alerts_subtitle, WuppGlyphs.CatAlerts, Color(0xFFEC4899)),
-    UPDATES(R.string.settings_category_updates_label, R.string.settings_category_updates_subtitle, WuppGlyphs.CatUpdates, Color(0xFF06B6D4)),
-    BACKUP(R.string.settings_category_backup_label, R.string.settings_category_backup_subtitle, WuppGlyphs.CloudUp, Color(0xFF8B5CF6));
+    PRIVACY(R.string.chat_privacy, R.string.settings_category_privacy_subtitle, WuppGlyphs.CatPrivacy),
+    CALLS(R.string.nav_calls, R.string.settings_category_calls_subtitle, WuppGlyphs.CatCalls),
+    MEDIA(R.string.settings_category_media_label, R.string.settings_category_media_subtitle, WuppGlyphs.CatMedia),
+    APPEARANCE(R.string.settings_category_appearance_label, R.string.settings_category_appearance_subtitle, WuppGlyphs.CatAppearance),
+    ALERTS(R.string.first_install_setup_notifications, R.string.settings_category_alerts_subtitle, WuppGlyphs.CatAlerts),
+    UPDATES(R.string.settings_category_updates_label, R.string.settings_category_updates_subtitle, WuppGlyphs.CatUpdates),
+    BACKUP(R.string.settings_category_backup_label, R.string.settings_category_backup_subtitle, WuppGlyphs.CloudUp);
 
     val label: String get() = appString(labelRes)
 
@@ -7324,7 +7323,7 @@ private fun ToolsVaultTab(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!isSearching && selectedCategory != SettingsCategory.ALL) {
-                val sectionTint = selectedCategory.tintColor ?: colors.accentGreen
+                val sectionTint = colors.accentGreen
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

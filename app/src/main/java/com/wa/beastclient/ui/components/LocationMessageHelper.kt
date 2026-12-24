@@ -434,7 +434,7 @@ fun ShareLocationSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetBg = if (colors.isDark) Color(0xFF14181B) else colors.elevatedBar
+    val sheetBg = colors.sheetSurface
 
     var isFetchingGps by remember { mutableStateOf(false) }
     var isSearchingPlace by remember { mutableStateOf(false) }
