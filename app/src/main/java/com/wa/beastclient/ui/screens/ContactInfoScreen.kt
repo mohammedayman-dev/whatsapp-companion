@@ -768,7 +768,10 @@ fun ContactInfoScreen(
                                 icon = Icons.Rounded.GraphicEq,
                                 label = appString(R.string.contact_info_voice_chat),
                                 onClick = {
-                                    Toast.makeText(context, appString(R.string.contact_info_voice_chat_requires_official_whatsapp_app), Toast.LENGTH_SHORT).show()
+                                    callLauncher.call(
+                                        CallTarget(chatJid, chatTitle, chat?.avatarPath, isGroup = true),
+                                        isVideo = false
+                                    )
                                 },
                                 modifier = Modifier.weight(1f)
                             )
