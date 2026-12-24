@@ -154,10 +154,10 @@ fun FullScreenMediaViewer(
     onQuickReaction: ((MessageEntity, String) -> Unit)? = null,
     gallery: List<MessageEntity> = emptyList(),
     senderDisplayNameFor: (MessageEntity) -> String = { senderDisplayName },
-    val colors = LocalWaColors.current
     /** Where the tapped bubble is on screen. The photo grows out of it and shrinks back on close. */
     originBounds: androidx.compose.ui.geometry.Rect? = null
 ) {
+    val colors = LocalWaColors.current
     val pages = remember(msg.id, gallery) { resolveLightboxPages(msg, gallery) }
     val pagerState = rememberPagerState(
         initialPage = resolveLightboxStartIndex(pages, msg.id),
