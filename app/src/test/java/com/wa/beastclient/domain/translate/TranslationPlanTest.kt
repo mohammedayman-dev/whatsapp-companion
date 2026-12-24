@@ -18,7 +18,7 @@ class TranslationPlanTest {
         val plan = planTranslation(
             text = "Good morning, see you at nine",
             target = "ar",
-            guess = ScriptGuess.Latin,
+            detectedTag = "en",
             deviceLanguage = "ar"
         )
 
@@ -30,7 +30,7 @@ class TranslationPlanTest {
         val plan = planTranslation(
             text = "صباح الخير",
             target = "ar",
-            guess = ScriptGuess.Certain("ar"),
+            detectedTag = "ar",
             deviceLanguage = "ar"
         )
 
@@ -42,7 +42,7 @@ class TranslationPlanTest {
         val plan = planTranslation(
             text = "Kaixo mundua",
             target = "en",
-            guess = ScriptGuess.Certain("xx"),
+            detectedTag = "xx",
             deviceLanguage = "en"
         )
 
@@ -50,37 +50,34 @@ class TranslationPlanTest {
     }
 
     @Test
-    fun `latin letters translate from english into another language`() {
+    fun `when detection is unsure the phone's language is the fallback`() {
         val plan = planTranslation(
             text = "ok",
-            target = "ar",
-            guess = ScriptGuess.Latin,
+            target = "en",
+            detectedTag = null,
             deviceLanguage = "ar"
         )
 
-        assertEquals(TranslationPlan.Translate(source = "en", target = "ar"), plan)
+        assertEquals(TranslationPlan.Translate(source = "ar", target = "en"), plan)
     }
 
     @Test
-    fun `latin letters into english still get an attempt from a source that is not the target`() {
-        // There is no honest way to tell an English message from a French one by its letters, so
-        // the attempt happens from a language that is not the target, and an answer that comes
-        // back unchanged is turned into "could not tell" by the manager.
+    fun `an unsure detection on a phone that speaks the target says it could not tell`() {
         val plan = planTranslation(
-            text = "bonjour tout le monde",
-            target = "en",
-            guess = ScriptGuess.Latin,
+            text = "ok",
+            target = "ar",
+            detectedTag = "und",
             deviceLanguage = "ar"
         )
 
-        assertEquals(TranslationPlan.Translate(source = "fr", target = "en"), plan)
+        assertEquals(TranslationPlan.Undetectable, plan)
     }
 
     @Test
     fun `a blank body has nothing to translate`() {
         assertEquals(
             TranslationPlan.Empty,
-            planTranslation(text = "   ", target = "en", guess = ScriptGuess.NoLetters, deviceLanguage = "ar")
+            planTranslation(text = "   ", target = "en", detectedTag = "ar", deviceLanguage = "ar")
         )
     }
 }
