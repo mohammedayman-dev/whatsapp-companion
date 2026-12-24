@@ -66,6 +66,7 @@ import com.wa.beastclient.ui.components.TelegramCommunityDialog
 import com.wa.beastclient.ui.components.openTelegramCommunity
 import com.wa.beastclient.ui.components.shouldHighlightTelegramInSettings
 import com.wa.beastclient.ui.components.shouldPromptTelegramCommunity
+import com.wa.beastclient.ui.screens.DowngradeBlockingScreen
 import com.wa.beastclient.ui.screens.ChatScreen
 import com.wa.beastclient.ui.screens.ContactInfoScreen
 import com.wa.beastclient.ui.screens.FirstInstallSetupScreen
@@ -253,11 +254,14 @@ open class MainActivity : FragmentActivity() {
 
         val setupPrefs = getSharedPreferences("wupp_setup_prefs", Context.MODE_PRIVATE)
         val initialSetupDone = setupPrefs.getBoolean("setup_completed_v1", false)
+        // A database written by a newer build is never opened, so nothing below may start the
+        // service or touch the DAO; the blocking screen in setContent is the whole app.
+        val downgradeStoredVersion = com.wa.beastclient.data.db.WaUiDatabase.downgradeBlock(this)
         CallStateManager.init(applicationContext)
-        if (initialSetupDone && Whatsbridge.isNativeLoaded) {
+        if (downgradeStoredVersion == null && initialSetupDone && Whatsbridge.isNativeLoaded) {
             WaRealtimeService.ensureStarted(this)
         }
-        if (initialSetupDone) {
+        if (downgradeStoredVersion == null && initialSetupDone) {
             com.wa.beastclient.domain.stealth.HistorySessionCleaner.onUiCreated(
                 this,
                 freshStart = savedInstanceState == null,
@@ -266,6 +270,18 @@ open class MainActivity : FragmentActivity() {
         }
 
         setContent {
+            if (downgradeStoredVersion != null) {
+                WuppTheme(
+                    themeMode = com.wa.beastclient.ui.theme.WuppThemeMode.AMOLED,
+                    assetManager = assets
+                ) {
+                    DowngradeBlockingScreen(
+                        storedVersion = downgradeStoredVersion,
+                        buildVersion = com.wa.beastclient.data.db.WaUiDatabase.buildSchemaVersion()
+                    )
+                }
+                return@setContent
+            }
             val isNativeLoaded = remember { Whatsbridge.isNativeLoaded }
             if (!isNativeLoaded) {
                 WuppTheme(
@@ -806,7 +822,9 @@ open class MainActivity : FragmentActivity() {
         CallStateManager.onAppForegroundChanged(true)
         val setupDone = getSharedPreferences("wupp_setup_prefs", Context.MODE_PRIVATE)
             .getBoolean("setup_completed_v1", false)
-        if (setupDone && Whatsbridge.isNativeLoaded) {
+        if (setupDone && Whatsbridge.isNativeLoaded &&
+            com.wa.beastclient.data.db.WaUiDatabase.downgradeBlock(this) == null
+        ) {
             WaRealtimeService.ensureStarted(this)
             lifecycleScope.launch {
                 WuppUpdater.onAppOpened(this@MainActivity)

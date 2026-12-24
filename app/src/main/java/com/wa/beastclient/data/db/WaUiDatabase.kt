@@ -244,6 +244,19 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
+        /** The schema version this build was compiled against. */
+        fun buildSchemaVersion(): Int = SCHEMA_VERSION
+
+        /**
+         * The version on disk when it is newer than this build, otherwise null. Cheap enough to
+         * call before the database is opened: it reads one integer out of the file header.
+         */
+        fun downgradeBlock(context: Context): Int? {
+            AccountManager.init(context)
+            val stored = storedVersionOf(AccountManager.roomDatabaseFile(context))
+            return if (stored > SCHEMA_VERSION) stored else null
+        }
+
         /** The schema version already on disk, or 0 when there is no file yet. */
         private fun storedVersionOf(databaseFile: File): Int {
             if (!databaseFile.exists()) return 0
@@ -266,17 +279,16 @@ abstract class WaUiDatabase : RoomDatabase() {
                 val databaseFile = AccountManager.roomDatabaseFile(context)
                 val storedVersion = storedVersionOf(databaseFile)
                 if (storedVersion > SCHEMA_VERSION) {
-                    // Downgrade: the file was written by a newer build than this one. There is no
-                    // way back down through the migrations, and the build-over-build testing this
-                    // app goes through would make a hard failure look like a broken app, so this
-                    // one case recreates the database and says so in the log. Do NOT read this as
-                    // permission to add a general destructive fallback: a missing migration on a
-                    // forward upgrade must still throw and name the migration it wanted.
-                    com.wa.beastclient.core.logging.AppLogManager.log(
-                        "WARN",
-                        "Database",
-                        "the stored database is version $storedVersion and this build is version " +
-                            "$SCHEMA_VERSION: the app was downgraded, so the database was recreated empty"
+                    // Downgrade: the file on this phone was written by a newer build. Losing chats
+                    // to a downgrade is worse than a build that refuses to start, and the person
+                    // who downgraded is the person who can install the newer build again. So the
+                    // file is left untouched: never opened, never deleted, never recreated. The
+                    // app shows the blocking screen instead (DowngradeBlockingScreen). Do not add
+                    // a destructive fallback here for any reason; a forward upgrade with a missing
+                    // migration still throws and names the migration it wanted.
+                    throw IllegalStateException(
+                        "refusing to open a database written by a newer build " +
+                            "(on disk $storedVersion, this build $SCHEMA_VERSION)"
                     )
                 }
                 INSTANCE ?: Room.databaseBuilder(
@@ -314,10 +326,6 @@ abstract class WaUiDatabase : RoomDatabase() {
                             runCatching { db.query("PRAGMA synchronous = NORMAL;").use { it.moveToFirst() } }
                         }
                     })
-                    // Only the downgrade case may destroy: a newer file cannot be migrated down,
-                    // and a crash there reads as a broken app. A forward upgrade with a missing
-                    // migration still throws, naming the migration it wanted.
-                    .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                     .also { INSTANCE = it }
             }

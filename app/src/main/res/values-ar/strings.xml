@@ -2389,4 +2389,7 @@
     <string name="chat_set_picture">تعيين صورة</string>
     <string name="chat_change_picture">تغيير الصورة</string>
     <string name="chat_picture_failed">تعذر استخدام هذه الصورة</string>
+    <string name="db_downgrade_title">هذه النسخة أقدم من بيانات التطبيق</string>
+    <string name="db_downgrade_body">دردشاتك بأمان ولم يُحذف منها شيء. بيانات التطبيق كُتبت بنسخة أحدث، وهذه النسخة لا تستطيع فتحها. ثبّت أحدث نسخة من Wupp لتفتحها مرة أخرى.</string>
+    <string name="db_downgrade_versions">بيانات التطبيق: الإصدار %1$d. هذه النسخة: الإصدار %2$d.</string>
 </resources>

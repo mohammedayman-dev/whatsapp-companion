@@ -58,7 +58,11 @@ class WaBeastApp : Application(), SingletonImageLoader.Factory {
         com.wa.beastclient.domain.scheduling.ScheduledMessageManager.init(this)
         // App scope, not the chat screen: any entry point may ask for a translation.
         com.wa.beastclient.domain.translate.MessageTranslationManager.init(this)
-        WaUiDatabase.getInstance(this)
+        // A database written by a newer build is never opened; MainActivity shows the blocking
+        // screen instead, and this init would otherwise throw before that screen could appear.
+        if (WaUiDatabase.downgradeBlock(this) == null) {
+            WaUiDatabase.getInstance(this)
+        }
     }
 
     /**
