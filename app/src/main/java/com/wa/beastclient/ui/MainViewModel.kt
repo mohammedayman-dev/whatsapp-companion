@@ -1727,6 +1727,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         emptyList()
     }
 
+    /**
+     * Creates a group and makes sure its chat row exists, so opening it right away shows the new
+     * chat instead of an empty screen. The result carries the refusal, if there was one, so the
+     * sheet that asked can say what happened.
+     */
+    suspend fun createGroup(
+        subject: String,
+        participants: List<String>
+    ): com.wa.beastclient.domain.groups.GroupResult<com.wa.beastclient.domain.groups.CreatedGroup> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            val result = com.wa.beastclient.domain.groups.groupOperations.createGroup(subject, participants)
+            if (result is com.wa.beastclient.domain.groups.GroupResult.Ok) {
+                val group = result.value
+                dao.upsertSyncedGroups(
+                    listOf(
+                        ChatEntity(
+                            jid = group.jid,
+                            name = group.subject.ifBlank { group.jid.substringBefore("@") },
+                            isGroup = true
+                        )
+                    )
+                )
+            }
+            result
+        }
+
     suspend fun fetchGroupAdmins(groupJid: String): Set<String> = withContext(Dispatchers.IO) {
         val admins = WaRealtimeService.getGroupAdminJids(groupJid)
         if (admins.isNotEmpty()) {

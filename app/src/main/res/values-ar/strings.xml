@@ -2389,4 +2389,26 @@
     <string name="chat_set_picture">تعيين صورة</string>
     <string name="chat_change_picture">تغيير الصورة</string>
     <string name="chat_picture_failed">تعذر استخدام هذه الصورة</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">مجموعة جديدة</string>
+    <string name="group_create_subject_label">اسم المجموعة</string>
+    <string name="group_create_members_count">الأعضاء: %1$d</string>
+    <string name="group_create_search_people">ابحث عن أشخاص</string>
+    <string name="group_create_no_people">لا يوجد جهة اتصال تطابق هذا البحث</string>
+    <string name="group_create_pick_people">اختر شخصًا واحدًا على الأقل</string>
+    <string name="group_create_action">إنشاء</string>
+    <string name="group_create_busy">جارٍ الإنشاء</string>
+    <string name="group_subject_too_long">اسم المجموعة لا يزيد عن %1$d حرفًا</string>
+    <string name="group_cancel">إلغاء</string>
+    <string name="group_failure_not_admin">لا يستطيع فعل ذلك إلا مشرف المجموعة.</string>
+    <string name="group_failure_not_member">أنت لم تعد عضوًا في هذه المجموعة.</string>
+    <string name="group_failure_group_gone">هذه المجموعة لم تعد موجودة.</string>
+    <string name="group_failure_already_member">هذا الشخص موجود بالفعل في المجموعة.</string>
+    <string name="group_failure_not_connected">أنت غير متصل الآن.</string>
+    <string name="group_failure_rate_limited">واتساب يوقف تغييرات المجموعات لحظات. حاول بعد قليل.</string>
+    <string name="group_failure_invalid">راجع البيانات وحاول مرة أخرى.</string>
+    <string name="group_failure_conflict">شخص آخر غيّر هذا في نفس الوقت. حاول مرة أخرى.</string>
+    <string name="group_failure_refused">رفض واتساب ذلك.</string>
+    <string name="group_failure_unknown">لم ينجح ذلك.</string>
 </resources>

@@ -2283,4 +2283,26 @@
     <string name="chat_set_picture">Choisir une photo</string>
     <string name="chat_change_picture">Changer la photo</string>
     <string name="chat_picture_failed">Cette photo ne peut pas être utilisée</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">Nouveau groupe</string>
+    <string name="group_create_subject_label">Sujet du groupe</string>
+    <string name="group_create_members_count">Membres : %1$d</string>
+    <string name="group_create_search_people">Rechercher des personnes</string>
+    <string name="group_create_no_people">Aucun contact ne correspond à cette recherche</string>
+    <string name="group_create_pick_people">Choisissez au moins une personne</string>
+    <string name="group_create_action">Créer</string>
+    <string name="group_create_busy">Création</string>
+    <string name="group_subject_too_long">Le sujet est limité à %1$d caractères</string>
+    <string name="group_cancel">Annuler</string>
+    <string name="group_failure_not_admin">Seul un administrateur du groupe peut faire ça.</string>
+    <string name="group_failure_not_member">Vous ne faites plus partie de ce groupe.</string>
+    <string name="group_failure_group_gone">Ce groupe n\'existe plus.</string>
+    <string name="group_failure_already_member">Cette personne est déjà dans le groupe.</string>
+    <string name="group_failure_not_connected">Vous n\'êtes pas connecté en ce moment.</string>
+    <string name="group_failure_rate_limited">WhatsApp retient les changements de groupe un instant. Réessayez bientôt.</string>
+    <string name="group_failure_invalid">Vérifiez les informations et réessayez.</string>
+    <string name="group_failure_conflict">Quelqu\'un d\'autre l\'a modifié en même temps. Réessayez.</string>
+    <string name="group_failure_refused">WhatsApp a refusé.</string>
+    <string name="group_failure_unknown">Ça n\'a pas marché.</string>
 </resources>

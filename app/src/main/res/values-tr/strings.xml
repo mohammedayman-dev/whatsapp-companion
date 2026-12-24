@@ -2274,4 +2274,26 @@
     <string name="chat_set_picture">Fotoğraf seç</string>
     <string name="chat_change_picture">Fotoğrafı değiştir</string>
     <string name="chat_picture_failed">Bu fotoğraf kullanılamadı</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">Yeni grup</string>
+    <string name="group_create_subject_label">Grup konusu</string>
+    <string name="group_create_members_count">Üyeler: %1$d</string>
+    <string name="group_create_search_people">Kişi ara</string>
+    <string name="group_create_no_people">Bu aramayla eşleşen kişi yok</string>
+    <string name="group_create_pick_people">En az bir kişi seç</string>
+    <string name="group_create_action">Oluştur</string>
+    <string name="group_create_busy">Oluşturuluyor</string>
+    <string name="group_subject_too_long">Konu en fazla %1$d karakter olabilir</string>
+    <string name="group_cancel">Vazgeç</string>
+    <string name="group_failure_not_admin">Bunu yalnızca grup yöneticisi yapabilir.</string>
+    <string name="group_failure_not_member">Artık bu grupta değilsin.</string>
+    <string name="group_failure_group_gone">O grup artık yok.</string>
+    <string name="group_failure_already_member">Bu kişi zaten grupta.</string>
+    <string name="group_failure_not_connected">Şu anda bağlı değilsin.</string>
+    <string name="group_failure_rate_limited">WhatsApp grup değişikliklerini bir an bekletiyor. Birazdan tekrar dene.</string>
+    <string name="group_failure_invalid">Bilgileri kontrol edip tekrar dene.</string>
+    <string name="group_failure_conflict">Bunu aynı anda başka biri değiştirdi. Tekrar dene.</string>
+    <string name="group_failure_refused">WhatsApp bunu reddetti.</string>
+    <string name="group_failure_unknown">Bu işe yaramadı.</string>
 </resources>
