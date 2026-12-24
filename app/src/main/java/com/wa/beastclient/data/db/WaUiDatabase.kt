@@ -283,7 +283,8 @@ abstract class WaUiDatabase : RoomDatabase() {
                             runCatching { db.query("PRAGMA synchronous = NORMAL;").use { it.moveToFirst() } }
                         }
                     })
-                    .fallbackToDestructiveMigration()
+                    // Deliberately no fallbackToDestructiveMigration: a missing migration must
+                    // throw and be fixed, not silently delete every chat on his phone.
                     .build()
                     .also { INSTANCE = it }
             }

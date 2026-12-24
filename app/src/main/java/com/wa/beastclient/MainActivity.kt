@@ -816,11 +816,27 @@ open class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        // A draft typed a moment before leaving is still only in memory.
+        com.wa.beastclient.domain.drafts.ChatDraftManager.flushDrafts()
         AppLockManager.onAppBackgrounded()
         WaRealtimeService.isUiForeground = false
         CallStateManager.onAppForegroundChanged(false)
         WuppUpdater.onAppBackgrounded()
         com.wa.beastclient.domain.stealth.HistorySessionCleaner.markUiStopped(this)
+    }
+
+    /**
+     * Downloaded translation models sit in native memory. When the system says memory is tight,
+     * give the engines back instead of waiting for the process to be killed.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        val tight = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+        if (tight) {
+            com.wa.beastclient.domain.translate.MessageTranslationManager.releaseEngines("memory pressure $level")
+        }
     }
 }
 

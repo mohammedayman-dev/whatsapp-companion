@@ -122,7 +122,9 @@ object MessageTranslationManager {
     private lateinit var appContext: Context
     private lateinit var prefs: SharedPreferences
     private lateinit var cache: TranslationCacheStore
-    private val translators = mutableMapOf<String, Translator>()
+    /** Four pairs is more than a conversation needs; the rest are closed rather than kept. */
+    private const val MAX_CACHED_TRANSLATORS = 4
+    private val translators = TranslatorCache<Translator>(MAX_CACHED_TRANSLATORS)
     private val identifier by lazy { LanguageIdentification.getClient() }
     private val flushHandler = Handler(Looper.getMainLooper())
     @Volatile private var flushScheduled = false
@@ -418,19 +420,32 @@ object MessageTranslationManager {
 
     /** The engine for one language pair, or null when ML Kit cannot hand one over. */
     private fun translatorFor(source: String, target: String): Translator? = runCatching {
-        synchronized(translators) {
-            translators.getOrPut("$source>$target") {
-                Translation.getClient(
-                    TranslatorOptions.Builder()
-                        .setSourceLanguage(source)
-                        .setTargetLanguage(target)
-                        .build()
-                )
+        val key = "$source>$target"
+        translators.get(key) ?: Translation.getClient(
+            TranslatorOptions.Builder()
+                .setSourceLanguage(source)
+                .setTargetLanguage(target)
+                .build()
+        ).also { engine ->
+            translators.put(key, engine).forEach { pushed ->
+                runCatching { pushed.close() }
+                logTranslate("closed the $key cache neighbour to free native memory")
             }
         }
     }.onFailure {
         logMlKitFailure("the engine for $source>$target is unavailable", it)
     }.getOrNull()
+
+    /**
+     * Gives every engine back. Downloaded models are the heaviest thing this app keeps in native
+     * memory, and they are cheap to hand out again when a translation is actually asked for.
+     */
+    fun releaseEngines(reason: String) {
+        val released = translators.clear()
+        if (released.isEmpty()) return
+        released.forEach { engine -> runCatching { engine.close() } }
+        logTranslate("released ${released.size} translation engine(s): $reason")
+    }
 
     /** Fetches the model the first time this pair is used; later calls return at once. */
     private suspend fun Translator.ensureModelReady() {
