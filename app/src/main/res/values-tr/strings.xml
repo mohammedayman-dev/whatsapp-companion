@@ -2296,4 +2296,29 @@
     <string name="group_failure_conflict">Bunu aynı anda başka biri değiştirdi. Tekrar dene.</string>
     <string name="group_failure_refused">WhatsApp bunu reddetti.</string>
     <string name="group_failure_unknown">Bu işe yaramadı.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Üye ekle</string>
+    <string name="group_add_members_action">Ekle</string>
+    <string name="group_no_new_people">Tanıdıklarının hepsi zaten bu grupta</string>
+    <string name="group_added_n">%1$d kişi eklendi</string>
+    <string name="group_removed_n">%1$d kişi çıkarıldı</string>
+    <string name="group_promoted_n">%1$d kişi yönetici yapıldı</string>
+    <string name="group_demoted_n">%1$d kişinin yöneticiliği alındı</string>
+    <string name="group_added_partial">%1$d eklendi, %2$d reddedildi</string>
+    <string name="group_removed_partial">%1$d çıkarıldı, %2$d reddedildi</string>
+    <string name="group_promoted_partial">%1$d yönetici yapıldı, %2$d reddedildi</string>
+    <string name="group_demoted_partial">%1$d yöneticilikten alındı, %2$d reddedildi</string>
+    <string name="group_make_admin">Grup yöneticisi yap</string>
+    <string name="group_dismiss_admin">Yöneticiliği al</string>
+    <string name="group_remove_member">Gruptan çıkar</string>
+    <string name="group_leave_group">Gruptan ayrıl</string>
+    <string name="group_remove_confirm_title">%1$s çıkarılsın mı?</string>
+    <string name="group_remove_confirm_body">Gruptan çıkarılacak ve grubun mesajlarını artık almayacak.</string>
+    <string name="group_confirm_remove">Çıkar</string>
+    <string name="group_leave_confirm_title">Gruptan ayrılınsın mı?</string>
+    <string name="group_leave_confirm_body">Bu gruptan mesaj almayı bırakacaksın ve sohbet bu telefondan silinecek.</string>
+    <string name="group_confirm_leave">Ayrıl</string>
+    <string name="group_left">Gruptan ayrıldın</string>
+    <string name="group_leave_needs_admin">Ayrılmadan önce başka birini yönetici yap.</string>
 </resources>

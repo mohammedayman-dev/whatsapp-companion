@@ -1728,6 +1728,80 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Adds people to a group. The answer names who went in and who was refused, so the screen can
+     * say which it was instead of closing on a silent success.
+     */
+    suspend fun addGroupParticipants(
+        groupJid: String,
+        participants: List<String>
+    ): com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            com.wa.beastclient.domain.groups.groupOperations.addParticipants(groupJid, participants)
+        }
+
+    suspend fun removeGroupParticipant(
+        groupJid: String,
+        participantJid: String
+    ): com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            com.wa.beastclient.domain.groups.groupOperations.removeParticipants(groupJid, listOf(participantJid))
+        }
+
+    suspend fun promoteGroupMember(
+        groupJid: String,
+        participantJid: String
+    ): com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            com.wa.beastclient.domain.groups.groupOperations.promoteParticipants(groupJid, listOf(participantJid))
+        }
+
+    suspend fun demoteGroupMember(
+        groupJid: String,
+        participantJid: String
+    ): com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            com.wa.beastclient.domain.groups.groupOperations.demoteParticipants(groupJid, listOf(participantJid))
+        }
+
+    /**
+     * Leaves the group and drops its chat row, so the chat does not sit in the list afterwards
+     * as an empty shell that cannot be opened.
+     */
+    suspend fun leaveGroup(groupJid: String): com.wa.beastclient.domain.groups.GroupResult<Unit> =
+        withContext(Dispatchers.IO) {
+            if (stealthConfig.value.offlineMode) {
+                return@withContext com.wa.beastclient.domain.groups.GroupResult.Failed(
+                    com.wa.beastclient.domain.groups.GroupFailure.NOT_CONNECTED
+                )
+            }
+            val result = com.wa.beastclient.domain.groups.groupOperations.leaveGroup(groupJid)
+            if (result is com.wa.beastclient.domain.groups.GroupResult.Ok) {
+                dao.deleteChatRow(groupJid)
+            }
+            result
+        }
+
+    /**
      * Creates a group and makes sure its chat row exists, so opening it right away shows the new
      * chat instead of an empty screen. The result carries the refusal, if there was one, so the
      * sheet that asked can say what happened.

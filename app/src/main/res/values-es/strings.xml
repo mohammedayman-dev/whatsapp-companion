@@ -2301,4 +2301,29 @@
     <string name="group_failure_conflict">Otra persona lo cambió al mismo tiempo. Inténtalo otra vez.</string>
     <string name="group_failure_refused">WhatsApp lo rechazó.</string>
     <string name="group_failure_unknown">No funcionó.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Añadir miembros</string>
+    <string name="group_add_members_action">Añadir</string>
+    <string name="group_no_new_people">Todos tus contactos ya están en este grupo</string>
+    <string name="group_added_n">Añadidos: %1$d</string>
+    <string name="group_removed_n">Eliminados: %1$d</string>
+    <string name="group_promoted_n">Administradores nuevos: %1$d</string>
+    <string name="group_demoted_n">Administradores retirados: %1$d</string>
+    <string name="group_added_partial">Añadidos %1$d, rechazados %2$d</string>
+    <string name="group_removed_partial">Eliminados %1$d, rechazados %2$d</string>
+    <string name="group_promoted_partial">Hechos admin %1$d, rechazados %2$d</string>
+    <string name="group_demoted_partial">Retirados %1$d, rechazados %2$d</string>
+    <string name="group_make_admin">Hacer administrador</string>
+    <string name="group_dismiss_admin">Quitar administración</string>
+    <string name="group_remove_member">Eliminar del grupo</string>
+    <string name="group_leave_group">Salir del grupo</string>
+    <string name="group_remove_confirm_title">¿Eliminar a %1$s?</string>
+    <string name="group_remove_confirm_body">Saldrá del grupo y dejará de recibir sus mensajes.</string>
+    <string name="group_confirm_remove">Eliminar</string>
+    <string name="group_leave_confirm_title">¿Salir del grupo?</string>
+    <string name="group_leave_confirm_body">Dejarás de recibir mensajes de este grupo y el chat se borra de este teléfono.</string>
+    <string name="group_confirm_leave">Salir</string>
+    <string name="group_left">Has salido del grupo</string>
+    <string name="group_leave_needs_admin">Haz administrador a otra persona antes de salir.</string>
 </resources>

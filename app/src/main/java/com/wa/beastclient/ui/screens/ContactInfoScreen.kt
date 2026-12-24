@@ -47,6 +47,11 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Clear
@@ -413,6 +418,13 @@ fun ContactInfoScreen(
     var mediaViewerTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var fallbackPdfTarget by remember { mutableStateOf<Pair<File, String>?>(null) }
     var activeMemberActionTarget by remember { mutableStateOf<MemberActionTarget?>(null) }
+    // Group management: who is being removed, the sheet that adds people, and what is in flight.
+    var groupMemberBusy by remember { mutableStateOf(false) }
+    var showAddMembersSheet by remember { mutableStateOf(false) }
+    var pendingRemoveTarget by remember { mutableStateOf<MemberActionTarget?>(null) }
+    var showLeaveGroupConfirm by remember { mutableStateOf(false) }
+    var groupMemberFailure by remember { mutableStateOf<com.wa.beastclient.domain.groups.GroupFailure?>(null) }
+    val groupScope = rememberCoroutineScope()
 
     // Group participants & admin resolution
     var groupParticipants by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -427,6 +439,82 @@ fun ContactInfoScreen(
     val chatsByJid = remember(allChats) { allChats.associateBy { it.jid } }
     val contactsByJid = remember(allContacts) { allContacts.associateBy { it.jid } }
     val lidToPn = com.wa.beastclient.core.service.WaRealtimeService.persistedLidToPn
+
+    // Whether the person using the phone is an admin here. Every group action below is offered
+    // only when this is true, so a member is not shown buttons WhatsApp would refuse.
+    val selfIsAdmin = remember(groupAdmins, bridgeStatus.ownJid, bridgeStatus.ownLid) {
+        groupAdmins.contains("me") ||
+            groupAdmins.any { it.contains("me@") } ||
+            (bridgeStatus.ownJid.isNotBlank() && isGroupMemberAdmin(bridgeStatus.ownJid, bridgeStatus.ownJid, null, groupAdmins)) ||
+            (bridgeStatus.ownLid.isNotBlank() && isGroupMemberAdmin(bridgeStatus.ownLid, bridgeStatus.ownJid, null, groupAdmins))
+    }
+    // Admins are listed by both their hidden id and their phone id, so count people, not strings.
+    val adminCount = remember(groupAdmins) {
+        groupAdmins.map { it.substringBefore("@") }.filter { it.isNotBlank() }.distinct().size
+    }
+
+    /** Runs one member change, then says what happened and refreshes the member list. */
+    val performMemberChange: (
+        com.wa.beastclient.domain.groups.GroupChangeKind,
+        suspend () -> com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>>
+    ) -> Unit = { kind, operation ->
+        if (!groupMemberBusy) {
+            groupMemberBusy = true
+            groupMemberFailure = null
+            groupScope.launch {
+                val result = operation()
+                groupMemberBusy = false
+                when (result) {
+                    is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                        groupParticipants = viewModel.fetchGroupParticipants(chatJid)
+                        groupAdmins = viewModel.fetchGroupAdmins(chatJid)
+                        Toast.makeText(
+                            context,
+                            com.wa.beastclient.ui.components.groupChangeMessage(
+                                kind,
+                                com.wa.beastclient.domain.groups.summarizeParticipantChanges(result.value)
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    is com.wa.beastclient.domain.groups.GroupResult.Failed -> {
+                        groupMemberFailure = result.failure
+                        Toast.makeText(
+                            context,
+                            com.wa.beastclient.ui.components.groupFailureMessage(result.failure),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Leaves the group and closes the screen, because there is no group left to show. */
+    val performLeaveGroup: () -> Unit = {
+        if (!groupMemberBusy) {
+            groupMemberBusy = true
+            groupMemberFailure = null
+            groupScope.launch {
+                val result = viewModel.leaveGroup(chatJid)
+                groupMemberBusy = false
+                when (result) {
+                    is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                        Toast.makeText(context, appString(R.string.group_left), Toast.LENGTH_SHORT).show()
+                        onBack()
+                    }
+                    is com.wa.beastclient.domain.groups.GroupResult.Failed -> {
+                        groupMemberFailure = result.failure
+                        Toast.makeText(
+                            context,
+                            com.wa.beastclient.ui.components.groupFailureMessage(result.failure),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
 
     val otherParticipants = remember(groupParticipants, participantMeta, bridgeStatus.ownJid, bridgeStatus.ownLid) {
         groupParticipants
@@ -844,6 +932,21 @@ fun ContactInfoScreen(
                                     fontSize = WuppTextSize.Body,
                                     fontWeight = FontWeight.Medium
                                 )
+                                if (com.wa.beastclient.domain.groups.GroupPermissions.canAddParticipants(selfIsAdmin)) {
+                                    IconButton(
+                                        onClick = {
+                                            groupMemberFailure = null
+                                            showAddMembersSheet = true
+                                        },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PersonAdd,
+                                            contentDescription = appString(R.string.group_add_members_title),
+                                            tint = colors.textSecondary
+                                        )
+                                    }
+                                }
                                 IconButton(
                                     onClick = { isMemberSearchActive = !isMemberSearchActive },
                                     modifier = Modifier.size(36.dp)
@@ -918,11 +1021,7 @@ fun ContactInfoScreen(
                                         fontSize = WuppTextSize.BodySmall
                                     )
                                 }
-                                val isSelfAdmin = groupAdmins.contains("me") ||
-                                    groupAdmins.any { it.contains("me@") } ||
-                                    (bridgeStatus.ownJid.isNotBlank() && isGroupMemberAdmin(bridgeStatus.ownJid, bridgeStatus.ownJid, null, groupAdmins)) ||
-                                    (bridgeStatus.ownLid.isNotBlank() && isGroupMemberAdmin(bridgeStatus.ownLid, bridgeStatus.ownJid, null, groupAdmins))
-                                if (isSelfAdmin) {
+                                if (selfIsAdmin) {
                                     AdminBadge(colors.accentGreen, colors.brightGreen)
                                 }
                             }
@@ -1782,6 +1881,7 @@ fun ContactInfoScreen(
         val pName = liveMeta?.savedName?.ifBlank { liveMeta.pushName }?.takeIf { it.isNotBlank() }
             ?: target.displayName
         val pAvatar = liveMeta?.avatarPath?.takeIf { it.isNotBlank() } ?: target.avatarPath
+        val targetIsAdmin = isGroupMemberAdmin(target.participantJid, pChatJid, liveMeta, groupAdmins)
 
         ModalBottomSheet(
             onDismissRequest = { activeMemberActionTarget = null },
@@ -1874,8 +1974,125 @@ fun ContactInfoScreen(
                         Text(appString(R.string.contact_info_voice_call, pName), color = colors.textPrimary, fontSize = WuppTextSize.BodyLarge)
                     }
                 }
+
+                if (com.wa.beastclient.domain.groups.GroupPermissions.canPromoteParticipant(selfIsAdmin, targetIsAdmin, false)) {
+                    MemberSheetAction(
+                        icon = Icons.Rounded.ArrowUpward,
+                        label = stringResource(R.string.group_make_admin),
+                        onClick = {
+                            activeMemberActionTarget = null
+                            performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.PROMOTE) {
+                                viewModel.promoteGroupMember(chatJid, pChatJid)
+                            }
+                        }
+                    )
+                }
+
+                if (com.wa.beastclient.domain.groups.GroupPermissions.canDemoteParticipant(selfIsAdmin, targetIsAdmin, false)) {
+                    MemberSheetAction(
+                        icon = Icons.Rounded.ArrowDownward,
+                        label = stringResource(R.string.group_dismiss_admin),
+                        onClick = {
+                            activeMemberActionTarget = null
+                            performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.DEMOTE) {
+                                viewModel.demoteGroupMember(chatJid, pChatJid)
+                            }
+                        }
+                    )
+                }
+
+                if (com.wa.beastclient.domain.groups.GroupPermissions.canRemoveParticipant(selfIsAdmin, targetIsAdmin, false)) {
+                    MemberSheetAction(
+                        icon = Icons.Rounded.PersonRemove,
+                        label = stringResource(R.string.group_remove_member),
+                        onClick = {
+                            activeMemberActionTarget = null
+                            pendingRemoveTarget = target
+                        }
+                    )
+                }
+
+                // Leaving is always allowed here, but the last admin is told what to do first
+                // instead of being sent a request WhatsApp will refuse.
+                val canLeaveNow = com.wa.beastclient.domain.groups.GroupPermissions.canLeaveGroup(selfIsAdmin, adminCount)
+                MemberSheetAction(
+                    icon = Icons.Rounded.Logout,
+                    label = stringResource(R.string.group_leave_group),
+                    onClick = {
+                        activeMemberActionTarget = null
+                        if (canLeaveNow) {
+                            showLeaveGroupConfirm = true
+                        } else {
+                            Toast.makeText(context, appString(R.string.group_leave_needs_admin), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                )
             }
         }
+    }
+
+    if (showAddMembersSheet) {
+        com.wa.beastclient.ui.components.GroupAddMembersSheet(
+            contacts = allContacts,
+            chats = allChats,
+            ownJid = bridgeStatus.ownJid,
+            existingJids = remember(groupParticipants, chatJid) { (groupParticipants + chatJid).toSet() },
+            busy = groupMemberBusy,
+            failure = groupMemberFailure,
+            onAdd = { people ->
+                performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.ADD) {
+                    viewModel.addGroupParticipants(chatJid, people)
+                }
+                showAddMembersSheet = false
+            },
+            onDismiss = { if (!groupMemberBusy) showAddMembersSheet = false }
+        )
+    }
+
+    pendingRemoveTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoveTarget = null },
+            containerColor = colors.elevatedBar,
+            title = { Text(appString(R.string.group_remove_confirm_title, target.displayName), color = colors.textPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.group_remove_confirm_body), color = colors.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRemoveTarget = null
+                    performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.REMOVE) {
+                        viewModel.removeGroupParticipant(chatJid, target.chatJid)
+                    }
+                }) {
+                    Text(appString(R.string.group_confirm_remove), color = colors.accentGreen, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemoveTarget = null }) {
+                    Text(appString(R.string.group_cancel), color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showLeaveGroupConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLeaveGroupConfirm = false },
+            containerColor = colors.elevatedBar,
+            title = { Text(stringResource(R.string.group_leave_confirm_title), color = colors.textPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.group_leave_confirm_body), color = colors.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLeaveGroupConfirm = false
+                    performLeaveGroup()
+                }) {
+                    Text(appString(R.string.group_confirm_leave), color = colors.accentGreen, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveGroupConfirm = false }) {
+                    Text(appString(R.string.group_cancel), color = colors.textSecondary)
+                }
+            }
+        )
     }
 
     deleteMediaSizeBytes?.let { bytes ->
@@ -2339,6 +2556,26 @@ private fun SettingsCard(
                     modifier = Modifier.size(19.dp)
                 )
             }
+        }
+    }
+}
+
+/** One action in a group member's sheet: an icon, a label, the whole row tappable. */
+@Composable
+private fun MemberSheetAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    val colors = LocalWaColors.current
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, null, tint = colors.accentGreen)
+            Text(label, color = colors.textPrimary, fontSize = WuppTextSize.BodyLarge)
         }
     }
 }

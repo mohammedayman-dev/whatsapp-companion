@@ -2305,4 +2305,29 @@
     <string name="group_failure_conflict">Qualcun altro l\'ha modificato nello stesso momento. Riprova.</string>
     <string name="group_failure_refused">WhatsApp l\'ha rifiutato.</string>
     <string name="group_failure_unknown">Non ha funzionato.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Aggiungi membri</string>
+    <string name="group_add_members_action">Aggiungi</string>
+    <string name="group_no_new_people">Tutti i tuoi contatti sono già in questo gruppo</string>
+    <string name="group_added_n">Aggiunti: %1$d</string>
+    <string name="group_removed_n">Rimossi: %1$d</string>
+    <string name="group_promoted_n">Nuovi amministratori: %1$d</string>
+    <string name="group_demoted_n">Amministratori rimossi: %1$d</string>
+    <string name="group_added_partial">Aggiunti %1$d, rifiutati %2$d</string>
+    <string name="group_removed_partial">Rimossi %1$d, rifiutati %2$d</string>
+    <string name="group_promoted_partial">Resi admin %1$d, rifiutati %2$d</string>
+    <string name="group_demoted_partial">Rimossi dagli admin %1$d, rifiutati %2$d</string>
+    <string name="group_make_admin">Rendi amministratore</string>
+    <string name="group_dismiss_admin">Togli amministrazione</string>
+    <string name="group_remove_member">Rimuovi dal gruppo</string>
+    <string name="group_leave_group">Esci dal gruppo</string>
+    <string name="group_remove_confirm_title">Rimuovere %1$s?</string>
+    <string name="group_remove_confirm_body">Uscirà dal gruppo e non riceverà più i suoi messaggi.</string>
+    <string name="group_confirm_remove">Rimuovi</string>
+    <string name="group_leave_confirm_title">Uscire dal gruppo?</string>
+    <string name="group_leave_confirm_body">Non riceverai più i messaggi di questo gruppo e la chat viene rimossa da questo telefono.</string>
+    <string name="group_confirm_leave">Esci</string>
+    <string name="group_left">Sei uscito dal gruppo</string>
+    <string name="group_leave_needs_admin">Rendi amministratore qualcun altro prima di uscire.</string>
 </resources>

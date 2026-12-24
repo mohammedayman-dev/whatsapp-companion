@@ -2305,4 +2305,29 @@
     <string name="group_failure_conflict">Quelqu\'un d\'autre l\'a modifié en même temps. Réessayez.</string>
     <string name="group_failure_refused">WhatsApp a refusé.</string>
     <string name="group_failure_unknown">Ça n\'a pas marché.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Ajouter des membres</string>
+    <string name="group_add_members_action">Ajouter</string>
+    <string name="group_no_new_people">Tous vos contacts sont déjà dans ce groupe</string>
+    <string name="group_added_n">%1$d ajouté(s)</string>
+    <string name="group_removed_n">%1$d retiré(s)</string>
+    <string name="group_promoted_n">%1$d nommé(s) administrateur(s)</string>
+    <string name="group_demoted_n">%1$d administrateur(s) retiré(s)</string>
+    <string name="group_added_partial">%1$d ajouté(s), %2$d refusé(s)</string>
+    <string name="group_removed_partial">%1$d retiré(s), %2$d refusé(s)</string>
+    <string name="group_promoted_partial">%1$d nommé(s) admin, %2$d refusé(s)</string>
+    <string name="group_demoted_partial">%1$d retiré(s) des admins, %2$d refusé(s)</string>
+    <string name="group_make_admin">Nommer administrateur</string>
+    <string name="group_dismiss_admin">Retirer l\'administration</string>
+    <string name="group_remove_member">Retirer du groupe</string>
+    <string name="group_leave_group">Quitter le groupe</string>
+    <string name="group_remove_confirm_title">Retirer %1$s ?</string>
+    <string name="group_remove_confirm_body">Cette personne quittera le groupe et ne recevra plus ses messages.</string>
+    <string name="group_confirm_remove">Retirer</string>
+    <string name="group_leave_confirm_title">Quitter le groupe ?</string>
+    <string name="group_leave_confirm_body">Vous ne recevrez plus les messages de ce groupe et la discussion est supprimée de ce téléphone.</string>
+    <string name="group_confirm_leave">Quitter</string>
+    <string name="group_left">Vous avez quitté le groupe</string>
+    <string name="group_leave_needs_admin">Nommez quelqu\'un d\'autre administrateur avant de partir.</string>
 </resources>
