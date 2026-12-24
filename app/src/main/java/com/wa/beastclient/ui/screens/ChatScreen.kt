@@ -8826,8 +8826,8 @@ internal fun ContextMenuActionRow(
     action: SelectionBarAction,
     label: String,
     tint: Color,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier

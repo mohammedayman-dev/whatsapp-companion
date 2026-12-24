@@ -62,7 +62,7 @@ enum class TranslationFailure {
 internal sealed interface TranslationPlan {
     data class Translate(val source: String, val target: String) : TranslationPlan
     data class AlreadyThere(val language: String) : TranslationPlan
-    data class Unsupported(val detectedTag: String) : TranslationPlan
+    data class Unsupported(val languageTag: String) : TranslationPlan
     data object Empty : TranslationPlan
 }
 
