@@ -66,7 +66,6 @@ import com.wa.beastclient.ui.components.TelegramCommunityDialog
 import com.wa.beastclient.ui.components.openTelegramCommunity
 import com.wa.beastclient.ui.components.shouldHighlightTelegramInSettings
 import com.wa.beastclient.ui.components.shouldPromptTelegramCommunity
-import com.wa.beastclient.ui.screens.DowngradeBlockingScreen
 import com.wa.beastclient.ui.screens.ChatScreen
 import com.wa.beastclient.ui.screens.ContactInfoScreen
 import com.wa.beastclient.ui.screens.FirstInstallSetupScreen
@@ -247,6 +246,16 @@ open class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Anything thrown from here used to end the process with nothing on screen. Now it ends
+        // on the crash screen, with the exception and a copy button.
+        try {
+            createApp(savedInstanceState)
+        } catch (failure: Throwable) {
+            showStartupFailure(failure)
+        }
+    }
+
+    private fun createApp(savedInstanceState: Bundle?) {
         com.wa.beastclient.core.perf.FrameJankMonitor.attach(this)
         enableEdgeToEdge()
         handleShortcutAndChatIntent(intent)
@@ -254,14 +263,11 @@ open class MainActivity : FragmentActivity() {
 
         val setupPrefs = getSharedPreferences("wupp_setup_prefs", Context.MODE_PRIVATE)
         val initialSetupDone = setupPrefs.getBoolean("setup_completed_v1", false)
-        // A database written by a newer build is never opened, so nothing below may start the
-        // service or touch the DAO; the blocking screen in setContent is the whole app.
-        val downgradeStoredVersion = com.wa.beastclient.data.db.WaUiDatabase.downgradeBlock(this)
         CallStateManager.init(applicationContext)
-        if (downgradeStoredVersion == null && initialSetupDone && Whatsbridge.isNativeLoaded) {
+        if (initialSetupDone && Whatsbridge.isNativeLoaded) {
             WaRealtimeService.ensureStarted(this)
         }
-        if (downgradeStoredVersion == null && initialSetupDone) {
+        if (initialSetupDone) {
             com.wa.beastclient.domain.stealth.HistorySessionCleaner.onUiCreated(
                 this,
                 freshStart = savedInstanceState == null,
@@ -270,14 +276,35 @@ open class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            if (downgradeStoredVersion != null) {
+            // A crash before the first screen used to leave him with an app that just closed.
+            // This draws what happened instead, with the text he can copy and a retry.
+            val lastCrash = remember {
+                // An init that failed before this activity existed comes first: it is the more
+                // likely reason the app closed, and it is the one with a stack in hand.
+                val initFailure = com.wa.beastclient.WaBeastApp.startupFailure
+                if (initFailure != null) {
+                    buildString {
+                        appendLine("${initFailure.javaClass.name}: ${initFailure.message}")
+                        initFailure.stackTrace.take(12).forEach {
+                            appendLine("at ${it.className}.${it.methodName}(${it.fileName}:${it.lineNumber})")
+                        }
+                    }
+                } else {
+                    StartupCrashReport.read(this@MainActivity)
+                }
+            }
+            if (lastCrash != null) {
                 WuppTheme(
                     themeMode = com.wa.beastclient.ui.theme.WuppThemeMode.AMOLED,
                     assetManager = assets
                 ) {
-                    DowngradeBlockingScreen(
-                        storedVersion = downgradeStoredVersion,
-                        buildVersion = com.wa.beastclient.data.db.WaUiDatabase.buildSchemaVersion()
+                    StartupCrashScreen(
+                        report = lastCrash,
+                        onRetry = {
+                            StartupCrashReport.dismiss(this@MainActivity)
+                            recreate()
+                        },
+                        onContinue = { StartupCrashReport.dismiss(this@MainActivity) }
                     )
                 }
                 return@setContent
@@ -815,6 +842,33 @@ open class MainActivity : FragmentActivity() {
         handleIncomingShareIntent(intent)
     }
 
+    /** Draws the failure that stopped this launch, instead of letting the process die quietly. */
+    private fun showStartupFailure(failure: Throwable) {
+        runCatching {
+            com.wa.beastclient.core.logging.AppLogManager.log(
+                "ERROR", "Startup", "${failure.javaClass.name}: ${failure.message}", failure
+            )
+        }
+        val report = buildString {
+            appendLine("${failure.javaClass.name}: ${failure.message}")
+            failure.stackTrace.take(12).forEach { appendLine("at ${it.className}.${it.methodName}(${it.fileName}:${it.lineNumber})") }
+        }
+        runCatching {
+            setContent {
+                WuppTheme(
+                    themeMode = com.wa.beastclient.ui.theme.WuppThemeMode.AMOLED,
+                    assetManager = assets
+                ) {
+                    StartupCrashScreen(
+                        report = report,
+                        onRetry = { recreate() },
+                        onContinue = { recreate() }
+                    )
+                }
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         AppLockManager.onAppForegrounded()
@@ -822,9 +876,7 @@ open class MainActivity : FragmentActivity() {
         CallStateManager.onAppForegroundChanged(true)
         val setupDone = getSharedPreferences("wupp_setup_prefs", Context.MODE_PRIVATE)
             .getBoolean("setup_completed_v1", false)
-        if (setupDone && Whatsbridge.isNativeLoaded &&
-            com.wa.beastclient.data.db.WaUiDatabase.downgradeBlock(this) == null
-        ) {
+        if (setupDone && Whatsbridge.isNativeLoaded) {
             WaRealtimeService.ensureStarted(this)
             lifecycleScope.launch {
                 WuppUpdater.onAppOpened(this@MainActivity)

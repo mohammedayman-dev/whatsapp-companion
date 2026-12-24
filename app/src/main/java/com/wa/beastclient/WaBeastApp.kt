@@ -58,11 +58,16 @@ class WaBeastApp : Application(), SingletonImageLoader.Factory {
         com.wa.beastclient.domain.scheduling.ScheduledMessageManager.init(this)
         // App scope, not the chat screen: any entry point may ask for a translation.
         com.wa.beastclient.domain.translate.MessageTranslationManager.init(this)
-        // A database written by a newer build is never opened; MainActivity shows the blocking
-        // screen instead, and this init would otherwise throw before that screen could appear.
-        if (WaUiDatabase.downgradeBlock(this) == null) {
-            WaUiDatabase.getInstance(this)
-        }
+        // Every init above is wrapped by the caller: one failing component must not close the app
+        // before a screen can say which one it was.
+        runCatching { WaUiDatabase.getInstance(this) }.onFailure { startupFailure = it }
+    }
+
+    companion object {
+        /** The init that stopped the app from starting, for the crash screen to show. */
+        @Volatile
+        var startupFailure: Throwable? = null
+            private set
     }
 
     /**

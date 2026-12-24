@@ -306,6 +306,13 @@ object AppLogManager {
             .commit()
     }
 
+    /** The last crash report as it was written, or null when there is none. */
+    fun readCrashLog(context: Context): String? {
+        val file = File(ensureLogDir(context.applicationContext), CRASH_LOG_FILE)
+        if (!file.exists() || file.length() == 0L) return null
+        return runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
     fun hasCrashLog(context: Context): Boolean {
         val file = File(ensureLogDir(context.applicationContext), CRASH_LOG_FILE)
         return file.exists() && file.length() > 0L

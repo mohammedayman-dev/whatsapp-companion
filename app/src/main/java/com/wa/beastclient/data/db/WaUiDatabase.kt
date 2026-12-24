@@ -34,9 +34,6 @@ abstract class WaUiDatabase : RoomDatabase() {
     abstract fun waDao(): WaDao
 
     companion object {
-        /** Kept in step with @Database(version = 21); the downgrade check reads it by hand. */
-        private const val SCHEMA_VERSION = 21
-
         @Volatile
         private var INSTANCE: WaUiDatabase? = null
 
@@ -244,31 +241,6 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
-        /** The schema version this build was compiled against. */
-        fun buildSchemaVersion(): Int = SCHEMA_VERSION
-
-        /**
-         * The version on disk when it is newer than this build, otherwise null. Cheap enough to
-         * call before the database is opened: it reads one integer out of the file header.
-         */
-        fun downgradeBlock(context: Context): Int? {
-            AccountManager.init(context)
-            val stored = storedVersionOf(AccountManager.roomDatabaseFile(context))
-            return if (stored > SCHEMA_VERSION) stored else null
-        }
-
-        /** The schema version already on disk, or 0 when there is no file yet. */
-        private fun storedVersionOf(databaseFile: File): Int {
-            if (!databaseFile.exists()) return 0
-            return runCatching {
-                android.database.sqlite.SQLiteDatabase.openDatabase(
-                    databaseFile.absolutePath,
-                    null,
-                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY
-                ).use { it.version }
-            }.getOrDefault(0)
-        }
-
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
             // A restore staged by the chat backup screen lands here, before Room opens the file.
@@ -277,20 +249,6 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
             return INSTANCE ?: synchronized(this) {
                 val databaseFile = AccountManager.roomDatabaseFile(context)
-                val storedVersion = storedVersionOf(databaseFile)
-                if (storedVersion > SCHEMA_VERSION) {
-                    // Downgrade: the file on this phone was written by a newer build. Losing chats
-                    // to a downgrade is worse than a build that refuses to start, and the person
-                    // who downgraded is the person who can install the newer build again. So the
-                    // file is left untouched: never opened, never deleted, never recreated. The
-                    // app shows the blocking screen instead (DowngradeBlockingScreen). Do not add
-                    // a destructive fallback here for any reason; a forward upgrade with a missing
-                    // migration still throws and names the migration it wanted.
-                    throw IllegalStateException(
-                        "refusing to open a database written by a newer build " +
-                            "(on disk $storedVersion, this build $SCHEMA_VERSION)"
-                    )
-                }
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     WaUiDatabase::class.java,

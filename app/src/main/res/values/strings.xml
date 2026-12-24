@@ -2490,9 +2490,6 @@
     <string name="chat_set_picture">Set picture</string>
     <string name="chat_change_picture">Change picture</string>
     <string name="chat_picture_failed">Could not use that picture</string>
-    <string name="db_downgrade_title">This build is older than your app data</string>
-    <string name="db_downgrade_body">Your chats are safe and nothing was deleted. The app data was written by a newer build, and this one cannot open it. Install the newest build of Wupp to use it again.</string>
-    <string name="db_downgrade_versions">App data: version %1$d. This build: version %2$d.</string>
 
     <!-- Group management: creating a group and changing who is in one. -->
     <string name="group_create_title">New group</string>
@@ -2560,4 +2557,11 @@
     <string name="group_edit">Edit</string>
     <string name="group_save">Save</string>
     <string name="group_info_read_only">Only admins can change this group\'s info</string>
+    <string name="startup_crash_title">The app closed last time</string>
+    <string name="startup_crash_body">This is what it hit before it closed. Copy it and send it, or try opening it again. Your chats are not affected.</string>
+    <string name="startup_crash_copy">Copy</string>
+    <string name="startup_crash_copied">Copied</string>
+    <string name="startup_crash_retry">Try again</string>
+    <string name="startup_crash_continue">Continue anyway</string>
+    <string name="startup_crash_unknown">The app closed before it could record why.</string>
 </resources>

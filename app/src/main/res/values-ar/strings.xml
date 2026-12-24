@@ -2389,9 +2389,6 @@
     <string name="chat_set_picture">تعيين صورة</string>
     <string name="chat_change_picture">تغيير الصورة</string>
     <string name="chat_picture_failed">تعذر استخدام هذه الصورة</string>
-    <string name="db_downgrade_title">هذه النسخة أقدم من بيانات التطبيق</string>
-    <string name="db_downgrade_body">دردشاتك بأمان ولم يُحذف منها شيء. بيانات التطبيق كُتبت بنسخة أحدث، وهذه النسخة لا تستطيع فتحها. ثبّت أحدث نسخة من Wupp لتفتحها مرة أخرى.</string>
-    <string name="db_downgrade_versions">بيانات التطبيق: الإصدار %1$d. هذه النسخة: الإصدار %2$d.</string>
 
     <!-- Group management: creating a group and changing who is in one. -->
     <string name="group_create_title">مجموعة جديدة</string>
@@ -2459,4 +2456,11 @@
     <string name="group_edit">تعديل</string>
     <string name="group_save">حفظ</string>
     <string name="group_info_read_only">لا يغيّر معلومات هذه المجموعة إلا المشرفون</string>
+    <string name="startup_crash_title">التطبيق قفل آخر مرة</string>
+    <string name="startup_crash_body">ده اللي حصل قبل ما يقفل. انسخه وابعته، أو جرّب تفتحه تاني. دردشاتك مش متأثرة.</string>
+    <string name="startup_crash_copy">نسخ</string>
+    <string name="startup_crash_copied">اتنسخ</string>
+    <string name="startup_crash_retry">جرّب تاني</string>
+    <string name="startup_crash_continue">افتح على أي حال</string>
+    <string name="startup_crash_unknown">التطبيق قفل قبل ما يسجّل السبب.</string>
 </resources>
