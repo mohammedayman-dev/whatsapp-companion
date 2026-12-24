@@ -304,7 +304,11 @@ open class MainActivity : FragmentActivity() {
                             StartupCrashReport.dismiss(this@MainActivity)
                             recreate()
                         },
-                        onContinue = { StartupCrashReport.dismiss(this@MainActivity) }
+                        onContinue = { StartupCrashReport.dismiss(this@MainActivity) },
+                        // One tap has to be enough: the version, the exception and the frames all
+                        // travel, because that is the whole report he will paste back.
+                        copyText = com.wa.beastclient.ui.screens.StartupCrashReport.fullReport(this@MainActivity)
+                            .ifBlank { lastCrash }
                     )
                 }
                 return@setContent
@@ -862,7 +866,9 @@ open class MainActivity : FragmentActivity() {
                     StartupCrashScreen(
                         report = report,
                         onRetry = { recreate() },
-                        onContinue = { recreate() }
+                        onContinue = { recreate() },
+                        copyText = "Wupp ${com.wa.beastclient.BuildConfig.VERSION_NAME} " +
+                            "(${com.wa.beastclient.BuildConfig.VERSION_CODE})\n$report"
                     )
                 }
             }

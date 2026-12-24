@@ -45,6 +45,19 @@ class WaBeastApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // Everything below runs before the first frame. If any of it throws, the process used to
+        // die with nothing on screen; now the failure is kept and the first screen shows it.
+        runCatching { initialise() }.onFailure {
+            startupFailure = it
+            runCatching {
+                com.wa.beastclient.core.logging.AppLogManager.log(
+                    "ERROR", "Startup", "init failed: ${it.javaClass.name}: ${it.message}", it
+                )
+            }
+        }
+    }
+
+    private fun initialise() {
         if (BuildConfig.DEBUG) enableStrictModeLogging()
         AppLogManager.installCrashHandler(this)
         registerActivityLifecycleCallbacks(com.wa.beastclient.core.service.AppVisibilityTracker)
@@ -58,9 +71,7 @@ class WaBeastApp : Application(), SingletonImageLoader.Factory {
         com.wa.beastclient.domain.scheduling.ScheduledMessageManager.init(this)
         // App scope, not the chat screen: any entry point may ask for a translation.
         com.wa.beastclient.domain.translate.MessageTranslationManager.init(this)
-        // Every init above is wrapped by the caller: one failing component must not close the app
-        // before a screen can say which one it was.
-        runCatching { WaUiDatabase.getInstance(this) }.onFailure { startupFailure = it }
+        WaUiDatabase.getInstance(this)
     }
 
     companion object {

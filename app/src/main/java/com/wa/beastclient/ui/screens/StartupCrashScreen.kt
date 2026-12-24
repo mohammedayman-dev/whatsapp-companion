@@ -43,7 +43,8 @@ import com.wa.beastclient.ui.theme.WuppTextSize
 fun StartupCrashScreen(
     report: String,
     onRetry: () -> Unit,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    copyText: String = report
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
@@ -81,7 +82,7 @@ fun StartupCrashScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = {
-                        copyReport(context, report)
+                        copyReport(context, copyText)
                         Toast.makeText(context, appString(R.string.startup_crash_copied), Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen)
