@@ -2,6 +2,7 @@ package com.wa.beastclient.ui.calling
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 
 import com.wa.beastclient.core.i18n.appString
 
@@ -53,6 +54,7 @@ import com.wa.beastclient.ui.theme.WuppRadius
 fun ActiveCallFloatingBar(
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalWaColors.current
     val context = LocalContext.current
     val callState by CallStateManager.uiState.collectAsStateWithLifecycle()
     val mono = LocalWaMonoFamily.current
@@ -84,7 +86,7 @@ fun ActiveCallFloatingBar(
                     modifier = Modifier
                         .size(9.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF2BC46D))
+                        .background(colors.accentGreen)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(

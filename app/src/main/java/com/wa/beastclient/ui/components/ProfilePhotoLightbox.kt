@@ -67,6 +67,7 @@ import java.util.Locale
 import com.wa.beastclient.ui.theme.WuppTextSize
 import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 
 @Composable
 fun ProfilePhotoLightbox(
@@ -77,6 +78,7 @@ fun ProfilePhotoLightbox(
     onRequestFullAvatar: (() -> Unit)? = null,
     onSaveAvatar: (() -> Unit)? = null
 ) {
+    val colors = LocalWaColors.current
     // Bounds-only decode off the main thread, tagged with the path it was read for. produceState
     // keeps its old value when the key changes, so a result for another path counts as "pending".
     val probe by produceState<Pair<String?, Pair<Int, Int>>?>(initialValue = null, avatarPath) {
@@ -321,7 +323,7 @@ fun ProfilePhotoLightbox(
                     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
                     LoadingIndicator(
                         modifier = Modifier.size(16.dp),
-                        color = Color(0xFF2BC46D)
+                        color = colors.accentGreen
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

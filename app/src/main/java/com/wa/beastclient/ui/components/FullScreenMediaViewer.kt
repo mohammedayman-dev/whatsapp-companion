@@ -98,6 +98,7 @@ import java.util.Locale
 import com.wa.beastclient.ui.theme.WuppTextSize
 import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 
 /** Pages shown by the lightbox: the surrounding chat media when [target] is part of it. */
 internal fun resolveLightboxPages(target: MessageEntity, gallery: List<MessageEntity>): List<MessageEntity> =
@@ -153,6 +154,7 @@ fun FullScreenMediaViewer(
     onQuickReaction: ((MessageEntity, String) -> Unit)? = null,
     gallery: List<MessageEntity> = emptyList(),
     senderDisplayNameFor: (MessageEntity) -> String = { senderDisplayName },
+    val colors = LocalWaColors.current
     /** Where the tapped bubble is on screen. The photo grows out of it and shrinks back on close. */
     originBounds: androidx.compose.ui.geometry.Rect? = null
 ) {
@@ -381,7 +383,7 @@ fun FullScreenMediaViewer(
                                 if (current.isViewOnce) {
                                     Text(
                                         text = stringResource(R.string.ui_full_screen_media_viewer_view_once),
-                                        color = Color(0xFF2BC46D),
+                                        color = colors.accentGreen,
                                         fontSize = WuppTextSize.Caption,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -768,6 +770,7 @@ private fun VideoLightboxStage(
     showChrome: Boolean = true,
     onToggleChrome: () -> Unit
 ) {
+    val colors = LocalWaColors.current
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
         ExoPlayer.Builder(context).build().apply {
@@ -847,8 +850,8 @@ private fun VideoLightboxStage(
                 ProgressSlider(
                     player = player,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF2BC46D),
-                        activeTrackColor = Color(0xFF2BC46D),
+                        thumbColor = colors.accentGreen,
+                        activeTrackColor = colors.accentGreen,
                         inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                     )
                 )
@@ -865,6 +868,7 @@ private fun AudioLightboxStage(
     label: String,
     onToggleChrome: () -> Unit
 ) {
+    val colors = LocalWaColors.current
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
         ExoPlayer.Builder(context).build().apply {
@@ -929,7 +933,7 @@ private fun AudioLightboxStage(
                 Icon(
                     imageVector = Icons.Rounded.GraphicEq,
                     contentDescription = appString(R.string.full_screen_media_viewer_voice_message),
-                    tint = Color(0xFF2BC46D),
+                    tint = colors.accentGreen,
                     modifier = Modifier.size(56.dp)
                 )
             }
@@ -943,7 +947,7 @@ private fun AudioLightboxStage(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF2BC46D))
+                    .background(colors.accentGreen)
                     .clickable { playPauseState.onClick() },
                 contentAlignment = Alignment.Center
             ) {
@@ -962,8 +966,8 @@ private fun AudioLightboxStage(
                 ProgressSlider(
                     player = player,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF2BC46D),
-                        activeTrackColor = Color(0xFF2BC46D),
+                        thumbColor = colors.accentGreen,
+                        activeTrackColor = colors.accentGreen,
                         inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                     )
                 )

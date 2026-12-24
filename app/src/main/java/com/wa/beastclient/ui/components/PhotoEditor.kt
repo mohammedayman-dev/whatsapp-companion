@@ -89,6 +89,7 @@ import com.wa.beastclient.ui.theme.WuppTextSize
 import com.wa.beastclient.ui.theme.WuppRadius
 import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 
 data class NormPoint(val x: Float, val y: Float)
 
@@ -167,7 +168,7 @@ enum class PhotoFilterPreset(@androidx.annotation.StringRes val labelRes: Int, v
 }
 
 val EDITOR_PALETTE_COLORS = listOf(
-    Color(0xFF2BC46D), // WhatsApp Green
+    colors.accentGreen, // WhatsApp Green
     Color(0xFFFFCC00), // Yellow
     Color(0xFFFF9500), // Orange
     Color(0xFFFF3B30), // Red
@@ -486,6 +487,7 @@ fun PhotoEditorFilterBar(
     onFilterSelected: (PhotoFilterPreset) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalWaColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -500,12 +502,12 @@ fun PhotoEditorFilterBar(
                 modifier = Modifier
                     .clip(RoundedCornerShape(WuppRadius.Large))
                     .background(
-                        if (isSelected) Color(0xFF2BC46D).copy(alpha = 0.28f)
+                        if (isSelected) colors.accentGreen.copy(alpha = 0.28f)
                         else Color.White.copy(alpha = 0.16f)
                     )
                     .border(
                         width = 1.2.dp,
-                        color = if (isSelected) Color(0xFF2BC46D) else Color.White.copy(alpha = 0.35f),
+                        color = if (isSelected) colors.accentGreen else Color.White.copy(alpha = 0.35f),
                         shape = RoundedCornerShape(WuppRadius.Large)
                     )
                     .clickable { onFilterSelected(filter) }
@@ -513,7 +515,7 @@ fun PhotoEditorFilterBar(
             ) {
                 Text(
                     text = filter.label,
-                    color = if (isSelected) Color(0xFF2BC46D) else Color.White,
+                    color = if (isSelected) colors.accentGreen else Color.White,
                     fontSize = WuppTextSize.BodySmall,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                 )
@@ -532,6 +534,7 @@ fun PhotoEditorTextInputDialog(
     onDismiss: () -> Unit,
     onConfirm: (text: String, color: Color) -> Unit
 ) {
+    val colors = LocalWaColors.current
     var text by remember { mutableStateOf(initialText) }
     var selectedColor by remember { mutableStateOf(initialColor) }
 
@@ -570,7 +573,7 @@ fun PhotoEditorTextInputDialog(
                         Icon(
                             Icons.Rounded.Check,
                             appString(R.string.common_done),
-                            tint = if (text.isNotBlank()) Color(0xFF2BC46D) else Color.Gray
+                            tint = if (text.isNotBlank()) colors.accentGreen else Color.Gray
                         )
                     }
                 }

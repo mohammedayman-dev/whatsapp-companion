@@ -122,8 +122,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.res.stringResource
 import com.wa.beastclient.R
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Tune
 import com.wa.beastclient.domain.appearance.DEFAULT_NAV_TAB_ORDER
@@ -1553,7 +1553,7 @@ private fun NavTabLongPressMenu(
         if (onMoveTab != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.nav_tab_move_left)) },
-                leadingIcon = { Icon(Icons.Rounded.ChevronLeft, contentDescription = null) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = null) },
                 enabled = canMoveLeft,
                 onClick = {
                     onDismiss()
@@ -1562,7 +1562,7 @@ private fun NavTabLongPressMenu(
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.nav_tab_move_right)) },
-                leadingIcon = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                 enabled = canMoveRight,
                 onClick = {
                     onDismiss()

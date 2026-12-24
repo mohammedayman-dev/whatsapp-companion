@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.core.i18n.appString
 import com.wa.beastclient.ui.icons.Icon
 import com.wa.beastclient.ui.theme.WuppTextSize
@@ -184,6 +185,7 @@ fun PhotoCropDialog(
     onCancel: () -> Unit,
     onDone: (File) -> Unit
 ) {
+    val colors = LocalWaColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -267,7 +269,7 @@ fun PhotoCropDialog(
                             if (out != null) onDone(out) else onCancel()
                         }
                     },
-                    background = Color(0xFF25D366).copy(alpha = 0.9f)
+                    background = colors.accentGreen.copy(alpha = 0.9f)
                 ) {
                     if (saving) {
                         CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))

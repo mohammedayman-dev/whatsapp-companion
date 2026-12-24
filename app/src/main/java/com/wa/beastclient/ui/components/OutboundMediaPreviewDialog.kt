@@ -94,6 +94,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.wa.beastclient.R
+import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.data.media.OutboundQualityMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -128,6 +129,7 @@ fun OutboundMediaPreviewDialog(
     onDismiss: () -> Unit,
     onSendBatch: (items: List<Pair<StagedOutboundMedia, String>>, qualityMode: OutboundQualityMode, isViewOnce: Boolean) -> Unit
 ) {
+    val colors = LocalWaColors.current
     if (stagedItems.isEmpty()) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -769,7 +771,7 @@ fun OutboundMediaPreviewDialog(
                                 fontSize = WuppTextSize.Title,
                                 lineHeight = 20.sp
                             ),
-                            cursorBrush = SolidColor(Color(0xFF2BC46D)),
+                            cursorBrush = SolidColor(colors.accentGreen),
                             maxLines = 4,
                             // #570: the keyboard's action key sends, and so does Enter on a
                             // watch or hardware keyboard (Shift+Enter still adds a line).
@@ -853,7 +855,7 @@ fun OutboundMediaPreviewDialog(
                                     .clip(RoundedCornerShape(WuppRadius.Medium))
                                     .border(
                                         width = if (isSelected) 2.dp else 0.75.dp,
-                                        color = if (isSelected) Color(0xFF2BC46D) else Color.White.copy(alpha = 0.25f),
+                                        color = if (isSelected) colors.accentGreen else Color.White.copy(alpha = 0.25f),
                                         shape = RoundedCornerShape(WuppRadius.Medium)
                                     )
                                     .clickable { selectedIndex = idx }
@@ -935,7 +937,7 @@ fun OutboundMediaPreviewDialog(
                                 .size(50.dp)
                                 .expressivePressScale(sendInteraction, pressedScale = 0.90f)
                                 .clip(CircleShape)
-                                .background(Color(0xFF2BC46D))
+                                .background(colors.accentGreen)
                                 .clickable(
                                     interactionSource = sendInteraction,
                                     indication = null
@@ -987,7 +989,7 @@ fun OutboundMediaPreviewDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = Color(0xFF2BC46D),
+                        color = colors.accentGreen,
                         modifier = Modifier.size(48.dp)
                     )
                 }
