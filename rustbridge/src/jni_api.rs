@@ -7,6 +7,7 @@ use jni::JNIEnv;
 
 use crate::client;
 use crate::contacts_groups;
+use crate::groups_admin;
 use crate::jid_helpers::parse_jid_flexible;
 use crate::messaging;
 use crate::meta_db::has_media_meta;
@@ -1644,6 +1645,216 @@ pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativePostStat
         duration_sec,
     )) {
         Ok(json) => new_jstr(&mut env, &json),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Group management. Each of these runs one request, on the tap that asked for it, and hands back
+// WhatsApp's own answer. Failures are thrown with a `tag: sentence` message the app maps to a
+// line of text; the tag is documented in `groups_admin`.
+// ---------------------------------------------------------------------------------------------
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeCreateGroupJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    subject: JString<'a>,
+    participants_csv: JString<'a>,
+) -> jstring {
+    let s = jstr(&mut env, &subject);
+    let csv = jstr(&mut env, &participants_csv);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::create_group_json(&rt, &s, &csv))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeAddGroupParticipantsJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    participants_csv: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let csv = jstr(&mut env, &participants_csv);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::add_participants_json(&rt, &gj, &csv))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeRemoveGroupParticipantsJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    participants_csv: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let csv = jstr(&mut env, &participants_csv);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::remove_participants_json(&rt, &gj, &csv))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativePromoteGroupParticipantsJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    participants_csv: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let csv = jstr(&mut env, &participants_csv);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::promote_participants_json(&rt, &gj, &csv))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeDemoteGroupParticipantsJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    participants_csv: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let csv = jstr(&mut env, &participants_csv);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::demote_participants_json(&rt, &gj, &csv))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeLeaveGroup<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+) {
+    let gj = jstr(&mut env, &group_jid);
+    let Some(rt) = get_rt(&mut env) else { return };
+    if let Err(e) = rt.rt.block_on(groups_admin::leave_group(&rt, &gj)) {
+        throw_rt(&mut env, &e);
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSetGroupSubjectJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    subject: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let s = jstr(&mut env, &subject);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::set_subject_json(&rt, &gj, &s))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSetGroupDescriptionJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    description: JString<'a>,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let d = jstr(&mut env, &description);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::set_description_json(&rt, &gj, &d))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
+        Err(e) => {
+            throw_rt(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeGroupInviteLinkJson<'a>(
+    mut env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    group_jid: JString<'a>,
+    reset: jboolean,
+) -> jstring {
+    let gj = jstr(&mut env, &group_jid);
+    let Some(rt) = get_rt(&mut env) else {
+        return std::ptr::null_mut();
+    };
+    match rt
+        .rt
+        .block_on(groups_admin::invite_link_json(&rt, &gj, reset != JNI_FALSE))
+    {
+        Ok(out) => new_jstr(&mut env, &out),
         Err(e) => {
             throw_rt(&mut env, &e);
             std::ptr::null_mut()

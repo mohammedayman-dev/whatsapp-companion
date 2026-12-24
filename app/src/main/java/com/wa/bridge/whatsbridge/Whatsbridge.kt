@@ -415,6 +415,52 @@ object Whatsbridge {
     @JvmStatic
     fun getGroupInfoJson(groupJid: String): String = nativeGetGroupInfoJson(groupJid) ?: "{}"
 
+    // --- Group management -------------------------------------------------------------------
+    // Each call is one request to WhatsApp, made because a person tapped something. A refusal
+    // arrives as a RuntimeException whose message starts with a tag ("forbidden:", "offline:",
+    // "rate_limited:", "invalid:", "conflict:", "not_member:", "not_found:", "server:",
+    // "failed:"), which the app turns into a sentence. Participant changes return
+    // {"results":[{jid, phoneJid, ok, status, error, reason}]}.
+
+    /** Creates a group and returns `{jid, subject, participantCount, participants}`. */
+    @JvmStatic
+    fun createGroupJson(subject: String, participantsCsv: String): String =
+        nativeCreateGroupJson(subject, participantsCsv) ?: "{}"
+
+    @JvmStatic
+    fun addGroupParticipantsJson(groupJid: String, participantsCsv: String): String =
+        nativeAddGroupParticipantsJson(groupJid, participantsCsv) ?: "{}"
+
+    @JvmStatic
+    fun removeGroupParticipantsJson(groupJid: String, participantsCsv: String): String =
+        nativeRemoveGroupParticipantsJson(groupJid, participantsCsv) ?: "{}"
+
+    @JvmStatic
+    fun promoteGroupParticipantsJson(groupJid: String, participantsCsv: String): String =
+        nativePromoteGroupParticipantsJson(groupJid, participantsCsv) ?: "{}"
+
+    @JvmStatic
+    fun demoteGroupParticipantsJson(groupJid: String, participantsCsv: String): String =
+        nativeDemoteGroupParticipantsJson(groupJid, participantsCsv) ?: "{}"
+
+    @JvmStatic
+    fun leaveGroup(groupJid: String) = nativeLeaveGroup(groupJid)
+
+    /** Renames the group. Returns `{subject}` with the name the server accepted. */
+    @JvmStatic
+    fun setGroupSubjectJson(groupJid: String, subject: String): String =
+        nativeSetGroupSubjectJson(groupJid, subject) ?: "{}"
+
+    /** Sets or clears (empty string) the group description. Returns `{description}`. */
+    @JvmStatic
+    fun setGroupDescriptionJson(groupJid: String, description: String): String =
+        nativeSetGroupDescriptionJson(groupJid, description) ?: "{}"
+
+    /** Reads the invite link, or makes a new one when [reset] is true. Returns `{link, reset}`. */
+    @JvmStatic
+    fun groupInviteLinkJson(groupJid: String, reset: Boolean): String =
+        nativeGroupInviteLinkJson(groupJid, reset) ?: "{}"
+
     /** Size and preview for the next send of [filePath]. Older native builds don't have it; callers catch that. */
     @JvmStatic
     fun setOutboundMediaMeta(filePath: String, width: Int, height: Int, thumbnailPath: String) =
@@ -703,6 +749,15 @@ object Whatsbridge {
     private external fun nativeFetchNewsletterMessages(nlJid: String)
     private external fun nativeFetchGroupLockState(groupJid: String): Boolean
     private external fun nativeGetGroupInfoJson(groupJid: String): String?
+    private external fun nativeCreateGroupJson(subject: String, participantsCsv: String): String?
+    private external fun nativeAddGroupParticipantsJson(groupJid: String, participantsCsv: String): String?
+    private external fun nativeRemoveGroupParticipantsJson(groupJid: String, participantsCsv: String): String?
+    private external fun nativePromoteGroupParticipantsJson(groupJid: String, participantsCsv: String): String?
+    private external fun nativeDemoteGroupParticipantsJson(groupJid: String, participantsCsv: String): String?
+    private external fun nativeLeaveGroup(groupJid: String)
+    private external fun nativeSetGroupSubjectJson(groupJid: String, subject: String): String?
+    private external fun nativeSetGroupDescriptionJson(groupJid: String, description: String): String?
+    private external fun nativeGroupInviteLinkJson(groupJid: String, reset: Boolean): String?
     private external fun nativeSetOutboundMediaMeta(filePath: String, width: Int, height: Int, thumbnailPath: String)
     private external fun nativePostStatus(
         kind: String,
