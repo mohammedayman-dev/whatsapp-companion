@@ -132,7 +132,10 @@ fun QuickScheduleSheet(
         set(Calendar.MINUTE, minute)
     }
     val chosenMs = chosen.timeInMillis
-    val inFuture = chosenMs > now + 30_000L
+    // A time is sendable as soon as it is still ahead of the clock. The old 30-second margin meant
+    // the sheet could open on the next full hour and then refuse it in the last half minute of an
+    // hour: confusing on screen, and it made the wheel test fail whenever a run landed there.
+    val inFuture = chosenMs > now
     val timeText = timeFormat.format(chosen.time)
     val buttonText = when {
         !inFuture -> stringResource(R.string.quick_schedule_pick_future)
