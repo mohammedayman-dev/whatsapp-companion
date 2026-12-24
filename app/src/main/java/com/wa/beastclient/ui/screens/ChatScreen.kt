@@ -3780,7 +3780,16 @@ fun ChatScreen(
                                                     action = action,
                                                     label = itemLabel,
                                                     tint = itemTint,
-                                                    onClick = { triggerSingleMessageAction(target, isTargetDoc, action) }
+                                                    onClick = { triggerSingleMessageAction(target, isTargetDoc, action) },
+                                                    // Long press on Translate: change which language it goes to.
+                                                    onLongClick = if (action == SelectionBarAction.TRANSLATE) {
+                                                        {
+                                                            actionMenuTarget = null
+                                                            translateLanguageDialogTarget = target
+                                                        }
+                                                    } else {
+                                                        null
+                                                    }
                                                 )
                                             }
 
@@ -8817,12 +8826,19 @@ internal fun ContextMenuActionRow(
     action: SelectionBarAction,
     label: String,
     tint: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+            )
             .padding(start = 18.dp, end = 20.dp, top = 12.5.dp, bottom = 12.5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
