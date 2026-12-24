@@ -2392,4 +2392,71 @@
     <string name="db_downgrade_title">هذه النسخة أقدم من بيانات التطبيق</string>
     <string name="db_downgrade_body">دردشاتك بأمان ولم يُحذف منها شيء. بيانات التطبيق كُتبت بنسخة أحدث، وهذه النسخة لا تستطيع فتحها. ثبّت أحدث نسخة من Wupp لتفتحها مرة أخرى.</string>
     <string name="db_downgrade_versions">بيانات التطبيق: الإصدار %1$d. هذه النسخة: الإصدار %2$d.</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">مجموعة جديدة</string>
+    <string name="group_create_subject_label">اسم المجموعة</string>
+    <string name="group_create_members_count">الأعضاء: %1$d</string>
+    <string name="group_create_search_people">ابحث عن أشخاص</string>
+    <string name="group_create_no_people">لا يوجد جهة اتصال تطابق هذا البحث</string>
+    <string name="group_create_pick_people">اختر شخصًا واحدًا على الأقل</string>
+    <string name="group_create_action">إنشاء</string>
+    <string name="group_create_busy">جارٍ الإنشاء</string>
+    <string name="group_subject_too_long">اسم المجموعة لا يزيد عن %1$d حرفًا</string>
+    <string name="group_cancel">إلغاء</string>
+    <string name="group_failure_not_admin">لا يستطيع فعل ذلك إلا مشرف المجموعة.</string>
+    <string name="group_failure_not_member">أنت لم تعد عضوًا في هذه المجموعة.</string>
+    <string name="group_failure_group_gone">هذه المجموعة لم تعد موجودة.</string>
+    <string name="group_failure_already_member">هذا الشخص موجود بالفعل في المجموعة.</string>
+    <string name="group_failure_not_connected">أنت غير متصل الآن.</string>
+    <string name="group_failure_rate_limited">واتساب يوقف تغييرات المجموعات لحظات. حاول بعد قليل.</string>
+    <string name="group_failure_invalid">راجع البيانات وحاول مرة أخرى.</string>
+    <string name="group_failure_conflict">شخص آخر غيّر هذا في نفس الوقت. حاول مرة أخرى.</string>
+    <string name="group_failure_refused">رفض واتساب ذلك.</string>
+    <string name="group_failure_unknown">لم ينجح ذلك.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">إضافة أعضاء</string>
+    <string name="group_add_members_action">إضافة</string>
+    <string name="group_no_new_people">كل من تعرفه موجود بالفعل في هذه المجموعة</string>
+    <string name="group_added_n">تمت إضافة %1$d</string>
+    <string name="group_removed_n">تمت إزالة %1$d</string>
+    <string name="group_promoted_n">أصبح %1$d مشرفًا</string>
+    <string name="group_demoted_n">أُلغيت إشراف %1$d</string>
+    <string name="group_added_partial">تمت إضافة %1$d، ورُفض %2$d</string>
+    <string name="group_removed_partial">تمت إزالة %1$d، ورُفض %2$d</string>
+    <string name="group_promoted_partial">أصبح %1$d مشرفًا، ورُفض %2$d</string>
+    <string name="group_demoted_partial">أُلغيت إشراف %1$d، ورُفض %2$d</string>
+    <string name="group_make_admin">اجعله مشرف مجموعة</string>
+    <string name="group_dismiss_admin">إلغاء الإشراف</string>
+    <string name="group_remove_member">إزالة من المجموعة</string>
+    <string name="group_leave_group">مغادرة المجموعة</string>
+    <string name="group_remove_confirm_title">إزالة %1$s؟</string>
+    <string name="group_remove_confirm_body">سيُزال من المجموعة ولن تصله رسائلها بعد ذلك.</string>
+    <string name="group_confirm_remove">إزالة</string>
+    <string name="group_leave_confirm_title">مغادرة المجموعة؟</string>
+    <string name="group_leave_confirm_body">لن تصلك رسائل من هذه المجموعة، وستُحذف المحادثة من هذا الهاتف.</string>
+    <string name="group_confirm_leave">مغادرة</string>
+    <string name="group_left">غادرت المجموعة</string>
+    <string name="group_leave_needs_admin">اجعل شخصًا آخر مشرفًا قبل أن تغادر.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">المجموعة</string>
+    <string name="group_subject_empty">لا يوجد اسم بعد</string>
+    <string name="group_description_label">الوصف</string>
+    <string name="group_description_empty">أضف وصفًا</string>
+    <string name="group_invite_link_label">رابط الدعوة</string>
+    <string name="group_invite_link_empty">لا يوجد رابط بعد</string>
+    <string name="group_copy_link">نسخ الرابط</string>
+    <string name="group_link_copied">تم نسخ الرابط</string>
+    <string name="group_reset_invite">إعادة تعيين رابط الدعوة</string>
+    <string name="group_reset_invite_confirm_title">إعادة تعيين رابط الدعوة؟</string>
+    <string name="group_reset_invite_confirm_body">سيتوقف الرابط القديم فورًا، ولن يستطيع من لديه الانضمام به.</string>
+    <string name="group_confirm_reset">إعادة تعيين</string>
+    <string name="group_subject_changed">تم تحديث اسم المجموعة</string>
+    <string name="group_description_changed">تم تحديث الوصف</string>
+    <string name="group_invite_reset">تم إنشاء رابط دعوة جديد</string>
+    <string name="group_edit">تعديل</string>
+    <string name="group_save">حفظ</string>
+    <string name="group_info_read_only">لا يغيّر معلومات هذه المجموعة إلا المشرفون</string>
 </resources>

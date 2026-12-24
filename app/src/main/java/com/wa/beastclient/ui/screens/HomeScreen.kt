@@ -148,6 +148,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QrCode2
@@ -323,6 +324,8 @@ import com.wa.beastclient.ui.components.BlockedContactsDialog
 import com.wa.beastclient.ui.components.ChatFontSizeDialog
 import com.wa.beastclient.ui.components.CompanionScopeInfoDialog
 import com.wa.beastclient.ui.components.ContactQrCodeSheet
+import com.wa.beastclient.ui.components.CreateGroupSheet
+import com.wa.beastclient.ui.components.groupFailureMessage
 import com.wa.beastclient.ui.components.CallLogDayHeader
 import com.wa.beastclient.ui.components.CallLogFilterPill
 import com.wa.beastclient.ui.components.CallLogRow
@@ -631,6 +634,10 @@ fun HomeScreen(
     var overflowExpanded by remember { mutableStateOf(false) }
     var showPairingDialog by remember { mutableStateOf(false) }
     var showQuickContactPicker by remember { mutableStateOf(false) }
+    // Creating a group: the sheet, the request in flight, and what went wrong last time.
+    var showCreateGroup by remember { mutableStateOf(false) }
+    var creatingGroup by remember { mutableStateOf(false) }
+    var createGroupFailure by remember { mutableStateOf<com.wa.beastclient.domain.groups.GroupFailure?>(null) }
     var showMultiSendComposer by remember { mutableStateOf(false) }
     var showContactQrSheet by remember { mutableStateOf(false) }
     var contactQrInitialTab by remember { mutableIntStateOf(0) }
@@ -2478,6 +2485,11 @@ fun HomeScreen(
                 showQuickContactPicker = false
                 onOpenChat(jid)
             },
+            onNewGroup = {
+                showQuickContactPicker = false
+                createGroupFailure = null
+                showCreateGroup = true
+            },
             onOpenLinkedDevices = {
                 showQuickContactPicker = false
                 showPairingDialog = true
@@ -2491,6 +2503,39 @@ fun HomeScreen(
                 showQuickContactPicker = false
                 usernameLookupQuery = initial
             }
+        )
+    }
+
+    if (showCreateGroup) {
+        CreateGroupSheet(
+            contacts = allContacts,
+            chats = allChats,
+            ownJid = bridgeStatus.ownJid,
+            busy = creatingGroup,
+            failure = createGroupFailure,
+            onCreate = { subject, people ->
+                creatingGroup = true
+                createGroupFailure = null
+                homeScope.launch {
+                    val result = viewModel.createGroup(subject, people)
+                    creatingGroup = false
+                    when (result) {
+                        is com.wa.beastclient.domain.groups.GroupResult.Ok -> {
+                            showCreateGroup = false
+                            onOpenChat(result.value.jid)
+                        }
+                        is com.wa.beastclient.domain.groups.GroupResult.Failed -> {
+                            createGroupFailure = result.failure
+                            Toast.makeText(
+                                context,
+                                groupFailureMessage(result.failure),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
+            },
+            onDismiss = { if (!creatingGroup) showCreateGroup = false }
         )
     }
 
@@ -9677,6 +9722,7 @@ private fun NewChatPickerDialog(
     contacts: List<ContactEntity>,
     onDismiss: () -> Unit,
     onSelectChat: (String) -> Unit,
+    onNewGroup: () -> Unit = {},
     onOpenLinkedDevices: () -> Unit,
     onOpenQrScanner: () -> Unit = {},
     onFindUsername: (String) -> Unit = {}
@@ -9797,6 +9843,38 @@ private fun NewChatPickerDialog(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
+                        }
+                    }
+                    // Start a group: pick people and give it a subject.
+                    item(key = "new_group_row") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNewGroup() }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accentGreen.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GroupAdd,
+                                    contentDescription = appString(R.string.group_create_title),
+                                    tint = colors.accentGreen,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.group_create_title),
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                     // Find someone by their WhatsApp @username (#98).

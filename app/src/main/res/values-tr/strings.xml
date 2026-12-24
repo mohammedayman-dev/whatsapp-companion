@@ -2274,4 +2274,71 @@
     <string name="chat_set_picture">Fotoğraf seç</string>
     <string name="chat_change_picture">Fotoğrafı değiştir</string>
     <string name="chat_picture_failed">Bu fotoğraf kullanılamadı</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">Yeni grup</string>
+    <string name="group_create_subject_label">Grup konusu</string>
+    <string name="group_create_members_count">Üyeler: %1$d</string>
+    <string name="group_create_search_people">Kişi ara</string>
+    <string name="group_create_no_people">Bu aramayla eşleşen kişi yok</string>
+    <string name="group_create_pick_people">En az bir kişi seç</string>
+    <string name="group_create_action">Oluştur</string>
+    <string name="group_create_busy">Oluşturuluyor</string>
+    <string name="group_subject_too_long">Konu en fazla %1$d karakter olabilir</string>
+    <string name="group_cancel">Vazgeç</string>
+    <string name="group_failure_not_admin">Bunu yalnızca grup yöneticisi yapabilir.</string>
+    <string name="group_failure_not_member">Artık bu grupta değilsin.</string>
+    <string name="group_failure_group_gone">O grup artık yok.</string>
+    <string name="group_failure_already_member">Bu kişi zaten grupta.</string>
+    <string name="group_failure_not_connected">Şu anda bağlı değilsin.</string>
+    <string name="group_failure_rate_limited">WhatsApp grup değişikliklerini bir an bekletiyor. Birazdan tekrar dene.</string>
+    <string name="group_failure_invalid">Bilgileri kontrol edip tekrar dene.</string>
+    <string name="group_failure_conflict">Bunu aynı anda başka biri değiştirdi. Tekrar dene.</string>
+    <string name="group_failure_refused">WhatsApp bunu reddetti.</string>
+    <string name="group_failure_unknown">Bu işe yaramadı.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Üye ekle</string>
+    <string name="group_add_members_action">Ekle</string>
+    <string name="group_no_new_people">Tanıdıklarının hepsi zaten bu grupta</string>
+    <string name="group_added_n">%1$d kişi eklendi</string>
+    <string name="group_removed_n">%1$d kişi çıkarıldı</string>
+    <string name="group_promoted_n">%1$d kişi yönetici yapıldı</string>
+    <string name="group_demoted_n">%1$d kişinin yöneticiliği alındı</string>
+    <string name="group_added_partial">%1$d eklendi, %2$d reddedildi</string>
+    <string name="group_removed_partial">%1$d çıkarıldı, %2$d reddedildi</string>
+    <string name="group_promoted_partial">%1$d yönetici yapıldı, %2$d reddedildi</string>
+    <string name="group_demoted_partial">%1$d yöneticilikten alındı, %2$d reddedildi</string>
+    <string name="group_make_admin">Grup yöneticisi yap</string>
+    <string name="group_dismiss_admin">Yöneticiliği al</string>
+    <string name="group_remove_member">Gruptan çıkar</string>
+    <string name="group_leave_group">Gruptan ayrıl</string>
+    <string name="group_remove_confirm_title">%1$s çıkarılsın mı?</string>
+    <string name="group_remove_confirm_body">Gruptan çıkarılacak ve grubun mesajlarını artık almayacak.</string>
+    <string name="group_confirm_remove">Çıkar</string>
+    <string name="group_leave_confirm_title">Gruptan ayrılınsın mı?</string>
+    <string name="group_leave_confirm_body">Bu gruptan mesaj almayı bırakacaksın ve sohbet bu telefondan silinecek.</string>
+    <string name="group_confirm_leave">Ayrıl</string>
+    <string name="group_left">Gruptan ayrıldın</string>
+    <string name="group_leave_needs_admin">Ayrılmadan önce başka birini yönetici yap.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">Grup</string>
+    <string name="group_subject_empty">Henüz ad yok</string>
+    <string name="group_description_label">Açıklama</string>
+    <string name="group_description_empty">Açıklama ekle</string>
+    <string name="group_invite_link_label">Davet bağlantısı</string>
+    <string name="group_invite_link_empty">Henüz bağlantı yok</string>
+    <string name="group_copy_link">Bağlantıyı kopyala</string>
+    <string name="group_link_copied">Bağlantı kopyalandı</string>
+    <string name="group_reset_invite">Davet bağlantısını yenile</string>
+    <string name="group_reset_invite_confirm_title">Davet bağlantısı yenilensin mi?</string>
+    <string name="group_reset_invite_confirm_body">Eski bağlantı hemen geçersiz olur ve elinde olanlar onunla artık katılamaz.</string>
+    <string name="group_confirm_reset">Yenile</string>
+    <string name="group_subject_changed">Grup adı güncellendi</string>
+    <string name="group_description_changed">Açıklama güncellendi</string>
+    <string name="group_invite_reset">Yeni davet bağlantısı oluşturuldu</string>
+    <string name="group_edit">Düzenle</string>
+    <string name="group_save">Kaydet</string>
+    <string name="group_info_read_only">Bu grubun bilgilerini yalnızca yöneticiler değiştirebilir</string>
 </resources>

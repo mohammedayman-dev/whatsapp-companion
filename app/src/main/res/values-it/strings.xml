@@ -2283,4 +2283,71 @@
     <string name="chat_set_picture">Imposta foto</string>
     <string name="chat_change_picture">Cambia foto</string>
     <string name="chat_picture_failed">Impossibile usare quella foto</string>
+
+    <!-- Group management: creating a group and changing who is in one. -->
+    <string name="group_create_title">Nuovo gruppo</string>
+    <string name="group_create_subject_label">Oggetto del gruppo</string>
+    <string name="group_create_members_count">Membri: %1$d</string>
+    <string name="group_create_search_people">Cerca persone</string>
+    <string name="group_create_no_people">Nessun contatto corrisponde alla ricerca</string>
+    <string name="group_create_pick_people">Scegli almeno una persona</string>
+    <string name="group_create_action">Crea</string>
+    <string name="group_create_busy">Creazione</string>
+    <string name="group_subject_too_long">L\'oggetto arriva a %1$d caratteri</string>
+    <string name="group_cancel">Annulla</string>
+    <string name="group_failure_not_admin">Solo un amministratore del gruppo può farlo.</string>
+    <string name="group_failure_not_member">Non fai più parte di questo gruppo.</string>
+    <string name="group_failure_group_gone">Quel gruppo non esiste più.</string>
+    <string name="group_failure_already_member">Quella persona è già nel gruppo.</string>
+    <string name="group_failure_not_connected">Non sei connesso in questo momento.</string>
+    <string name="group_failure_rate_limited">WhatsApp sta trattenendo le modifiche ai gruppi per un momento. Riprova tra poco.</string>
+    <string name="group_failure_invalid">Controlla i dati e riprova.</string>
+    <string name="group_failure_conflict">Qualcun altro l\'ha modificato nello stesso momento. Riprova.</string>
+    <string name="group_failure_refused">WhatsApp l\'ha rifiutato.</string>
+    <string name="group_failure_unknown">Non ha funzionato.</string>
+
+    <!-- Group members: adding, removing, promoting, leaving. -->
+    <string name="group_add_members_title">Aggiungi membri</string>
+    <string name="group_add_members_action">Aggiungi</string>
+    <string name="group_no_new_people">Tutti i tuoi contatti sono già in questo gruppo</string>
+    <string name="group_added_n">Aggiunti: %1$d</string>
+    <string name="group_removed_n">Rimossi: %1$d</string>
+    <string name="group_promoted_n">Nuovi amministratori: %1$d</string>
+    <string name="group_demoted_n">Amministratori rimossi: %1$d</string>
+    <string name="group_added_partial">Aggiunti %1$d, rifiutati %2$d</string>
+    <string name="group_removed_partial">Rimossi %1$d, rifiutati %2$d</string>
+    <string name="group_promoted_partial">Resi admin %1$d, rifiutati %2$d</string>
+    <string name="group_demoted_partial">Rimossi dagli admin %1$d, rifiutati %2$d</string>
+    <string name="group_make_admin">Rendi amministratore</string>
+    <string name="group_dismiss_admin">Togli amministrazione</string>
+    <string name="group_remove_member">Rimuovi dal gruppo</string>
+    <string name="group_leave_group">Esci dal gruppo</string>
+    <string name="group_remove_confirm_title">Rimuovere %1$s?</string>
+    <string name="group_remove_confirm_body">Uscirà dal gruppo e non riceverà più i suoi messaggi.</string>
+    <string name="group_confirm_remove">Rimuovi</string>
+    <string name="group_leave_confirm_title">Uscire dal gruppo?</string>
+    <string name="group_leave_confirm_body">Non riceverai più i messaggi di questo gruppo e la chat viene rimossa da questo telefono.</string>
+    <string name="group_confirm_leave">Esci</string>
+    <string name="group_left">Sei uscito dal gruppo</string>
+    <string name="group_leave_needs_admin">Rendi amministratore qualcun altro prima di uscire.</string>
+
+    <!-- Group settings: name, description, invite link. -->
+    <string name="group_settings_title">Gruppo</string>
+    <string name="group_subject_empty">Ancora senza nome</string>
+    <string name="group_description_label">Descrizione</string>
+    <string name="group_description_empty">Aggiungi una descrizione</string>
+    <string name="group_invite_link_label">Link di invito</string>
+    <string name="group_invite_link_empty">Ancora senza link</string>
+    <string name="group_copy_link">Copia link</string>
+    <string name="group_link_copied">Link copiato</string>
+    <string name="group_reset_invite">Reimposta link di invito</string>
+    <string name="group_reset_invite_confirm_title">Reimpostare il link di invito?</string>
+    <string name="group_reset_invite_confirm_body">Il vecchio link smette subito di funzionare e chi lo ha non può più entrare con quello.</string>
+    <string name="group_confirm_reset">Reimposta</string>
+    <string name="group_subject_changed">Nome del gruppo aggiornato</string>
+    <string name="group_description_changed">Descrizione aggiornata</string>
+    <string name="group_invite_reset">Nuovo link di invito creato</string>
+    <string name="group_edit">Modifica</string>
+    <string name="group_save">Salva</string>
+    <string name="group_info_read_only">Solo gli amministratori possono cambiare le info di questo gruppo</string>
 </resources>
