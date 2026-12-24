@@ -34,6 +34,9 @@ abstract class WaUiDatabase : RoomDatabase() {
     abstract fun waDao(): WaDao
 
     companion object {
+        /** Kept in step with @Database(version = 21); the downgrade check reads it by hand. */
+        private const val SCHEMA_VERSION = 21
+
         @Volatile
         private var INSTANCE: WaUiDatabase? = null
 
@@ -241,6 +244,18 @@ abstract class WaUiDatabase : RoomDatabase() {
             }
         }
 
+        /** The schema version already on disk, or 0 when there is no file yet. */
+        private fun storedVersionOf(databaseFile: File): Int {
+            if (!databaseFile.exists()) return 0
+            return runCatching {
+                android.database.sqlite.SQLiteDatabase.openDatabase(
+                    databaseFile.absolutePath,
+                    null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                ).use { it.version }
+            }.getOrDefault(0)
+        }
+
         fun getInstance(context: Context): WaUiDatabase {
             AccountManager.init(context)
             // A restore staged by the chat backup screen lands here, before Room opens the file.
@@ -248,10 +263,26 @@ abstract class WaUiDatabase : RoomDatabase() {
                 runCatching { com.wa.beastclient.domain.backup.ChatBackupManager.applyPendingRestore(context.applicationContext) }
             }
             return INSTANCE ?: synchronized(this) {
+                val databaseFile = AccountManager.roomDatabaseFile(context)
+                val storedVersion = storedVersionOf(databaseFile)
+                if (storedVersion > SCHEMA_VERSION) {
+                    // Downgrade: the file was written by a newer build than this one. There is no
+                    // way back down through the migrations, and the build-over-build testing this
+                    // app goes through would make a hard failure look like a broken app, so this
+                    // one case recreates the database and says so in the log. Do NOT read this as
+                    // permission to add a general destructive fallback: a missing migration on a
+                    // forward upgrade must still throw and name the migration it wanted.
+                    com.wa.beastclient.core.logging.AppLogManager.log(
+                        "WARN",
+                        "Database",
+                        "the stored database is version $storedVersion and this build is version " +
+                            "$SCHEMA_VERSION: the app was downgraded, so the database was recreated empty"
+                    )
+                }
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     WaUiDatabase::class.java,
-                    AccountManager.roomDatabaseFile(context).absolutePath
+                    databaseFile.absolutePath
                 )
                     .addMigrations(
                         MIGRATION_1_2,
@@ -283,8 +314,10 @@ abstract class WaUiDatabase : RoomDatabase() {
                             runCatching { db.query("PRAGMA synchronous = NORMAL;").use { it.moveToFirst() } }
                         }
                     })
-                    // Deliberately no fallbackToDestructiveMigration: a missing migration must
-                    // throw and be fixed, not silently delete every chat on his phone.
+                    // Only the downgrade case may destroy: a newer file cannot be migrated down,
+                    // and a crash there reads as a broken app. A forward upgrade with a missing
+                    // migration still throws, naming the migration it wanted.
+                    .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                     .also { INSTANCE = it }
             }
