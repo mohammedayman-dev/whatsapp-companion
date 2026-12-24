@@ -123,8 +123,9 @@ class AppLockGateTest {
     @Test
     fun `the timeout boundary itself re-locks`() {
         assertTrue(AppLockGate.relockOnResume(1_000L, 1_000L, AppLockTimeout.IMMEDIATE))
-        assertTrue(AppLockGate.relockOnResume(1_000L, 60_000L, AppLockTimeout.ONE_MIN))
-        assertFalse(AppLockGate.relockOnResume(1_000L, 59_999L, AppLockTimeout.ONE_MIN))
+        // One minute is 60_000 ms away from a 1_000 ms background; 59_999 is a millisecond short.
+        assertTrue(AppLockGate.relockOnResume(1_000L, 61_000L, AppLockTimeout.ONE_MIN))
+        assertFalse(AppLockGate.relockOnResume(1_000L, 60_999L, AppLockTimeout.ONE_MIN))
         assertFalse(
             "never backgrounded means nothing to time out",
             AppLockGate.relockOnResume(0L, 9_999_999L, AppLockTimeout.IMMEDIATE)
