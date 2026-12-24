@@ -2,6 +2,9 @@ package com.wa.beastclient.ui.screens
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa.beastclient.core.i18n.appString
+import com.wa.beastclient.ui.calling.CallTarget
+import com.wa.beastclient.ui.calling.OutgoingCallLauncherDialogs
+import com.wa.beastclient.ui.calling.rememberOutgoingCallLauncher
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -378,6 +381,13 @@ fun ContactInfoScreen(
     val chatTitle = remember(chat?.name, contact?.name, chatJid) {
         chat?.name?.ifBlank { contact?.name }.orEmpty().ifBlank { chatJid.substringBefore("@") }
     }
+    // Calling from here has to behave like calling from the chat header: same guards, same path.
+    val isKnownChatOrContact by remember(chatJid) { viewModel.canInitiateOutbound(chatJid) }
+        .collectAsStateWithLifecycle(initialValue = true)
+    val callLauncher = rememberOutgoingCallLauncher(
+        stealth = stealthConfig,
+        isKnownTarget = { jid -> jid != chatJid || isKnownChatOrContact }
+    )
     // #458: the person's phone number, for the system contact editor (LID chats map to it).
     val contactPhoneDigits = remember(chatJid) {
         val pnJid = when {
@@ -767,7 +777,10 @@ fun ContactInfoScreen(
                                 icon = Icons.Rounded.Call,
                                 label = appString(R.string.ui_contact_info_audio),
                                 onClick = {
-                                    Toast.makeText(context, appString(R.string.contact_info_calls_require_official_whatsapp_app), Toast.LENGTH_SHORT).show()
+                                    callLauncher.call(
+                                        CallTarget(chatJid, chatTitle, chat?.avatarPath),
+                                        isVideo = false
+                                    )
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -776,7 +789,10 @@ fun ContactInfoScreen(
                                 icon = Icons.Rounded.Videocam,
                                 label = appString(R.string.ui_contact_info_video),
                                 onClick = {
-                                    Toast.makeText(context, appString(R.string.contact_info_calls_require_official_whatsapp_app), Toast.LENGTH_SHORT).show()
+                                    callLauncher.call(
+                                        CallTarget(chatJid, chatTitle, chat?.avatarPath),
+                                        isVideo = true
+                                    )
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -1775,6 +1791,12 @@ fun ContactInfoScreen(
         )
     }
 
+    OutgoingCallLauncherDialogs(
+        launcher = callLauncher,
+        stealth = stealthConfig,
+        ownJid = bridgeStatus.ownJid
+    )
+
     activeMemberActionTarget?.let { target ->
         val liveMeta = participantMeta[target.participantJid] ?: participantMeta[target.chatJid]
         val pChatJid = resolveMemberChatJid(target.participantJid, liveMeta).ifBlank { target.chatJid }
@@ -1861,7 +1883,10 @@ fun ContactInfoScreen(
                 TextButton(
                     onClick = {
                         activeMemberActionTarget = null
-                        Toast.makeText(context, appString(R.string.contact_info_calls_require_official_whatsapp_app), Toast.LENGTH_SHORT).show()
+                        callLauncher.call(
+                            CallTarget(pChatJid, pName, pAvatar),
+                            isVideo = false
+                        )
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
