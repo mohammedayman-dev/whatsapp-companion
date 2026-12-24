@@ -458,7 +458,7 @@ fun ContactInfoScreen(
 
     /** Runs one member change, then says what happened and refreshes the member list. */
     val performMemberChange: (
-        com.wa.beastclient.domain.groups.GroupChangeKind,
+        com.wa.beastclient.ui.components.GroupChangeKind,
         suspend () -> com.wa.beastclient.domain.groups.GroupResult<List<com.wa.beastclient.domain.groups.ParticipantChange>>
     ) -> Unit = { kind, operation ->
         if (!groupMemberBusy) {
@@ -2079,7 +2079,7 @@ fun ContactInfoScreen(
                         label = stringResource(R.string.group_make_admin),
                         onClick = {
                             activeMemberActionTarget = null
-                            performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.PROMOTE) {
+                            performMemberChange(com.wa.beastclient.ui.components.GroupChangeKind.PROMOTE) {
                                 viewModel.promoteGroupMember(chatJid, pChatJid)
                             }
                         }
@@ -2092,7 +2092,7 @@ fun ContactInfoScreen(
                         label = stringResource(R.string.group_dismiss_admin),
                         onClick = {
                             activeMemberActionTarget = null
-                            performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.DEMOTE) {
+                            performMemberChange(com.wa.beastclient.ui.components.GroupChangeKind.DEMOTE) {
                                 viewModel.demoteGroupMember(chatJid, pChatJid)
                             }
                         }
@@ -2138,7 +2138,7 @@ fun ContactInfoScreen(
             busy = groupMemberBusy,
             failure = groupMemberFailure,
             onAdd = { people ->
-                performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.ADD) {
+                performMemberChange(com.wa.beastclient.ui.components.GroupChangeKind.ADD) {
                     viewModel.addGroupParticipants(chatJid, people)
                 }
                 showAddMembersSheet = false
@@ -2156,7 +2156,7 @@ fun ContactInfoScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingRemoveTarget = null
-                    performMemberChange(com.wa.beastclient.domain.groups.GroupChangeKind.REMOVE) {
+                    performMemberChange(com.wa.beastclient.ui.components.GroupChangeKind.REMOVE) {
                         viewModel.removeGroupParticipant(chatJid, target.chatJid)
                     }
                 }) {
