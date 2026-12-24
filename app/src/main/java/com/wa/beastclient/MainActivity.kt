@@ -66,6 +66,8 @@ import com.wa.beastclient.ui.components.TelegramCommunityDialog
 import com.wa.beastclient.ui.components.openTelegramCommunity
 import com.wa.beastclient.ui.components.shouldHighlightTelegramInSettings
 import com.wa.beastclient.ui.components.shouldPromptTelegramCommunity
+import com.wa.beastclient.ui.screens.StartupCrashReport
+import com.wa.beastclient.ui.screens.StartupCrashScreen
 import com.wa.beastclient.ui.screens.ChatScreen
 import com.wa.beastclient.ui.screens.ContactInfoScreen
 import com.wa.beastclient.ui.screens.FirstInstallSetupScreen
