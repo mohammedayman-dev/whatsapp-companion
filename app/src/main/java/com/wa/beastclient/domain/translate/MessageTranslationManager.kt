@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import com.google.mlkit.common.model.DownloadConditions
-import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
@@ -63,36 +62,35 @@ enum class TranslationFailure {
 internal sealed interface TranslationPlan {
     data class Translate(val source: String, val target: String) : TranslationPlan
     data class AlreadyThere(val language: String) : TranslationPlan
-    data class Unsupported(val detectedTag: String) : TranslationPlan
-    data object Undetectable : TranslationPlan
+    data class Unsupported(val languageTag: String) : TranslationPlan
     data object Empty : TranslationPlan
 }
 
 /**
- * Decides what to do with one message.
+ * Decides what to do with one message, from its script alone.
  *
  * The source language comes from the message itself, never from the phone's language: a phone set
- * to Arabic still has to read an English message as English. When the detector cannot tell, the
- * phone's language is the fallback, and English after that so a source and target never collide.
+ * to Arabic still has to read an English message as English. A script that carries the message
+ * names the language outright. When the script cannot tell (Latin letters, or two scripts in one
+ * message) the translation still happens with a default source, and if the answer comes back
+ * unchanged the app says it could not tell rather than showing the original as a translation.
  */
 internal fun planTranslation(
     text: String,
     target: String,
-    detectedTag: String?,
+    guess: ScriptGuess,
     deviceLanguage: String
 ): TranslationPlan {
     if (text.isBlank()) return TranslationPlan.Empty
-    val detected = detectedTag?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() && it != "und" }
-    if (detected != null) {
-        if (detected == target) return TranslationPlan.AlreadyThere(target)
-        val mapped = TranslateLanguage.fromLanguageTag(detected)
-            ?: return TranslationPlan.Unsupported(detected)
-        return TranslationPlan.Translate(source = mapped, target = target)
+    val sourceTag = when (guess) {
+        is ScriptGuess.Certain -> guess.languageTag
+        ScriptGuess.NoLetters -> return TranslationPlan.Empty
+        ScriptGuess.Latin, ScriptGuess.Mixed -> defaultSourceFor(target, deviceLanguage)
     }
-    // Detection failed and the phone already speaks the target language: translating the text as
-    // English would be a guess dressed up as an answer, so say the language could not be told.
-    if (deviceLanguage == target) return TranslationPlan.Undetectable
-    return TranslationPlan.Translate(source = deviceLanguage, target = target)
+    if (sourceTag == target) return TranslationPlan.AlreadyThere(target)
+    val mapped = TranslateLanguage.fromLanguageTag(sourceTag)
+        ?: return TranslationPlan.Unsupported(sourceTag)
+    return TranslationPlan.Translate(source = mapped, target = target)
 }
 
 /**
@@ -100,7 +98,7 @@ internal fun planTranslation(
  *
  * Everything happens on the phone through ML Kit: no message text leaves the device, and there is
  * no API key or account behind it. The message's own language is detected per message with ML Kit's
- * on-device identifier. The first use of a language pair downloads that language model, which needs
+ * on-device engine. The first use of a language pair downloads that language model, which needs
  * a connection; after that the model is local and works offline.
  *
  * Every outcome is published per message id, including the ones that fail, because a translation
@@ -113,8 +111,6 @@ object MessageTranslationManager {
     private const val KEY_AUTO_CHATS = "auto_chats"
     /** Writes to disk are coalesced: a whole conversation translates in one burst, not 40 writes. */
     private const val CACHE_FLUSH_DELAY_MS = 2_000L
-    /** The identifier only needs a sentence to work, and long bodies waste its time. */
-    private const val DETECT_SAMPLE_CHARS = 400
     /** How long a message that just failed is left alone by the automatic path. */
     private const val FAILURE_COOLDOWN_MS = 10 * 60 * 1000L
     private const val MAX_TRACKED_FAILURES = 256
@@ -125,7 +121,6 @@ object MessageTranslationManager {
     /** Four pairs is more than a conversation needs; the rest are closed rather than kept. */
     private const val MAX_CACHED_TRANSLATORS = 4
     private val translators = TranslatorCache<Translator>(MAX_CACHED_TRANSLATORS)
-    private val identifier by lazy { LanguageIdentification.getClient() }
     private val flushHandler = Handler(Looper.getMainLooper())
     @Volatile private var flushScheduled = false
 
@@ -142,7 +137,11 @@ object MessageTranslationManager {
      * failing to come up inside the detector — cannot be produced on a JVM, and it is the one that
      * took the app down on a real phone, so the path has to be exercisable without it.
      */
-    internal var detectorForTest: (suspend (String) -> String?)? = null
+    /**
+     * Test seam for the one step that talks to the engine. It replaces the ML Kit call, so a
+     * failure path can be exercised without a device: nothing it throws may leave this class.
+     */
+    internal var engineForTest: ((text: String, source: String, target: String) -> String)? = null
 
     /** Message id to what the chat should draw under it. */
     val states: StateFlow<Map<String, TranslationState>> = _states.asStateFlow()
@@ -223,12 +222,11 @@ object MessageTranslationManager {
         logTranslate("$messageId: asked to translate")
         val state = try {
             val target = targetLanguage()
-            val plan = planTranslation(text, target, detectLanguage(text), deviceLanguage())
+            val plan = planTranslation(text, target, guessScriptLanguage(text), deviceLanguage())
             when (plan) {
                 TranslationPlan.Empty -> TranslationState.Failed(TranslationFailure.NOTHING_TO_TRANSLATE)
                 is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
                 is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
-                TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
                 is TranslationPlan.Translate -> translatePlanned(messageId, text.trim(), plan)
             }
         } catch (cancelled: CancellationException) {
@@ -298,12 +296,11 @@ object MessageTranslationManager {
                 val source = body.trim()
                 if (source.isEmpty()) continue
                 val state = try {
-                    val plan = planTranslation(source, target, detectLanguage(source), deviceLanguage())
+                    val plan = planTranslation(source, target, guessScriptLanguage(source), deviceLanguage())
                     when (plan) {
                         TranslationPlan.Empty -> continue
                         is TranslationPlan.AlreadyThere -> TranslationState.AlreadyInLanguage(plan.language)
                         is TranslationPlan.Unsupported -> TranslationState.Failed(TranslationFailure.UNSUPPORTED_LANGUAGE)
-                        TranslationPlan.Undetectable -> TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
                         is TranslationPlan.Translate -> translatePlanned(id, source, plan)
                     }
                 } catch (cancelled: CancellationException) {
@@ -326,6 +323,35 @@ object MessageTranslationManager {
         return translated
     }
 
+    /**
+     * Turns one engine answer into the state the chat draws.
+     *
+     * The check that matters is the last one: an engine handed a text in the language it is
+     * translating from returns it unchanged, and showing that as a translation would tell the
+     * user something false. When the script could not name the source, an unchanged answer means
+     * the guess was wrong, so the app says it could not tell the language instead.
+     */
+    private fun finishTranslation(
+        messageId: String,
+        text: String,
+        plan: TranslationPlan.Translate,
+        answer: Result<String>
+    ): TranslationState = answer.fold(
+        onSuccess = { translated ->
+            if (translated.trim().equals(text.trim(), ignoreCase = true)) {
+                logTranslate("$messageId: the engine returned the text unchanged, so the source language is unknown")
+                TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE)
+            } else {
+                cache.put(text, plan.target, translated)
+                TranslationState.Ready(translated, plan.target)
+            }
+        },
+        onFailure = {
+            logMlKitFailure("the engine refused the text", it)
+            TranslationState.Failed(TranslationFailure.UNKNOWN)
+        }
+    )
+
     private suspend fun translatePlanned(
         messageId: String,
         text: String,
@@ -339,6 +365,9 @@ object MessageTranslationManager {
         _busy.value = true
         try {
             logTranslate("$messageId: ${plan.source}->${plan.target}, ${text.length} chars")
+            engineForTest?.let { engine ->
+                return finishTranslation(messageId, text, plan, runCatching { engine(text, plan.source, plan.target) })
+            }
             val translator = translatorFor(plan.source, plan.target)
                 ?: return TranslationState.Failed(TranslationFailure.UNKNOWN)
             val modelStarted = System.currentTimeMillis()
@@ -350,16 +379,7 @@ object MessageTranslationManager {
             model.getOrNull()?.let { logTranslate("$messageId: model ready in ${modelMs}ms") }
             return model.fold(
                 onSuccess = {
-                    runCatching { translator.runTranslation(text) }.fold(
-                        onSuccess = { translated ->
-                            cache.put(text, plan.target, translated)
-                            TranslationState.Ready(translated, plan.target)
-                        },
-                        onFailure = {
-                            logMlKitFailure("the engine refused the text", it)
-                            TranslationState.Failed(TranslationFailure.UNKNOWN)
-                        }
-                    )
+                    finishTranslation(messageId, text, plan, runCatching { translator.runTranslation(text) })
                 },
                 onFailure = {
                     TranslationState.Failed(
@@ -385,40 +405,6 @@ object MessageTranslationManager {
         logTranslate("$messageId: $outcome")
     }
 
-    /**
-     * The message's own language, or null when the detector is not sure.
-     *
-     * ML Kit's client is built on first use and can fail to come up at all — that construction is
-     * outside any listener, so it is caught here. A detector that cannot be built means "language
-     * unknown", which is a sentence on screen, not a crash on the main thread.
-     */
-    private suspend fun detectLanguage(text: String): String? {
-        detectorForTest?.let { return it(text) }
-        val sample = text.trim().take(DETECT_SAMPLE_CHARS)
-        if (sample.isEmpty()) return null
-        val detector = runCatching { identifier }.getOrElse { failure ->
-            logMlKitFailure("the language detector is unavailable", failure)
-            return null
-        }
-        return suspendCancellableCoroutine<String?> { cont ->
-            runCatching {
-                detector.identifyLanguage(sample)
-                    .addOnSuccessListener { tag ->
-                        logTranslate("detected language: ${tag ?: "none"}")
-                        if (cont.isActive) cont.resume(tag?.takeIf { it.isNotBlank() && it != "und" })
-                    }
-                    .addOnFailureListener { failure ->
-                        logMlKitFailure("identifying the language failed", failure)
-                        if (cont.isActive) cont.resume(null)
-                    }
-            }.onFailure { failure ->
-                logMlKitFailure("the language detector could not start", failure)
-                if (cont.isActive) cont.resume(null)
-            }
-        }
-    }
-
-    /** The engine for one language pair, or null when ML Kit cannot hand one over. */
     private fun translatorFor(source: String, target: String): Translator? = runCatching {
         val key = "$source>$target"
         translators.get(key) ?: Translation.getClient(

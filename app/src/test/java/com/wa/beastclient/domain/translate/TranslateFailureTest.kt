@@ -29,13 +29,14 @@ class TranslateFailureTest {
 
     @After
     fun tearDown() {
-        MessageTranslationManager.detectorForTest = null
+        MessageTranslationManager.engineForTest = null
         MessageTranslationManager.hideAllTranslations()
+        MessageTranslationManager.setTargetLanguage("en")
     }
 
     @Test
     fun `a detector that throws becomes a failure line, not a crash`() = runBlocking {
-        MessageTranslationManager.detectorForTest = {
+        MessageTranslationManager.engineForTest = { _, _, _ ->
             throw NullPointerException(
                 "Attempt to read from field 'eq9 ub4.b' on a null object reference"
             )
@@ -49,7 +50,7 @@ class TranslateFailureTest {
 
     @Test
     fun `a conversation that throws comes back as zero, not an exception`() = runBlocking {
-        MessageTranslationManager.detectorForTest = { throw IllegalStateException("no detector") }
+        MessageTranslationManager.engineForTest = { _, _, _ -> throw IllegalStateException("no engine") }
 
         val translated = MessageTranslationManager.translateConversation(listOf("chat-message" to "hello there"))
 
@@ -62,11 +63,37 @@ class TranslateFailureTest {
 
     @Test
     fun `the call the chat makes never throws`() = runBlocking {
-        MessageTranslationManager.detectorForTest = { throw NullPointerException("Attempt to read from field 'eq9 ub4.b'") }
+        MessageTranslationManager.engineForTest = { _, _, _ -> throw NullPointerException("Attempt to read from field 'eq9 ub4.b'") }
 
         MessageTranslationManager.translateMessageOrReport("tapped-message", "hello there")
 
         assertTrue(MessageTranslationManager.stateOf("tapped-message") is TranslationState.Failed)
+    }
+
+    @Test
+    fun `an answer that comes back unchanged says the language could not be told`() = runBlocking {
+        // This is what a wrong source guess looks like: the engine hands the text straight back.
+        // Showing it as a translation would tell him the message was already in his language.
+        MessageTranslationManager.engineForTest = { text, _, _ -> text }
+
+        val state = MessageTranslationManager.translateMessage("same-text-message", "see you tomorrow morning")
+
+        assertEquals(TranslationState.Failed(TranslationFailure.UNKNOWN_LANGUAGE), state)
+    }
+
+    @Test
+    fun `the language he picked is the one the engine is asked for`() = runBlocking {
+        MessageTranslationManager.setTargetLanguage("ar")
+        var askedTarget = ""
+        MessageTranslationManager.engineForTest = { _, _, target ->
+            askedTarget = target
+            "أهلاً بيك"
+        }
+
+        val state = MessageTranslationManager.translateMessage("chosen-target-message", "hello there my friend")
+
+        assertEquals("ar", askedTarget)
+        assertEquals(TranslationState.Ready("أهلاً بيك", "ar"), state)
     }
 
     @Test
