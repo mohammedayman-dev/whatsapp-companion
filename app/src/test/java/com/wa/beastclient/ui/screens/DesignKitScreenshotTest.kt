@@ -34,7 +34,7 @@ class DesignKitScreenshotTest(private val dark: Boolean) {
 
     @Test
     fun rendersTheKit() {
-        RuntimeEnvironment.setQualifiers("en-w360dp-h1600dp-xxhdpi")
+        RuntimeEnvironment.setQualifiers("en-w360dp-h2600dp-xxhdpi")
         composeRule.setContent {
             WuppTheme(
                 themeMode = if (dark) WuppThemeMode.AMOLED else WuppThemeMode.LIGHT,

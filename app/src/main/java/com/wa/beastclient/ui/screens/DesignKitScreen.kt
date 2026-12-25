@@ -1,6 +1,7 @@
 package com.wa.beastclient.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -236,7 +237,8 @@ private fun RadiusRow(name: String, radius: Dp) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(colors.pillInactiveBg, RoundedCornerShape(radius))
+                .background(colors.accentGreen.copy(alpha = 0.22f), RoundedCornerShape(radius))
+                .border(1.dp, colors.accentGreen, RoundedCornerShape(radius))
         )
         Spacer(Modifier.width(WuppSpacing.Small))
         Text(
@@ -255,6 +257,7 @@ private fun SwatchRow(name: String, color: androidx.compose.ui.graphics.Color) {
             modifier = Modifier
                 .size(28.dp)
                 .background(color, RoundedCornerShape(WuppRadius.Small))
+                .border(1.dp, colors.divider, RoundedCornerShape(WuppRadius.Small))
         )
         Spacer(Modifier.width(WuppSpacing.Small))
         Text(
