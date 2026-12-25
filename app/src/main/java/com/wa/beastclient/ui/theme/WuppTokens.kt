@@ -54,3 +54,45 @@ object WuppRadius {
     /** Bottom sheets and dialogs. */
     val Sheet = 28.dp
 }
+
+/**
+ * Wupp's spacing scale. Screens pick from these steps instead of choosing a number by hand:
+ * the UI currently carries 146 distinct dp values, most of them a pixel or two apart, which is
+ * why padding changes from screen to screen and why rows of the same kind do not line up.
+ */
+object WuppSpacing {
+    /** Between a label and its value, or inside a chip. */
+    val Hairline = 2.dp
+    /** Icon to its label, inside one row. */
+    val XSmall = 4.dp
+    /** Items in a tight group: chips, reaction emoji, button pairs. */
+    val Small = 8.dp
+    /** Inside a card or a row. */
+    val Medium = 12.dp
+    /** The default: row padding and the edge of every screen. */
+    val Large = 16.dp
+    /** Between a card and the screen edge when a card is floating. */
+    val XLarge = 20.dp
+    /** Between groups of cards. */
+    val XXLarge = 24.dp
+    /** Before a new section. */
+    val Section = 32.dp
+
+    /** The one screen-edge padding. Everything full-width uses this. */
+    val ScreenEdge = Large
+}
+
+/**
+ * Icon sizes. Three steps, matching the text scale: an icon beside body text is [Default], a
+ * leading icon in a row is [Medium], and a trailing chevron or inline glyph is [Small].
+ */
+object WuppIconSize {
+    /** Inline glyphs, trailing chevrons. */
+    val Small = 16.dp
+    /** Leading icons in list rows. */
+    val Medium = 20.dp
+    /** Default icon in a bar, button or composer. */
+    val Default = 24.dp
+    /** The one large icon on an empty state or a hero action. */
+    val Large = 32.dp
+}
