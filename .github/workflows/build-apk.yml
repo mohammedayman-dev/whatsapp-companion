@@ -217,6 +217,24 @@ jobs:
             printf 'sha256 %s  %s\n' "$(sha256sum "$APK" | cut -d" " -f1)" "$(basename "$APK")"
           done
 
+      - name: Record the largest methods in the release dex
+        # The user's phone rejected a 12,345-instruction HomeScreen method (build 448): ART's
+        # verifier lost track of a register's type inside it. The emulator passed every build that
+        # failed on that phone, so the app running is not a check we can rely on; this prints the
+        # sizes instead, so a build that grows a method that big again shows up as a number in the
+        # log rather than as a crash. Report only: the ceiling is written down here, and it gets
+        # tightened as the two giant screens are split into composables.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/release/*-arm64-v8a.apk | head -n 1)"
+          MAPPING="app/build/outputs/mapping/release/mapping.txt"
+          if [ -f "$MAPPING" ]; then
+            python3 scripts/dex-method-sizes.py "$APK" --top 10 --mapping "$MAPPING"
+          else
+            python3 scripts/dex-method-sizes.py "$APK" --top 10
+          fi
+
       - name: Verify every release APK is signed with the one key and keeps the Rust bridge
         if: github.ref == 'refs/heads/main'
         run: |
