@@ -115,13 +115,12 @@ android {
         }
         release {
             buildConfigField("boolean", "ANDROID_COMPANION_MODE", "false")
-            // Off on purpose, as the second step of the startup-crash work. With R8 full mode
-            // already off, this leaves the release bytecode as close to the compiled source as
-            // the build can get, so the phone's verifier has nothing rewritten to reject. It
-            // costs install size and is a step back from a shipped-quality build: the way back
-            // is keep rules, one setting at a time, once a build is confirmed to open.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Minification back on: the first variable of the size experiment. R8 full mode stays
+            // off (see gradle.properties), everything else is what build 228 shipped. If the
+            // verifier rejects this one, the crash screen names the class and the keep rules go
+            // on that class; if it opens, the size is back and nothing else is needed.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
