@@ -41,3 +41,12 @@
 # renamed, so nothing is lost to shrinking), which is the smallest change that leaves that
 # method as the compiler emitted it. The design work later splits this file, which is the real fix.
 -keep,allowobfuscation class com.wa.beastclient.ui.screens.HomeScreenKt { *; }
+
+# Belt and braces while the two giant screens are split into composables: the classes below hold
+# the methods the dex measurement names as the largest in the app (ChatScreenKt.ChatScreen 18,313
+# instruction units, ChatScreenKt.MessageBubbleRow 17,878, HomeScreenKt.ToolsVaultTab 8,286,
+# ContactInfoScreenKt.ContactInfoScreen 6,910). Keeping their members out of optimization means a
+# build in the middle of the refactor cannot hand a phone bytecode its verifier rejects. Each rule
+# comes off when its split lands, so the size returns as the code gets smaller.
+-keep,allowobfuscation class com.wa.beastclient.ui.screens.ChatScreenKt { *; }
+-keep,allowobfuscation class com.wa.beastclient.ui.screens.ContactInfoScreenKt { *; }
