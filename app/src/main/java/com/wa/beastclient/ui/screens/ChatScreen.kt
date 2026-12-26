@@ -10604,6 +10604,7 @@ private fun MediaAlbumPage(
  * and nothing else: every value it needs arrives as a parameter, so the screen around it can grow
  * and shrink without this becoming part of one enormous method again.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReactionDetailsSheetHost(
     target: MessageEntity,
