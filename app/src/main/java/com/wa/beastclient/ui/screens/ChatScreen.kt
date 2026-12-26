@@ -288,8 +288,10 @@ import com.wa.beastclient.core.calling.isColdCallBlocked
 import com.wa.beastclient.core.linkpreview.LinkPreviewData
 import com.wa.beastclient.core.linkpreview.LinkPreviewFetcher
 import com.wa.beastclient.core.service.OutboxStatus
+import com.wa.beastclient.core.service.BridgeStatus
 import com.wa.beastclient.core.service.WaRealtimeService
 import com.wa.beastclient.data.db.ChatEntity
+import com.wa.beastclient.data.db.ContactEntity
 import com.wa.beastclient.data.db.MessageEntity
 import com.wa.beastclient.data.db.MessageReactionEntity
 import com.wa.beastclient.data.media.OutboundQualityMode
@@ -5640,311 +5642,30 @@ fun ChatScreen(
     }
 
     reactionDetailsTarget?.let { target ->
-        // Wait for the first read of the reactor list (a quick local query) before showing the
-        // sheet, so it opens at its real height instead of growing after it has slid up.
-        val loadedReactions by remember(target.id) {
-            viewModel.observeReactionsFor(target.id)
-        }.collectAsStateWithLifecycle<List<MessageReactionEntity>?>(initialValue = null)
-        val storedReactions = loadedReactions ?: return@let
-        val effectiveReactions = remember(storedReactions, target.reactionSummary, participantMeta, bridgeStatus.ownJid, bridgeStatus.ownLid) {
-            if (storedReactions.isNotEmpty()) {
-                ParticipantDisplayResolver.deduplicateReactions(
-                    reactions = storedReactions,
-                    participantMeta = participantMeta,
-                    lidToPn = WaRealtimeService.persistedLidToPn,
-                    ownJid = bridgeStatus.ownJid,
-                    ownLid = bridgeStatus.ownLid
-                )
-            } else {
-                target.reactionSummary
-                    .split(Regex("\\s+"))
-                    .filter { it.isNotBlank() }
-                    .mapIndexed { idx, emoji ->
-                        MessageReactionEntity(
-                            messageId = target.id,
-                            actor = "${MessageReactionEntity.LEGACY_PREFIX}$idx:$emoji",
-                            emoji = emoji,
-                            updatedAt = 0L
-                        )
-                    }
+        // "Who reacted" lives in its own composable so this screen stops being one enormous
+        // method; it takes the values it draws and the two callbacks that close it.
+        ReactionDetailsSheetHost(
+            target = target,
+            viewModel = viewModel,
+            chat = chat,
+            chatJid = chatJid,
+            participantMeta = participantMeta,
+            bridgeStatus = bridgeStatus,
+            quickReactionEmojis = stealthConfig.quickReactionEmojis.ifEmpty {
+                StealthMatrixManager.DEFAULT_QUICK_REACTIONS
+            },
+            chatsByJid = chatsByJid,
+            contactsByJid = contactsByJid,
+            senderPushByJid = senderPushByJid,
+            isChannel = isChannel,
+            isGroupComposerBlocked = isGroupComposerBlocked,
+            runWithOutboundGuard = runWithOutboundGuard,
+            onDismiss = { reactionDetailsTarget = null },
+            onOpenParticipant = {
+                reactionDetailsTarget = null
+                participantPopupTarget = it
             }
-        }
-        LaunchedEffect(target.id, storedReactions) {
-            val actorJids = storedReactions
-                .asSequence()
-                .map { it.actor.trim() }
-                .filter {
-                    it.contains("@") &&
-                        it != MessageReactionEntity.ME_ACTOR &&
-                        !it.startsWith(MessageReactionEntity.LEGACY_PREFIX)
-                }
-                .distinct()
-                .toList()
-            if (actorJids.isNotEmpty()) {
-                viewModel.resolveParticipantsLocally(actorJids, forceRefreshUnresolved = true)
-            }
-        }
-        val groupedCounts = remember(effectiveReactions) {
-            effectiveReactions.groupingBy { it.emoji }.eachCount().entries.toList()
-        }
-        var selectedEmojiFilter by remember(target.id) { mutableStateOf<String?>(null) }
-        var showSheetQuickReact by remember(target.id) { mutableStateOf(false) }
-        val visibleReactions = remember(effectiveReactions, selectedEmojiFilter) {
-            val f = selectedEmojiFilter
-            if (f == null) effectiveReactions else effectiveReactions.filter { it.emoji == f }
-        }
-        LaunchedEffect(effectiveReactions.size) {
-            if (selectedEmojiFilter != null && effectiveReactions.none { it.emoji == selectedEmojiFilter }) {
-                selectedEmojiFilter = null
-            }
-        }
-        val sheetBg = colors.sheetSurface
-        val chipBg = if (colors.isDark) Color(0xFF252A2E) else colors.pillInactiveBg
-        val chipSelectedBg = if (colors.isDark) Color(0xFF353C42) else colors.pillActiveBg
-
-        // The reactor list loads a moment after the sheet opens, so a half-open first stop
-        // would leave it cut off. Open straight to full content height, like WhatsApp.
-        ModalBottomSheet(
-            onDismissRequest = { reactionDetailsTarget = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = sheetBg
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                val totalCount = effectiveReactions.size
-                Text(
-                    text = if (totalCount == 1) appString(R.string.chat_1_reaction) else appString(R.string.chat_reactions, totalCount),
-                    fontWeight = FontWeight.Medium,
-                    color = colors.textPrimary,
-                    fontSize = WuppTextSize.TitleLarge
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Quick-react toggle chip (add or switch your own reaction)
-                    if (!isChannel && !isGroupComposerBlocked) {
-                        Box(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .widthIn(min = 58.dp)
-                                .clip(CircleShape)
-                                .background(if (showSheetQuickReact) chipSelectedBg else chipBg)
-                                .clickable { showSheetQuickReact = !showSheetQuickReact }
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AddReaction,
-                                contentDescription = appString(R.string.chat_add_reaction),
-                                tint = colors.textPrimary.copy(alpha = 0.88f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    if (groupedCounts.size > 1) {
-                        val isAll = selectedEmojiFilter == null
-                        Box(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .clip(CircleShape)
-                                .background(if (isAll) chipSelectedBg else chipBg)
-                                .clickable { selectedEmojiFilter = null }
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = appString(R.string.chat_all, totalCount),
-                                color = colors.textPrimary,
-                                fontSize = WuppTextSize.Body,
-                                fontWeight = if (isAll) FontWeight.SemiBold else FontWeight.Normal
-                            )
-                        }
-                    }
-
-                    groupedCounts.forEach { (emoji, count) ->
-                        val selected = selectedEmojiFilter == emoji || (groupedCounts.size == 1 && selectedEmojiFilter == null)
-                        Row(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .clip(CircleShape)
-                                .background(if (selected) chipSelectedBg else chipBg)
-                                .clickable {
-                                    selectedEmojiFilter = if (selectedEmojiFilter == emoji) null else emoji
-                                }
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(text = emoji, fontSize = WuppTextSize.TitleLarge)
-                            Text(
-                                text = count.toString(),
-                                color = colors.textSecondary,
-                                fontSize = WuppTextSize.Body,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-
-                androidx.compose.animation.AnimatedVisibility(visible = showSheetQuickReact) {
-                    val quickList = stealthConfig.quickReactionEmojis.ifEmpty {
-                        StealthMatrixManager.DEFAULT_QUICK_REACTIONS
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(WuppRadius.XLarge))
-                            .background(chipBg)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        quickList.forEach { emoji ->
-                            Text(
-                                text = emoji,
-                                fontSize = WuppTextSize.HeadlineLarge,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        runWithOutboundGuard {
-                                            viewModel.sendReaction(chatJid, target, emoji)
-                                        }
-                                        showSheetQuickReact = false
-                                    }
-                                    .padding(6.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (visibleReactions.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.ui_chat_no_reactions_yet),
-                        color = colors.textSecondary,
-                        fontSize = WuppTextSize.Body,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        visibleReactions.forEach { item ->
-                            val isLegacy = item.actor.startsWith(MessageReactionEntity.LEGACY_PREFIX)
-                            val reactorInfo = if (!isLegacy) {
-                                ParticipantDisplayResolver.resolve(
-                                    rawJidOrText = item.actor,
-                                    explicitName = "",
-                                    isSelf = item.actor == MessageReactionEntity.ME_ACTOR,
-                                    ownJid = bridgeStatus.ownJid,
-                                    ownLid = bridgeStatus.ownLid,
-                                    participantMeta = participantMeta,
-                                    chatsByJid = chatsByJid,
-                                    contactsByJid = contactsByJid,
-                                    senderPushByJid = senderPushByJid,
-                                    lidToPn = WaRealtimeService.persistedLidToPn,
-                                    prefixPushWithTilde = false
-                                )
-                            } else null
-                            val isMe = item.actor == MessageReactionEntity.ME_ACTOR || reactorInfo?.isSelf == true
-                            val altJid = reactorInfo?.altJid.orEmpty()
-                            val reactorAvatar = when {
-                                isMe -> bridgeStatus.ownJid.takeIf { it.isNotBlank() }?.let { chatsByJid[it]?.avatarPath }
-                                isLegacy -> null
-                                else -> reactorInfo?.avatarPath?.takeIf { it.isNotBlank() }
-                                    ?: if (chat?.isGroup != true) chat?.avatarPath?.takeIf { it.isNotBlank() } else null
-                            }
-                            val reactorName = when {
-                                isMe -> com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.ui_call_you)
-                                isLegacy -> if (chat?.isGroup != true) {
-                                    chat?.name?.takeIf { it.isNotBlank() } ?: com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_attach_contact)
-                                } else {
-                                    "Participant"
-                                }
-                                else -> reactorInfo?.primary?.ifBlank { com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_member) } ?: com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_member)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(WuppRadius.Large))
-                                    .then(
-                                        when {
-                                            isMe && !isChannel && !isGroupComposerBlocked -> Modifier.clickable {
-                                                runWithOutboundGuard {
-                                                    viewModel.sendReaction(chatJid, target, "")
-                                                }
-                                                if (effectiveReactions.size <= 1) {
-                                                    reactionDetailsTarget = null
-                                                }
-                                            }
-                                            !isMe && !isLegacy && chat?.isGroup == true && !isChannel -> Modifier.clickable {
-                                                reactionDetailsTarget = null
-                                                participantPopupTarget = ParticipantPopupTarget(
-                                                    jid = reactorInfo?.canonicalJid?.ifBlank { item.actor } ?: item.actor,
-                                                    name = reactorName,
-                                                    avatarPath = reactorAvatar,
-                                                    phoneDisplay = reactorInfo?.secondaryPhone.orEmpty(),
-                                                    altJid = altJid,
-                                                    isAdmin = false
-                                                )
-                                            }
-                                            else -> Modifier
-                                        }
-                                    )
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ContactAvatar(
-                                    jid = if (isMe) bridgeStatus.ownJid else if (isLegacy) "" else item.actor,
-                                    avatarPath = reactorAvatar,
-                                    isGroup = false,
-                                    size = 44.dp,
-                                    initialChar = extractAvatarInitialChar(reactorName)
-                                )
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = reactorName,
-                                        color = colors.textPrimary,
-                                        fontSize = WuppTextSize.Title,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (isMe && !isChannel && !isGroupComposerBlocked) {
-                                        Text(
-                                            text = stringResource(R.string.ui_chat_tap_to_remove),
-                                            color = colors.textSecondary,
-                                            fontSize = WuppTextSize.BodySmall,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = item.emoji,
-                                    fontSize = WuppTextSize.HeadlineLarge
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        )
     }
 
     // Unlimited Edit History Bottom Sheet
@@ -10876,4 +10597,333 @@ private fun MediaAlbumPage(
             }
         }
     }
+}
+
+/**
+ * The "who reacted" sheet, lifted out of ChatScreen's body. It draws the reactors of one message
+ * and nothing else: every value it needs arrives as a parameter, so the screen around it can grow
+ * and shrink without this becoming part of one enormous method again.
+ */
+@Composable
+private fun ReactionDetailsSheetHost(
+    target: MessageEntity,
+    viewModel: MainViewModel,
+    chat: ChatEntity?,
+    chatJid: String,
+    participantMeta: Map<String, ResolvedParticipantUi>,
+    bridgeStatus: BridgeStatus,
+    quickReactionEmojis: List<String>,
+    chatsByJid: Map<String, ChatEntity>,
+    contactsByJid: Map<String, ContactEntity>,
+    senderPushByJid: Map<String, String>,
+    isChannel: Boolean,
+    isGroupComposerBlocked: Boolean,
+    runWithOutboundGuard: (() -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+    onOpenParticipant: (ParticipantPopupTarget) -> Unit
+) {
+    val colors = LocalWaColors.current
+        // Wait for the first read of the reactor list (a quick local query) before showing the
+        // sheet, so it opens at its real height instead of growing after it has slid up.
+        val loadedReactions by remember(target.id) {
+            viewModel.observeReactionsFor(target.id)
+        }.collectAsStateWithLifecycle<List<MessageReactionEntity>?>(initialValue = null)
+        val storedReactions = loadedReactions ?: return
+        val effectiveReactions = remember(storedReactions, target.reactionSummary, participantMeta, bridgeStatus.ownJid, bridgeStatus.ownLid) {
+            if (storedReactions.isNotEmpty()) {
+                ParticipantDisplayResolver.deduplicateReactions(
+                    reactions = storedReactions,
+                    participantMeta = participantMeta,
+                    lidToPn = WaRealtimeService.persistedLidToPn,
+                    ownJid = bridgeStatus.ownJid,
+                    ownLid = bridgeStatus.ownLid
+                )
+            } else {
+                target.reactionSummary
+                    .split(Regex("\\s+"))
+                    .filter { it.isNotBlank() }
+                    .mapIndexed { idx, emoji ->
+                        MessageReactionEntity(
+                            messageId = target.id,
+                            actor = "${MessageReactionEntity.LEGACY_PREFIX}$idx:$emoji",
+                            emoji = emoji,
+                            updatedAt = 0L
+                        )
+                    }
+            }
+        }
+        LaunchedEffect(target.id, storedReactions) {
+            val actorJids = storedReactions
+                .asSequence()
+                .map { it.actor.trim() }
+                .filter {
+                    it.contains("@") &&
+                        it != MessageReactionEntity.ME_ACTOR &&
+                        !it.startsWith(MessageReactionEntity.LEGACY_PREFIX)
+                }
+                .distinct()
+                .toList()
+            if (actorJids.isNotEmpty()) {
+                viewModel.resolveParticipantsLocally(actorJids, forceRefreshUnresolved = true)
+            }
+        }
+        val groupedCounts = remember(effectiveReactions) {
+            effectiveReactions.groupingBy { it.emoji }.eachCount().entries.toList()
+        }
+        var selectedEmojiFilter by remember(target.id) { mutableStateOf<String?>(null) }
+        var showSheetQuickReact by remember(target.id) { mutableStateOf(false) }
+        val visibleReactions = remember(effectiveReactions, selectedEmojiFilter) {
+            val f = selectedEmojiFilter
+            if (f == null) effectiveReactions else effectiveReactions.filter { it.emoji == f }
+        }
+        LaunchedEffect(effectiveReactions.size) {
+            if (selectedEmojiFilter != null && effectiveReactions.none { it.emoji == selectedEmojiFilter }) {
+                selectedEmojiFilter = null
+            }
+        }
+        val sheetBg = colors.sheetSurface
+        val chipBg = if (colors.isDark) Color(0xFF252A2E) else colors.pillInactiveBg
+        val chipSelectedBg = if (colors.isDark) Color(0xFF353C42) else colors.pillActiveBg
+
+        // The reactor list loads a moment after the sheet opens, so a half-open first stop
+        // would leave it cut off. Open straight to full content height, like WhatsApp.
+        ModalBottomSheet(
+            onDismissRequest = { onDismiss() },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = sheetBg
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                val totalCount = effectiveReactions.size
+                Text(
+                    text = if (totalCount == 1) appString(R.string.chat_1_reaction) else appString(R.string.chat_reactions, totalCount),
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textPrimary,
+                    fontSize = WuppTextSize.TitleLarge
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Quick-react toggle chip (add or switch your own reaction)
+                    if (!isChannel && !isGroupComposerBlocked) {
+                        Box(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .widthIn(min = 58.dp)
+                                .clip(CircleShape)
+                                .background(if (showSheetQuickReact) chipSelectedBg else chipBg)
+                                .clickable { showSheetQuickReact = !showSheetQuickReact }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AddReaction,
+                                contentDescription = appString(R.string.chat_add_reaction),
+                                tint = colors.textPrimary.copy(alpha = 0.88f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    if (groupedCounts.size > 1) {
+                        val isAll = selectedEmojiFilter == null
+                        Box(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clip(CircleShape)
+                                .background(if (isAll) chipSelectedBg else chipBg)
+                                .clickable { selectedEmojiFilter = null }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = appString(R.string.chat_all, totalCount),
+                                color = colors.textPrimary,
+                                fontSize = WuppTextSize.Body,
+                                fontWeight = if (isAll) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
+
+                    groupedCounts.forEach { (emoji, count) ->
+                        val selected = selectedEmojiFilter == emoji || (groupedCounts.size == 1 && selectedEmojiFilter == null)
+                        Row(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) chipSelectedBg else chipBg)
+                                .clickable {
+                                    selectedEmojiFilter = if (selectedEmojiFilter == emoji) null else emoji
+                                }
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(text = emoji, fontSize = WuppTextSize.TitleLarge)
+                            Text(
+                                text = count.toString(),
+                                color = colors.textSecondary,
+                                fontSize = WuppTextSize.Body,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(visible = showSheetQuickReact) {
+                    val quickList = quickReactionEmojis
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(WuppRadius.XLarge))
+                            .background(chipBg)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        quickList.forEach { emoji ->
+                            Text(
+                                text = emoji,
+                                fontSize = WuppTextSize.HeadlineLarge,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        runWithOutboundGuard {
+                                            viewModel.sendReaction(chatJid, target, emoji)
+                                        }
+                                        showSheetQuickReact = false
+                                    }
+                                    .padding(6.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (visibleReactions.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.ui_chat_no_reactions_yet),
+                        color = colors.textSecondary,
+                        fontSize = WuppTextSize.Body,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        visibleReactions.forEach { item ->
+                            val isLegacy = item.actor.startsWith(MessageReactionEntity.LEGACY_PREFIX)
+                            val reactorInfo = if (!isLegacy) {
+                                ParticipantDisplayResolver.resolve(
+                                    rawJidOrText = item.actor,
+                                    explicitName = "",
+                                    isSelf = item.actor == MessageReactionEntity.ME_ACTOR,
+                                    ownJid = bridgeStatus.ownJid,
+                                    ownLid = bridgeStatus.ownLid,
+                                    participantMeta = participantMeta,
+                                    chatsByJid = chatsByJid,
+                                    contactsByJid = contactsByJid,
+                                    senderPushByJid = senderPushByJid,
+                                    lidToPn = WaRealtimeService.persistedLidToPn,
+                                    prefixPushWithTilde = false
+                                )
+                            } else null
+                            val isMe = item.actor == MessageReactionEntity.ME_ACTOR || reactorInfo?.isSelf == true
+                            val altJid = reactorInfo?.altJid.orEmpty()
+                            val reactorAvatar = when {
+                                isMe -> bridgeStatus.ownJid.takeIf { it.isNotBlank() }?.let { chatsByJid[it]?.avatarPath }
+                                isLegacy -> null
+                                else -> reactorInfo?.avatarPath?.takeIf { it.isNotBlank() }
+                                    ?: if (chat?.isGroup != true) chat?.avatarPath?.takeIf { it.isNotBlank() } else null
+                            }
+                            val reactorName = when {
+                                isMe -> com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.ui_call_you)
+                                isLegacy -> if (chat?.isGroup != true) {
+                                    chat?.name?.takeIf { it.isNotBlank() } ?: com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_attach_contact)
+                                } else {
+                                    "Participant"
+                                }
+                                else -> reactorInfo?.primary?.ifBlank { com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_member) } ?: com.wa.beastclient.core.i18n.appString(com.wa.beastclient.R.string.chat_member)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(WuppRadius.Large))
+                                    .then(
+                                        when {
+                                            isMe && !isChannel && !isGroupComposerBlocked -> Modifier.clickable {
+                                                runWithOutboundGuard {
+                                                    viewModel.sendReaction(chatJid, target, "")
+                                                }
+                                                if (effectiveReactions.size <= 1) {
+                                                    onDismiss()
+                                                }
+                                            }
+                                            !isMe && !isLegacy && chat?.isGroup == true && !isChannel -> Modifier.clickable {
+                                                onDismiss()
+                                                onOpenParticipant(ParticipantPopupTarget(
+                                                    jid = reactorInfo?.canonicalJid?.ifBlank { item.actor } ?: item.actor,
+                                                    name = reactorName,
+                                                    avatarPath = reactorAvatar,
+                                                    phoneDisplay = reactorInfo?.secondaryPhone.orEmpty(),
+                                                    altJid = altJid,
+                                                    isAdmin = false
+                                                ))
+                                            }
+                                            else -> Modifier
+                                        }
+                                    )
+                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ContactAvatar(
+                                    jid = if (isMe) bridgeStatus.ownJid else if (isLegacy) "" else item.actor,
+                                    avatarPath = reactorAvatar,
+                                    isGroup = false,
+                                    size = 44.dp,
+                                    initialChar = extractAvatarInitialChar(reactorName)
+                                )
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = reactorName,
+                                        color = colors.textPrimary,
+                                        fontSize = WuppTextSize.Title,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (isMe && !isChannel && !isGroupComposerBlocked) {
+                                        Text(
+                                            text = stringResource(R.string.ui_chat_tap_to_remove),
+                                            color = colors.textSecondary,
+                                            fontSize = WuppTextSize.BodySmall,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = item.emoji,
+                                    fontSize = WuppTextSize.HeadlineLarge
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
 }
