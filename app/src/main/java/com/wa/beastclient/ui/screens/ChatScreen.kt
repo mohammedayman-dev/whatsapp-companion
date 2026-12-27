@@ -310,6 +310,7 @@ import com.wa.beastclient.domain.translate.MessageTranslationManager
 import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.domain.stealth.CallBackendMode
 import com.wa.beastclient.domain.stealth.ReadPopupPosition
+import com.wa.beastclient.domain.stealth.GlobalStealthConfig
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
 import com.wa.beastclient.ui.MainViewModel
 import com.wa.beastclient.ui.QuotedSenderMeta
@@ -5610,29 +5611,12 @@ fun ChatScreen(
 
     // Message Reactions Details Sheet ("Who reacted" — 100% local Room DB, zero extra server calls)
     callBackConfirmIsVideo?.let { preferVideo ->
-        val hideNames = stealthConfig.hidesNamesIn(chatJid)
-        val hideDps = stealthConfig.hidesDpsIn(chatJid)
-        val sheetName = remember(chat?.name, chatJid, hideNames) {
-            StealthMatrixManager.maskChatTitleIfHidden(
-                rawTitle = chat?.name?.ifBlank { chatJid.substringBefore("@") } ?: chatJid.substringBefore("@"),
-                isGroup = chat?.isGroup == true,
-                isChannel = isChannel,
-                hideNames = hideNames
-            )
-        }
-        CallBackConfirmSheet(
-            name = sheetName,
+        CallBackConfirmSheetHost(
             preferVideo = preferVideo,
-            avatar = {
-                ContactAvatar(
-                    jid = chatJid,
-                    avatarPath = if (hideDps) null else chat?.avatarPath,
-                    isGroup = chat?.isGroup == true,
-                    size = 64.dp,
-                    initialChar = if (hideDps || hideNames) null else extractAvatarInitialChar(chat?.name.orEmpty()),
-                    hideAvatar = hideDps
-                )
-            },
+            chatJid = chatJid,
+            chat = chat,
+            isChannel = isChannel,
+            stealthConfig = stealthConfig,
             onCall = { isVideo ->
                 callBackConfirmIsVideo = null
                 initiateCall(isVideo)
@@ -5788,32 +5772,11 @@ fun ChatScreen(
 
     // Edit Message Text Dialog
     editMessageDialogTarget?.let { target ->
-        var newBody by remember(target.id) { mutableStateOf(target.body) }
-        AlertDialog(
-            onDismissRequest = { editMessageDialogTarget = null },
-            containerColor = colors.elevatedBar,
-            title = { Text(stringResource(R.string.ui_chat_edit_message), color = colors.textPrimary) },
-            text = {
-                OutlinedTextField(
-                    value = newBody,
-                    onValueChange = { newBody = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.editMessage(chatJid, target.id, newBody)
-                        editMessageDialogTarget = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen)
-                ) {
-                    Text(stringResource(R.string.ui_chat_save_edit), color = colors.accentGreen.contrastingContentColor())
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editMessageDialogTarget = null }) { Text(stringResource(R.string.common_cancel)) }
-            }
+        EditMessageDialogHost(
+            target = target,
+            chatJid = chatJid,
+            viewModel = viewModel,
+            onDismiss = { editMessageDialogTarget = null }
         )
     }
 
@@ -10928,3 +10891,88 @@ private fun ReactionDetailsSheetHost(
             }
         }
 }
+
+/**
+ * The "call this person back" sheet. Lifted out of ChatScreen's body with the values it draws and
+ * two callbacks, so the screen stops being one enormous method.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CallBackConfirmSheetHost(
+    preferVideo: Boolean,
+    chatJid: String,
+    chat: ChatEntity?,
+    isChannel: Boolean,
+    stealthConfig: GlobalStealthConfig,
+    onCall: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalWaColors.current
+        val hideNames = stealthConfig.hidesNamesIn(chatJid)
+        val hideDps = stealthConfig.hidesDpsIn(chatJid)
+        val sheetName = remember(chat?.name, chatJid, hideNames) {
+            StealthMatrixManager.maskChatTitleIfHidden(
+                rawTitle = chat?.name?.ifBlank { chatJid.substringBefore("@") } ?: chatJid.substringBefore("@"),
+                isGroup = chat?.isGroup == true,
+                isChannel = isChannel,
+                hideNames = hideNames
+            )
+        }
+        CallBackConfirmSheet(
+            name = sheetName,
+            preferVideo = preferVideo,
+            avatar = {
+                ContactAvatar(
+                    jid = chatJid,
+                    avatarPath = if (hideDps) null else chat?.avatarPath,
+                    isGroup = chat?.isGroup == true,
+                    size = 64.dp,
+                    initialChar = if (hideDps || hideNames) null else extractAvatarInitialChar(chat?.name.orEmpty()),
+                    hideAvatar = hideDps
+                )
+            },
+            onCall = onCall,
+            onDismiss = onDismiss
+        )
+}
+
+/**
+ * The edit-message dialog. Same reason as the sheet above: its own composable, no captured state.
+ */
+@Composable
+private fun EditMessageDialogHost(
+    target: MessageEntity,
+    chatJid: String,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalWaColors.current
+        var newBody by remember(target.id) { mutableStateOf(target.body) }
+        AlertDialog(
+            onDismissRequest = { onDismiss() },
+            containerColor = colors.elevatedBar,
+            title = { Text(stringResource(R.string.ui_chat_edit_message), color = colors.textPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = newBody,
+                    onValueChange = { newBody = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.editMessage(chatJid, target.id, newBody)
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen)
+                ) {
+                    Text(stringResource(R.string.ui_chat_save_edit), color = colors.accentGreen.contrastingContentColor())
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
+}
+
