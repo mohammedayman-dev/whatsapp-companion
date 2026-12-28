@@ -436,8 +436,8 @@ fun ChatScreen(
     // The screen's transient state (open sheets and dialogs) lives in one holder so its
     // sections can be composables over it instead of one enormous method.
     val screenState = rememberSaveable(chatJid, stateSaver = ChatScreenState.Saver) {
-        ChatScreenState()
-    }
+        mutableStateOf(ChatScreenState())
+    }.value
     val mono = LocalWaMonoFamily.current
     val showSeconds = LocalWuppShowSeconds.current
     val use24Hour = LocalWuppUse24Hour.current
