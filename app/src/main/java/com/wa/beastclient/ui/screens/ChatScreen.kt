@@ -435,7 +435,9 @@ fun ChatScreen(
     val colors = LocalWaColors.current
     // The screen's transient state (open sheets and dialogs) lives in one holder so its
     // sections can be composables over it instead of one enormous method.
-    val screenState = remember(chatJid) { ChatScreenState() }
+    val screenState = rememberSaveable(chatJid, stateSaver = ChatScreenState.Saver) {
+        ChatScreenState()
+    }
     val mono = LocalWaMonoFamily.current
     val showSeconds = LocalWuppShowSeconds.current
     val use24Hour = LocalWuppUse24Hour.current
@@ -1201,17 +1203,16 @@ fun ChatScreen(
     }
 
     val initialDraft = remember(chatJid) { viewModel.getChatDraft(chatJid) }
-    var draftValue by rememberSaveable(chatJid, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(
-            TextFieldValue(
-                text = initialDraft,
-                selection = TextRange(initialDraft.length)
-            )
-        )
+    // A draft restored after process death already carries its text; a fresh open seeds it from the
+    // database with the caret at the end, which is what the old rememberSaveable did here.
+    LaunchedEffect(chatJid, initialDraft) {
+        if (screenState.draft.text.isEmpty() && initialDraft.isNotEmpty()) {
+            screenState.draft = TextFieldValue(initialDraft, TextRange(initialDraft.length))
+        }
     }
-    val latestDraftText by androidx.compose.runtime.rememberUpdatedState(draftValue.text)
-    LaunchedEffect(chatJid, draftValue.text) {
-        viewModel.saveChatDraft(chatJid, draftValue.text)
+    val latestDraftText by androidx.compose.runtime.rememberUpdatedState(screenState.draft.text)
+    LaunchedEffect(chatJid, screenState.draft.text) {
+        viewModel.saveChatDraft(chatJid, screenState.draft.text)
     }
     DisposableEffect(chatJid, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1228,7 +1229,7 @@ fun ChatScreen(
     var ghostMentionEveryone by remember { mutableStateOf(false) }
     // Link preview for the first link in the draft. Fetched from the website itself
     // after a short pause in typing; the user can remove it before sending.
-    val draftLinkUrl = remember(draftValue.text) { LinkPreviewFetcher.firstUrl(draftValue.text) }
+    val draftLinkUrl = remember(screenState.draft.text) { LinkPreviewFetcher.firstUrl(screenState.draft.text) }
     var draftLinkPreview by remember(chatJid) { mutableStateOf<LinkPreviewData?>(null) }
     var dismissedLinkUrl by remember(chatJid) { mutableStateOf<String?>(null) }
     LaunchedEffect(draftLinkUrl, dismissedLinkUrl) {
@@ -1246,8 +1247,8 @@ fun ChatScreen(
     val isGroupThread = chat?.isGroup == true || chatJid.endsWith("@g.us")
     val pendingMentions = remember(chatJid) { mutableMapOf<String, String>() }
     var groupMembers by remember(chatJid) { mutableStateOf<List<String>>(emptyList()) }
-    val activeMentionQuery = remember(draftValue, isGroupThread) {
-        if (isGroupThread) extractActiveMentionQuery(draftValue.text, draftValue.selection.end) else null
+    val activeMentionQuery = remember(screenState.draft, isGroupThread) {
+        if (isGroupThread) extractActiveMentionQuery(screenState.draft.text, screenState.draft.selection.end) else null
     }
     LaunchedEffect(chatJid, isGroupThread, activeMentionQuery != null) {
         if (isGroupThread && groupMembers.isEmpty()) {
@@ -1259,9 +1260,6 @@ fun ChatScreen(
         }
     }
     var qualityMode by remember { mutableStateOf(OutboundQualityMode.HD) }
-    var showAttachTray by remember { mutableStateOf(false) }
-    var showEmojiPicker by remember(chatJid) { mutableStateOf(false) }
-    var holdDockForIme by remember(chatJid) { mutableStateOf(false) }
     val recentStickers by viewModel.recentStickers.collectAsStateWithLifecycle()
     val favoriteStickers by viewModel.favoriteStickers.collectAsStateWithLifecycle()
     val favoriteStickerKeys by viewModel.favoriteStickerKeys.collectAsStateWithLifecycle()
@@ -1288,8 +1286,8 @@ fun ChatScreen(
     var rememberedKeyboardDp by remember {
         mutableStateOf(uiPrefs.getFloat("cached_ime_height_dp", 296f).coerceIn(220f, 420f).dp)
     }
-    LaunchedEffect(showEmojiPicker) {
-        if (!showEmojiPicker) {
+    LaunchedEffect(screenState.showEmojiPicker) {
+        if (!screenState.showEmojiPicker) {
             isDockExpanded = false
         }
     }
@@ -1309,25 +1307,25 @@ fun ChatScreen(
             }
         }
     }
-    LaunchedEffect(holdDockForIme, imeExclusivePx) {
-        if (holdDockForIme) {
+    LaunchedEffect(screenState.holdDockForIme, imeExclusivePx) {
+        if (screenState.holdDockForIme) {
             if (imeExclusivePx > 0) {
-                holdDockForIme = false
+                screenState.holdDockForIme = false
             } else {
                 delay(320L)
-                holdDockForIme = false
+                screenState.holdDockForIme = false
             }
         }
     }
     LaunchedEffect(draftInteractionSource) {
         draftInteractionSource.interactions.collect { interaction ->
             if (interaction is PressInteraction.Release) {
-                if (showAttachTray) {
-                    showAttachTray = false
+                if (screenState.showAttachTray) {
+                    screenState.showAttachTray = false
                 }
-                if (showEmojiPicker) {
-                    holdDockForIme = true
-                    showEmojiPicker = false
+                if (screenState.showEmojiPicker) {
+                    screenState.holdDockForIme = true
+                    screenState.showEmojiPicker = false
                     keyboardController?.show()
                 }
             }
@@ -1335,15 +1333,15 @@ fun ChatScreen(
     }
     LaunchedEffect(isRecordingVoice, isGroupComposerBlocked, canSendOutbound) {
         if (isRecordingVoice || isGroupComposerBlocked || !canSendOutbound) {
-            showAttachTray = false
-            showEmojiPicker = false
-            holdDockForIme = false
+            screenState.showAttachTray = false
+            screenState.showEmojiPicker = false
+            screenState.holdDockForIme = false
         }
     }
     var lastComposingSentMs by remember(chatJid) { mutableStateOf(0L) }
     LaunchedEffect(
         chatJid,
-        draftValue.text,
+        screenState.draft.text,
         isRecordingVoice,
         isVoiceRecordingPaused,
         stealthConfig.offlineMode,
@@ -1364,7 +1362,7 @@ fun ChatScreen(
         } else if (isRecordingVoice && isVoiceRecordingPaused && lastComposingSentMs > 0L) {
             viewModel.sendChatPresence(chatJid, isComposing = false, isAudio = false)
             lastComposingSentMs = 0L
-        } else if (draftValue.text.isNotEmpty()) {
+        } else if (screenState.draft.text.isNotEmpty()) {
             val now = System.currentTimeMillis()
             if (now - lastComposingSentMs >= 2_500L) {
                 viewModel.sendChatPresence(chatJid, isComposing = true, isAudio = false)
@@ -1468,16 +1466,16 @@ fun ChatScreen(
     var clearMediaTargets by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
     var forwardTargets by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
 
-    BackHandler(enabled = showAttachTray) {
-        showAttachTray = false
+    BackHandler(enabled = screenState.showAttachTray) {
+        screenState.showAttachTray = false
     }
 
-    BackHandler(enabled = showEmojiPicker) {
+    BackHandler(enabled = screenState.showEmojiPicker) {
         if (isDockExpanded) {
             isDockExpanded = false
         } else {
-            showEmojiPicker = false
-            holdDockForIme = false
+            screenState.showEmojiPicker = false
+            screenState.holdDockForIme = false
         }
     }
 
@@ -1551,7 +1549,7 @@ fun ChatScreen(
 
     fun handlePickedAttachment(uri: Uri, fallbackMime: String) {
         val mime = context.contentResolver.getType(uri) ?: fallbackMime
-        showAttachTray = false
+        screenState.showAttachTray = false
         if (mime.startsWith("image/", ignoreCase = true) || mime.startsWith("video/", ignoreCase = true)) {
             scope.launch {
                 val staged = viewModel.stageMediaForPreview(uri, mime)
@@ -1566,13 +1564,13 @@ fun ChatScreen(
                     chatJid = chatJid,
                     uri = uri,
                     mimeType = mime,
-                    caption = draftValue.text.trim(),
+                    caption = screenState.draft.text.trim(),
                     qualityMode = qualityMode,
                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
                     quoted = replyTarget
                 )
                 replyTarget = null
-                draftValue = TextFieldValue("")
+                screenState.draft = TextFieldValue("")
                 viewModel.saveChatDraft(chatJid, "")
                 scope.launch { listState.animateScrollToItem(0) }
             }
@@ -1581,7 +1579,7 @@ fun ChatScreen(
 
     // Issue #305: images pasted or inserted from the keyboard open the same preview as gallery picks.
     fun handleKeyboardImage(uri: Uri, mime: String, release: () -> Unit) {
-        showAttachTray = false
+        screenState.showAttachTray = false
         scope.launch {
             try {
                 when {
@@ -1614,7 +1612,7 @@ fun ChatScreen(
         if (uris.size == 1) {
             handlePickedAttachment(uris.first(), "image/jpeg")
         } else if (uris.size > 1) {
-            showAttachTray = false
+            screenState.showAttachTray = false
             scope.launch {
                 val batch = viewModel.stageMultipleMediaForPreview(uris, "image/jpeg")
                 if (batch.isNotEmpty()) {
@@ -1646,7 +1644,7 @@ fun ChatScreen(
         if (media.size == 1) {
             handlePickedAttachment(media.first().uri, media.first().mimeType)
         } else if (media.isNotEmpty()) {
-            showAttachTray = false
+            screenState.showAttachTray = false
             scope.launch {
                 val batch = viewModel.stageMultipleMediaForPreview(media.map { it.uri }, "image/jpeg")
                 if (batch.isNotEmpty()) {
@@ -1657,7 +1655,7 @@ fun ChatScreen(
     }
 
     fun openCameraOrRequestPermission(video: Boolean = false) {
-        showAttachTray = false
+        screenState.showAttachTray = false
         // Only the phone's camera app needs the "hold for video" tip; Wupp's camera shows its own.
         if (!video && !StealthMatrixManager.config.value.useInAppCamera) maybeShowHoldForVideoHint(context)
         chatCamera.open(startWithVideo = video)
@@ -1713,9 +1711,9 @@ fun ChatScreen(
     val startReplyTo: (MessageEntity) -> Unit = { target ->
         replyTarget = target
         if (!isRecordingVoice) {
-            holdDockForIme = showEmojiPicker || showAttachTray
-            showAttachTray = false
-            showEmojiPicker = false
+            screenState.holdDockForIme = screenState.showEmojiPicker || screenState.showAttachTray
+            screenState.showAttachTray = false
+            screenState.showEmojiPicker = false
             scope.launch {
                 // Replying from the full-screen viewer: wait until it is closed and the chat
                 // window has focus again, otherwise the keyboard request is dropped.
@@ -4296,7 +4294,7 @@ fun ChatScreen(
                             }
                         }
                     } else {
-                        val hasDraftText = draftValue.text.isNotBlank()
+                        val hasDraftText = screenState.draft.text.isNotBlank()
                         AnimatedVisibility(visible = isGroupThread && activeMentionQuery != null) {
                             val mQuery = activeMentionQuery
                             if (mQuery != null) {
@@ -4352,12 +4350,12 @@ fun ChatScreen(
                                                             .fillMaxWidth()
                                                             .clickable {
                                                                 val (newText, newCursor) = applyMentionSelection(
-                                                                    text = draftValue.text,
+                                                                    text = screenState.draft.text,
                                                                     startIndex = mQuery.startIndex,
-                                                                    cursorIndex = draftValue.selection.end,
+                                                                    cursorIndex = screenState.draft.selection.end,
                                                                     displayName = "everyone"
                                                                 )
-                                                                draftValue = TextFieldValue(newText, TextRange(newCursor))
+                                                                screenState.draft = TextFieldValue(newText, TextRange(newCursor))
                                                                 ghostMentionEveryone = true
                                                             }
                                                             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -4386,13 +4384,13 @@ fun ChatScreen(
                                                         .fillMaxWidth()
                                                         .clickable {
                                                             val (newText, newCursor) = applyMentionSelection(
-                                                                text = draftValue.text,
+                                                                text = screenState.draft.text,
                                                                 startIndex = mQuery.startIndex,
-                                                                cursorIndex = draftValue.selection.end,
+                                                                cursorIndex = screenState.draft.selection.end,
                                                                 displayName = display
                                                             )
                                                             pendingMentions["@$display"] = mJid
-                                                            draftValue = TextFieldValue(newText, TextRange(newCursor))
+                                                            screenState.draft = TextFieldValue(newText, TextRange(newCursor))
                                                         }
                                                         .padding(horizontal = 14.dp, vertical = 8.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -4432,7 +4430,7 @@ fun ChatScreen(
                         WuppGlassBottomBar(
                             backdropState = wallpaperBackdropState,
                             classicMode = stealthConfig.classicFlatLook,
-                            fadeBottom = !showAttachTray && !showEmojiPicker
+                            fadeBottom = !screenState.showAttachTray && !screenState.showEmojiPicker
                         ) {
                             Row(
                                 modifier = Modifier
@@ -4457,24 +4455,24 @@ fun ChatScreen(
                                                 interactionSource = attachInteraction,
                                                 indication = null
                                             ) {
-                                                if (showAttachTray) {
-                                                    showAttachTray = false
+                                                if (screenState.showAttachTray) {
+                                                    screenState.showAttachTray = false
                                                     draftFocusRequester.requestFocus()
                                                     keyboardController?.show()
                                                 } else {
-                                                    showEmojiPicker = false
-                                                    holdDockForIme = false
+                                                    screenState.showEmojiPicker = false
+                                                    screenState.holdDockForIme = false
                                                     keyboardController?.hide()
-                                                    showAttachTray = true
+                                                    screenState.showAttachTray = true
                                                 }
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = if (showAttachTray) Icons.Rounded.Keyboard else Icons.Rounded.Add,
-                                            contentDescription = if (showAttachTray) appString(R.string.chat_show_keyboard) else appString(R.string.chat_attach),
+                                            imageVector = if (screenState.showAttachTray) Icons.Rounded.Keyboard else Icons.Rounded.Add,
+                                            contentDescription = if (screenState.showAttachTray) appString(R.string.chat_show_keyboard) else appString(R.string.chat_attach),
                                             tint = colors.textPrimary,
-                                            modifier = Modifier.size(if (showAttachTray) idleIconSize - 4.dp else idleIconSize)
+                                            modifier = Modifier.size(if (screenState.showAttachTray) idleIconSize - 4.dp else idleIconSize)
                                         )
                                     }
                                 }
@@ -4660,7 +4658,7 @@ fun ChatScreen(
                                                 Spacer(modifier = Modifier.width(6.dp))
                                             }
                                             Box(modifier = Modifier.weight(1f).padding(vertical = 5.dp)) {
-                                                if (draftValue.text.isEmpty()) {
+                                                if (screenState.draft.text.isEmpty()) {
                                                     Text(
                                                         text = stringResource(R.string.chat_input_placeholder),
                                                         color = colors.textSecondary,
@@ -4677,11 +4675,11 @@ fun ChatScreen(
                                                     )
                                                 }
                                                 val sendCurrentDraft: () -> Unit = {
-                                                    if (draftValue.text.isNotBlank()) {
+                                                    if (screenState.draft.text.isNotBlank()) {
                                                         runWithOutboundGuard {
                                                             scrollToBottomPending = true
                                                             val (wireText, explicitCsv) = buildOutboundMentionPayload(
-                                                                draftValue.text,
+                                                                screenState.draft.text,
                                                                 pendingMentions
                                                             )
                                                             viewModel.sendText(
@@ -4693,7 +4691,7 @@ fun ChatScreen(
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
                                                             )
-                                                            draftValue = TextFieldValue("")
+                                                            screenState.draft = TextFieldValue("")
                                                             draftLinkPreview = null
                                                             dismissedLinkUrl = null
                                                             pendingMentions.clear()
@@ -4709,8 +4707,8 @@ fun ChatScreen(
                                                     onImage = { uri, mime, release -> handleKeyboardImage(uri, mime, release) }
                                                 ) {
                                                     BasicTextField(
-                                                        value = draftValue,
-                                                        onValueChange = { draftValue = it },
+                                                        value = screenState.draft,
+                                                        onValueChange = { screenState.draft = it },
                                                         enabled = true,
                                                         interactionSource = draftInteractionSource,
                                                         textStyle = TextStyle(
@@ -4759,21 +4757,21 @@ fun ChatScreen(
                                             IconButton(
                                                 enabled = canSendOutbound,
                                                 onClick = {
-                                                    if (showEmojiPicker) {
-                                                        holdDockForIme = true
-                                                        showEmojiPicker = false
+                                                    if (screenState.showEmojiPicker) {
+                                                        screenState.holdDockForIme = true
+                                                        screenState.showEmojiPicker = false
                                                         draftFocusRequester.requestFocus()
                                                         keyboardController?.show()
                                                     } else {
-                                                        showAttachTray = false
-                                                        holdDockForIme = false
-                                                        showEmojiPicker = true
+                                                        screenState.showAttachTray = false
+                                                        screenState.holdDockForIme = false
+                                                        screenState.showEmojiPicker = true
                                                         keyboardController?.hide()
                                                     }
                                                 },
                                                 modifier = Modifier.size(34.dp)
                                             ) {
-                                                if (showEmojiPicker) {
+                                                if (screenState.showEmojiPicker) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.Keyboard,
                                                         contentDescription = stringResource(R.string.chat_switch_to_keyboard),
@@ -4829,7 +4827,7 @@ fun ChatScreen(
                                                         runWithOutboundGuard {
                                                             scrollToBottomPending = true
                                                             val (wireText, explicitCsv) = buildOutboundMentionPayload(
-                                                                draftValue.text,
+                                                                screenState.draft.text,
                                                                 pendingMentions
                                                             )
                                                             viewModel.sendText(
@@ -4841,7 +4839,7 @@ fun ChatScreen(
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
                                                             )
-                                                            draftValue = TextFieldValue("")
+                                                            screenState.draft = TextFieldValue("")
                                                             draftLinkPreview = null
                                                             dismissedLinkUrl = null
                                                             pendingMentions.clear()
@@ -4854,7 +4852,7 @@ fun ChatScreen(
                                                     onLongClick = {
                                                         // Typed something: pick a day and time on wheels for it.
                                                         editingScheduledMessage = null
-                                                        if (draftValue.text.isNotBlank()) showQuickSchedule = true
+                                                        if (screenState.draft.text.isNotBlank()) showQuickSchedule = true
                                                         else showScheduleDialog = true
                                                     }
                                                 ),
@@ -4930,7 +4928,7 @@ fun ChatScreen(
                 // Sleek Dark Attachment Sheet docked directly beneath the composer
                 val trayMotion = MaterialTheme.motionScheme
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = showAttachTray && !isRecordingVoice,
+                    visible = screenState.showAttachTray && !isRecordingVoice,
                     enter = fadeIn(trayMotion.fastEffectsSpec()) + expandVertically(trayMotion.fastSpatialSpec()),
                     exit = fadeOut(trayMotion.fastEffectsSpec()) + shrinkVertically(trayMotion.fastSpatialSpec())
                 ) {
@@ -4962,7 +4960,7 @@ fun ChatScreen(
                                 labelColor = labelColor,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    showAttachTray = false
+                                    screenState.showAttachTray = false
                                     editingScheduledMessage = null
                                     showScheduleDialog = true
                                 }
@@ -5014,7 +5012,7 @@ fun ChatScreen(
                                     labelColor = labelColor,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        showAttachTray = false
+                                        screenState.showAttachTray = false
                                         showScheduledSheet = true
                                     }
                                 )
@@ -5024,7 +5022,7 @@ fun ChatScreen(
                         // Attachments: four per row, each with its own color.
                         val attachItems = listOf(
                             ComposerAttachItem(WuppGlyphs.AttachGallery, appString(R.string.chat_gallery), AttachTint.Gallery) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 AppLockManager.suspendNextBackgroundLock()
                                 pickVisualMediaLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
@@ -5037,39 +5035,39 @@ fun ChatScreen(
                                 onLongClick = { openCameraOrRequestPermission(video = true) }
                             ) { openCameraOrRequestPermission() },
                             ComposerAttachItem(WuppGlyphs.AttachDocument, appString(R.string.contact_info_document), AttachTint.Document) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 AppLockManager.suspendNextBackgroundLock()
                                 pickMediaLauncher.launch("*/*")
                             },
                             ComposerAttachItem(WuppGlyphs.AttachLocation, appString(R.string.chat_location), AttachTint.Location) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 showShareLocationSheet = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachContact, appString(R.string.chat_attach_contact), AttachTint.Contact) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 showInAppContactPicker = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachPoll, appString(R.string.poll_label), AttachTint.Poll) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 showCreatePollDialog = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachAudio, appString(R.string.ui_contact_info_audio), AttachTint.Audio) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 AppLockManager.suspendNextBackgroundLock()
                                 pickAudioLauncher.launch("audio/*")
                             },
                             ComposerAttachItem(WuppGlyphs.AttachSticker, appString(R.string.chat_sticker_panel_title), AttachTint.Sticker) {
-                                showAttachTray = false
-                                holdDockForIme = false
+                                screenState.showAttachTray = false
+                                screenState.holdDockForIme = false
                                 keyboardController?.hide()
-                                showEmojiPicker = true
+                                screenState.showEmojiPicker = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachWallpaper, appString(R.string.ui_per_chat_quick_controls_wallpaper), AttachTint.Wallpaper) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 showWallpaperDialog = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachPrivacy, appString(R.string.chat_privacy), AttachTint.Privacy) {
-                                showAttachTray = false
+                                screenState.showAttachTray = false
                                 showGhostOverrideSheet = true
                             }
                         )
@@ -5101,7 +5099,7 @@ fun ChatScreen(
                 val standardDockDp = minOf(rememberedKeyboardDp, maxLandscapeDockDp)
                 val expandedDockDp = (screenHeightDp * 0.72f).coerceIn(460.dp, 640.dp)
                 val desiredDockDp = if (isDockExpanded) expandedDockDp else standardDockDp
-                val targetDockDp = if (showEmojiPicker || holdDockForIme) {
+                val targetDockDp = if (screenState.showEmojiPicker || screenState.holdDockForIme) {
                     (desiredDockDp - imeExclusiveDp).coerceAtLeast(0.dp)
                 } else {
                     0.dp
@@ -5109,18 +5107,18 @@ fun ChatScreen(
                 val animatedDockDp by animateDpAsState(
                     targetValue = targetDockDp,
                     animationSpec = tween(
-                        durationMillis = if (imeExclusivePx > 0 || holdDockForIme) 0 else 200
+                        durationMillis = if (imeExclusivePx > 0 || screenState.holdDockForIme) 0 else 200
                     ),
                     label = "emoji_dock_height"
                 )
-                if (showEmojiPicker || animatedDockDp > 0.dp) {
+                if (screenState.showEmojiPicker || animatedDockDp > 0.dp) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(animatedDockDp)
                             .clipToBounds()
                     ) {
-                        if (showEmojiPicker) {
+                        if (screenState.showEmojiPicker) {
                             ChatEmojiPickerDock(
                                 dockHeight = desiredDockDp,
                                 colors = colors,
@@ -5129,14 +5127,14 @@ fun ChatScreen(
                                 onExpand = { isDockExpanded = true },
                                 onCollapse = { isDockExpanded = false },
                                 onDismiss = {
-                                    showEmojiPicker = false
+                                    screenState.showEmojiPicker = false
                                     isDockExpanded = false
                                 },
                                 onEmojiSelected = { emoji ->
-                                    draftValue = insertTextAtSelection(draftValue, emoji)
+                                    screenState.draft = insertTextAtSelection(screenState.draft, emoji)
                                 },
                                 onBackspace = {
-                                    draftValue = deleteBeforeSelection(draftValue)
+                                    screenState.draft = deleteBeforeSelection(screenState.draft)
                                 },
                                 recentStickers = recentStickers,
                                 favoriteStickers = favoriteStickers,
@@ -5376,7 +5374,7 @@ fun ChatScreen(
             chatJid = chatJid,
             chatTitle = resolvedTitle,
             initialMessage = editingScheduledMessage,
-            initialText = if (editingScheduledMessage == null) draftValue.text else "",
+            initialText = if (editingScheduledMessage == null) screenState.draft.text else "",
             colors = colors,
             onDismiss = {
                 showScheduleDialog = false
@@ -5387,8 +5385,8 @@ fun ChatScreen(
                     viewModel.updateScheduledMessage(msg)
                 } else {
                     viewModel.scheduleMessage(msg)
-                    if (draftValue.text.isNotBlank() && draftValue.text == msg.text) {
-                        draftValue = androidx.compose.ui.text.input.TextFieldValue("")
+                    if (screenState.draft.text.isNotBlank() && screenState.draft.text == msg.text) {
+                        screenState.draft = androidx.compose.ui.text.input.TextFieldValue("")
                     }
                 }
                 if (!ScheduledAlarmPolicy.canUseExactAlarms(context)) showExactAlarmPrompt = true
@@ -5404,7 +5402,7 @@ fun ChatScreen(
             colors = colors,
             onDismiss = { showQuickSchedule = false },
             onSchedule = { epochMs ->
-                val text = draftValue.text.trim()
+                val text = screenState.draft.text.trim()
                 if (text.isNotEmpty()) {
                     viewModel.scheduleMessage(
                         com.wa.beastclient.domain.scheduling.ScheduledMessage(
@@ -5415,7 +5413,7 @@ fun ChatScreen(
                         )
                     )
                     if (!ScheduledAlarmPolicy.canUseExactAlarms(context)) showExactAlarmPrompt = true
-                    draftValue = androidx.compose.ui.text.input.TextFieldValue("")
+                    screenState.draft = androidx.compose.ui.text.input.TextFieldValue("")
                     viewModel.saveChatDraft(chatJid, "")
                     Toast.makeText(
                         context,
@@ -5511,7 +5509,7 @@ fun ChatScreen(
                         allowUnsavedColdStart = allowUnsavedColdStartFlag
                     )
                     replyTarget = null
-                    draftValue = androidx.compose.ui.text.input.TextFieldValue("")
+                    screenState.draft = androidx.compose.ui.text.input.TextFieldValue("")
                     scope.launch { listState.animateScrollToItem(0) }
                 }
             }
@@ -6210,7 +6208,7 @@ fun ChatScreen(
         OutboundMediaPreviewDialog(
             stagedItems = pendingOutboundPreviews,
             recipientLabel = recipientLabel,
-            initialCaption = draftValue.text.trim(),
+            initialCaption = screenState.draft.text.trim(),
             initialQualityMode = qualityMode,
             onDismiss = { pendingOutboundPreviews = emptyList() },
             onSendBatch = { items, chosenQuality, isViewOnce ->
@@ -6227,7 +6225,7 @@ fun ChatScreen(
                         quoted = replyTarget
                     )
                     replyTarget = null
-                    draftValue = TextFieldValue("")
+                    screenState.draft = TextFieldValue("")
                     viewModel.saveChatDraft(chatJid, "")
                     scope.launch { listState.animateScrollToItem(0) }
                 }

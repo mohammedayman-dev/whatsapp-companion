@@ -3,7 +3,9 @@ package com.wa.beastclient.ui.screens
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.TextFieldValue
 import com.wa.beastclient.data.db.MessageEntity
 
 /**
@@ -38,4 +40,32 @@ internal class ChatScreenState {
 
     /** Whether the call-back confirmation sheet is open, and whether it defaults to video. */
     var callBackConfirmIsVideo by mutableStateOf<Boolean?>(null)
+
+    /** What is typed in the message box. */
+    var draft by mutableStateOf(TextFieldValue(""))
+
+    /** Whether the attachment tray is showing instead of the keyboard. */
+    var showAttachTray by mutableStateOf(false)
+
+    /** Whether the emoji picker is showing instead of the keyboard. */
+    var showEmojiPicker by mutableStateOf(false)
+
+    /** Whether the composer is being held up for the keyboard to settle. */
+    var holdDockForIme by mutableStateOf(false)
+
+    companion object {
+        /**
+         * Only the draft has to survive process death, exactly as it did when it was a
+         * `rememberSaveable` in the screen; the open sheets and trays can be forgotten, because
+         * nobody wants a tray restored under a keyboard days later.
+         */
+        val Saver: Saver<ChatScreenState, Any> = Saver(
+            save = { state -> with(TextFieldValue.Saver) { save(state.draft) } },
+            restore = { saved ->
+                ChatScreenState().apply {
+                    draft = TextFieldValue.Saver.restore(saved) ?: TextFieldValue("")
+                }
+            }
+        )
+    }
 }
