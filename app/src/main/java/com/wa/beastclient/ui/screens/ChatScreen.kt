@@ -9836,7 +9836,7 @@ private fun StickerMessageBubbleItem(
     }
 }
 
-private data class ParticipantPopupTarget(
+internal data class ParticipantPopupTarget(
     val jid: String,
     val name: String,
     val avatarPath: String?,

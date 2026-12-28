@@ -20,7 +20,7 @@ import com.wa.beastclient.data.db.MessageEntity
  * behaviour rather than a change anyone will notice.
  */
 @Stable
-class ChatScreenState {
+internal class ChatScreenState {
     /** The message whose "who reacted" sheet is open. */
     var reactionDetailsTarget by mutableStateOf<MessageEntity?>(null)
 
