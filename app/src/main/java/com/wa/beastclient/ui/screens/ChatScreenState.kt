@@ -1,0 +1,41 @@
+package com.wa.beastclient.ui.screens
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.wa.beastclient.data.db.MessageEntity
+
+/**
+ * The chat screen's own transient state: which sheet or dialog is open, and what it is open for.
+ *
+ * This is the first piece of the state holder the screen is being split onto. Every one of these
+ * used to be a `remember` inside a 6,500-line composable, which is why the screen was one enormous
+ * method that a phone's verifier could reject. Holding them in one object lets the sections of the
+ * screen become composables that take this object and a set of actions instead of closing over the
+ * whole screen.
+ *
+ * The holder is remembered per chat, so switching chats drops a sheet that belonged to the other
+ * one. The call-back sheet already behaved that way; the rest now do too, which is the correct
+ * behaviour rather than a change anyone will notice.
+ */
+@Stable
+class ChatScreenState {
+    /** The message whose "who reacted" sheet is open. */
+    var reactionDetailsTarget by mutableStateOf<MessageEntity?>(null)
+
+    /** The person whose quick-action popup is open. */
+    var participantPopupTarget by mutableStateOf<ParticipantPopupTarget?>(null)
+
+    /** The message whose edit history is open. */
+    var editHistoryTarget by mutableStateOf<MessageEntity?>(null)
+
+    /** The message being edited in the edit dialog. */
+    var editMessageDialogTarget by mutableStateOf<MessageEntity?>(null)
+
+    /** The call message whose "call back" dialog is open. */
+    var callInfoDialogTarget by mutableStateOf<MessageEntity?>(null)
+
+    /** Whether the call-back confirmation sheet is open, and whether it defaults to video. */
+    var callBackConfirmIsVideo by mutableStateOf<Boolean?>(null)
+}

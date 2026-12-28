@@ -433,6 +433,9 @@ fun ChatScreen(
     onNavigateToChat: (String) -> Unit = {}
 ) {
     val colors = LocalWaColors.current
+    // The screen's transient state (open sheets and dialogs) lives in one holder so its
+    // sections can be composables over it instead of one enormous method.
+    val screenState = remember(chatJid) { ChatScreenState() }
     val mono = LocalWaMonoFamily.current
     val showSeconds = LocalWuppShowSeconds.current
     val use24Hour = LocalWuppUse24Hour.current
@@ -775,7 +778,6 @@ fun ChatScreen(
         initiateCallFor(null, isVideo)
     }
     // Tapping a call in the chat asks first (voice or video) instead of calling straight away.
-    var callBackConfirmIsVideo by remember(chatJid) { mutableStateOf<Boolean?>(null) }
     val listState = remember(chatJid) { LazyListState() }
     // Decode photo/video previews a few rows ahead of the scroll, so they appear instantly
     // and already at their real size instead of popping in.
@@ -1386,15 +1388,12 @@ fun ChatScreen(
     var showGhostOverrideSheet by remember { mutableStateOf(false) }
     var showStickerStudioDialog by remember { mutableStateOf(false) }
     var showChatHistorySheet by remember { mutableStateOf(false) }
-    var editHistoryTarget by remember { mutableStateOf<MessageEntity?>(null) }
-    var reactionDetailsTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var groupReceiptsTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var actionMenuTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var deleteConfirmTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var forwardTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var showMoreReactionEmojis by remember { mutableStateOf(false) }
     var showReactionEmojiInput by remember { mutableStateOf(false) }
-    var editMessageDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var mediaLightboxTarget by remember { mutableStateOf<MessageEntity?>(null) }
     // The album page (all photos and videos of one album), by message id.
     var albumPageIds by remember(chatJid) { mutableStateOf<List<String>?>(null) }
@@ -1404,7 +1403,6 @@ fun ChatScreen(
     var pendingOutboundPreviews by remember { mutableStateOf<List<StagedOutboundMedia>>(emptyList()) }
     var showProfilePhotoLightbox by remember { mutableStateOf(false) }
     var participantAvatarTarget by remember { mutableStateOf<Triple<String, String, String?>?>(null) }
-    var participantPopupTarget by remember { mutableStateOf<ParticipantPopupTarget?>(null) }
     var showWallpaperDialog by remember { mutableStateOf(false) }
     var showShareLocationSheet by remember { mutableStateOf(false) }
     var showCreatePollDialog by remember { mutableStateOf(false) }
@@ -1449,7 +1447,6 @@ fun ChatScreen(
             }
         }
     }
-    var callInfoDialogTarget by remember { mutableStateOf<MessageEntity?>(null) }
     var showScheduleDialog by remember { mutableStateOf(false) }
     var showQuickSchedule by remember { mutableStateOf(false) }
     var showScheduledSheet by remember { mutableStateOf(false) }
@@ -1784,7 +1781,7 @@ fun ChatScreen(
                 showMoreReactionEmojis = false
             }
             SelectionBarAction.EDIT -> {
-                editMessageDialogTarget = selectedMsg
+                screenState.editMessageDialogTarget = selectedMsg
                 actionMenuTarget = null
                 showMoreReactionEmojis = false
             }
@@ -1830,7 +1827,7 @@ fun ChatScreen(
                 showMoreReactionEmojis = false
             }
             SelectionBarAction.EDIT_HISTORY -> {
-                editHistoryTarget = selectedMsg
+                screenState.editHistoryTarget = selectedMsg
                 actionMenuTarget = null
                 showMoreReactionEmojis = false
             }
@@ -2999,7 +2996,7 @@ fun ChatScreen(
                                             .ifBlank { msg.senderJid.substringBefore("@") }
                                         val resolvedAltJid = altJid.takeIf { it.isNotBlank() }
                                             ?: senderDisplay.secondaryPhone.takeIf { it.isNotBlank() }
-                                        participantPopupTarget = ParticipantPopupTarget(
+                                        screenState.participantPopupTarget = ParticipantPopupTarget(
                                             jid = msg.senderJid,
                                             name = cleanName,
                                             avatarPath = senderAvatarPath,
@@ -3092,9 +3089,9 @@ fun ChatScreen(
                                         onToggleSelect = { toggleMessageSelection(msg) },
                                         onBubbleBoundsChanged = reportBubbleBounds,
                                         onQuickForward = handleQuickForward,
-                                        onClickReaction = { reactionDetailsTarget = msg },
+                                        onClickReaction = { screenState.reactionDetailsTarget = msg },
                                         reactionBadgeText = badgeText,
-                                        onClickEditBadge = { editHistoryTarget = msg },
+                                        onClickEditBadge = { screenState.editHistoryTarget = msg },
                                         onClickQuoted = jumpToQuotedMessage,
                                         onManualSendPlayedReceipt = { viewModel.markAudioPlayedExplicitly(msg) },
                                         onAutoRequestDownload = { viewModel.requestMediaDownload(msg, userInitiated = false) },
@@ -3109,7 +3106,7 @@ fun ChatScreen(
                                         onOpenSticker = { activeStickerActionMsg = msg },
                                         onOpenDocument = handleOpenDocument,
                                         onSaveDocument = handleSaveDocument,
-                                        onCallBackMessage = { isVideoCall -> callBackConfirmIsVideo = isVideoCall },
+                                        onCallBackMessage = { isVideoCall -> screenState.callBackConfirmIsVideo = isVideoCall },
                                         onLongClickCallMessage = {
                                             if (isInSelectionMode) toggleMessageSelection(msg)
                                             else callMessageActionTarget = msg
@@ -3158,9 +3155,9 @@ fun ChatScreen(
                                             onToggleSelect = { toggleMessageSelection(msg) },
                                             onBubbleBoundsChanged = reportBubbleBounds,
                                             onQuickForward = handleQuickForward,
-                                            onClickReaction = { reactionDetailsTarget = msg },
+                                            onClickReaction = { screenState.reactionDetailsTarget = msg },
                                             reactionBadgeText = badgeText,
-                                            onClickEditBadge = { editHistoryTarget = msg },
+                                            onClickEditBadge = { screenState.editHistoryTarget = msg },
                                             onClickQuoted = jumpToQuotedMessage,
                                             onManualSendPlayedReceipt = { viewModel.markAudioPlayedExplicitly(msg) },
                                             onAutoRequestDownload = { viewModel.requestMediaDownload(msg, userInitiated = false) },
@@ -3175,7 +3172,7 @@ fun ChatScreen(
                                             onOpenSticker = { activeStickerActionMsg = msg },
                                             onOpenDocument = handleOpenDocument,
                                             onSaveDocument = handleSaveDocument,
-                                            onCallBackMessage = { isVideoCall -> callBackConfirmIsVideo = isVideoCall },
+                                            onCallBackMessage = { isVideoCall -> screenState.callBackConfirmIsVideo = isVideoCall },
                                             onLongClickCallMessage = {
                                                 if (isInSelectionMode) toggleMessageSelection(msg)
                                                 else callMessageActionTarget = msg
@@ -5610,7 +5607,7 @@ fun ChatScreen(
     }
 
     // Message Reactions Details Sheet ("Who reacted" — 100% local Room DB, zero extra server calls)
-    callBackConfirmIsVideo?.let { preferVideo ->
+    screenState.callBackConfirmIsVideo?.let { preferVideo ->
         CallBackConfirmSheetHost(
             preferVideo = preferVideo,
             chatJid = chatJid,
@@ -5618,14 +5615,14 @@ fun ChatScreen(
             isChannel = isChannel,
             stealthConfig = stealthConfig,
             onCall = { isVideo ->
-                callBackConfirmIsVideo = null
+                screenState.callBackConfirmIsVideo = null
                 initiateCall(isVideo)
             },
-            onDismiss = { callBackConfirmIsVideo = null }
+            onDismiss = { screenState.callBackConfirmIsVideo = null }
         )
     }
 
-    reactionDetailsTarget?.let { target ->
+    screenState.reactionDetailsTarget?.let { target ->
         // "Who reacted" lives in its own composable so this screen stops being one enormous
         // method; it takes the values it draws and the two callbacks that close it.
         ReactionDetailsSheetHost(
@@ -5644,19 +5641,19 @@ fun ChatScreen(
             isChannel = isChannel,
             isGroupComposerBlocked = isGroupComposerBlocked,
             runWithOutboundGuard = runWithOutboundGuard,
-            onDismiss = { reactionDetailsTarget = null },
+            onDismiss = { screenState.reactionDetailsTarget = null },
             onOpenParticipant = {
-                reactionDetailsTarget = null
-                participantPopupTarget = it
+                screenState.reactionDetailsTarget = null
+                screenState.participantPopupTarget = it
             }
         )
     }
 
     // Unlimited Edit History Bottom Sheet
-    editHistoryTarget?.let { target ->
+    screenState.editHistoryTarget?.let { target ->
         val edits by viewModel.observeEdits(target.id).collectAsStateWithLifecycle(initialValue = emptyList())
         ModalBottomSheet(
-            onDismissRequest = { editHistoryTarget = null },
+            onDismissRequest = { screenState.editHistoryTarget = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = colors.elevatedBar
         ) {
@@ -5771,12 +5768,12 @@ fun ChatScreen(
     }
 
     // Edit Message Text Dialog
-    editMessageDialogTarget?.let { target ->
+    screenState.editMessageDialogTarget?.let { target ->
         EditMessageDialogHost(
             target = target,
             chatJid = chatJid,
             viewModel = viewModel,
-            onDismiss = { editMessageDialogTarget = null }
+            onDismiss = { screenState.editMessageDialogTarget = null }
         )
     }
 
@@ -5903,7 +5900,7 @@ fun ChatScreen(
                     icon = Icons.Rounded.Info
                 ) {
                     callMessageActionTarget = null
-                    callInfoDialogTarget = callMsg
+                    screenState.callInfoDialogTarget = callMsg
                 }
                 ActionSheetRow(
                     title = appString(R.string.chat_delete_from_chat),
@@ -5916,7 +5913,7 @@ fun ChatScreen(
         }
     }
 
-    callInfoDialogTarget?.let { callMsg ->
+    screenState.callInfoDialogTarget?.let { callMsg ->
         val parts = callMsg.body.split("|", limit = 2)
         val title = parts.getOrNull(0)?.ifBlank { appString(R.string.chat_voice_call) } ?: appString(R.string.chat_voice_call)
         val subtitle = parts.getOrNull(1)?.ifBlank {
@@ -5935,7 +5932,7 @@ fun ChatScreen(
             com.wa.beastclient.core.i18n.DateFormatCache.format(pattern, callMsg.timestamp)
         }
         AlertDialog(
-            onDismissRequest = { callInfoDialogTarget = null },
+            onDismissRequest = { screenState.callInfoDialogTarget = null },
             containerColor = colors.elevatedBar,
             title = { Text(title, color = colors.textPrimary, fontWeight = FontWeight.Bold) },
             text = {
@@ -5961,7 +5958,7 @@ fun ChatScreen(
                 Button(
                     onClick = {
                         val isVideo = resolveCallMessageIsVideo(callMsg.body)
-                        callInfoDialogTarget = null
+                        screenState.callInfoDialogTarget = null
                         initiateCall(isVideo)
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -5973,14 +5970,14 @@ fun ChatScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { callInfoDialogTarget = null }) {
+                TextButton(onClick = { screenState.callInfoDialogTarget = null }) {
                     Text(stringResource(R.string.common_close))
                 }
             }
         )
     }
 
-    participantPopupTarget?.let { popup ->
+    screenState.participantPopupTarget?.let { popup ->
         var resolvedDigits by remember(popup.jid, popup.altJid, popup.phoneDisplay) {
             mutableStateOf(
                 extractDialablePhoneDigits(popup.jid, popup.altJid, popup.phoneDisplay)
@@ -6008,22 +6005,22 @@ fun ChatScreen(
         GroupParticipantActionSheet(
             target = popup,
             formattedPhone = formattedPhone,
-            onDismiss = { participantPopupTarget = null },
+            onDismiss = { screenState.participantPopupTarget = null },
             onCall = {
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 initiateCallFor(popup, false)
             },
             onVideoCall = {
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 initiateCallFor(popup, true)
             },
             onMessage = {
                 val dmJid = resolveDirectChatJid()
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 onNavigateToChat(dmJid)
             },
             onSaveContact = {
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 val insertIntent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
                     type = ContactsContract.RawContacts.CONTENT_TYPE
                     putExtra(ContactsContract.Intents.Insert.NAME, popup.name)
@@ -6036,12 +6033,12 @@ fun ChatScreen(
                 }
             },
             onViewProfilePhoto = {
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 participantAvatarTarget = Triple(popup.jid, popup.name, popup.avatarPath)
             },
             onOpenContactInfo = {
                 val infoJid = resolveDirectChatJid()
-                participantPopupTarget = null
+                screenState.participantPopupTarget = null
                 onOpenContactInfo(infoJid)
             }
         )
