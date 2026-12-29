@@ -246,7 +246,8 @@ data class GlobalStealthConfig(
     /** Composer: camera on the left, attach (+) on the right (#483). */
     val composerSwapCameraAndAttach: Boolean = false,
     /** Composer: attach (+) sits inside the message field, next to the sticker button (#483). */
-    val composerAttachInsideField: Boolean = false,
+    /** (+) inside the message pill at its leading edge, which is the shape his reference shows. */
+    val composerAttachInsideField: Boolean = true,
     val notifyDmEnabled: Boolean = true,
     val notifyGroupEnabled: Boolean = true,
     val notifyShowPreview: Boolean = true,
@@ -680,7 +681,7 @@ object StealthMatrixManager {
             savedReactionEmojis = decodeSavedReactionEmojis(prefs.getString(KEY_SAVED_REACTION_EMOJIS, null)),
             callRingtoneUri = prefs.getString(KEY_CALL_RINGTONE_URI, "").orEmpty(),
             composerSwapCameraAndAttach = prefs.getBoolean(KEY_COMPOSER_SWAP_CAMERA_ATTACH, false),
-            composerAttachInsideField = prefs.getBoolean(KEY_COMPOSER_ATTACH_INSIDE, false),
+            composerAttachInsideField = prefs.getBoolean(KEY_COMPOSER_ATTACH_INSIDE, true),
             notifyDmEnabled = prefs.getBoolean(KEY_NOTIFY_DM, true),
             notifyGroupEnabled = prefs.getBoolean(KEY_NOTIFY_GROUP, true),
             notifyShowPreview = prefs.getBoolean(KEY_NOTIFY_PREVIEW, true),

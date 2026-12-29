@@ -10784,14 +10784,23 @@ internal fun ChatComposer(
                                             }
                                         }
 
-                                        // Text Entry Row: Message input LEFT + Sticker/Emoji icon INSIDE RIGHT
+                                        // Text Entry Row: (+) at the leading edge when it lives inside the pill,
+                                        // then the message input, then the sticker/emoji icon at the trailing edge.
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 40.dp)
-                                                .padding(start = 14.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                                                .padding(
+                                                    start = if (attachInsideField) 4.dp else 14.dp,
+                                                    end = 5.dp,
+                                                    top = 2.dp,
+                                                    bottom = 2.dp
+                                                ),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
+                                            if (attachInsideField) {
+                                                attachButton(Modifier, 34.dp, 22.dp)
+                                            }
                                             if (screenState.ghostMentionEveryone && chat?.isGroup == true) {
                                                 Box(
                                                     modifier = Modifier
@@ -10896,9 +10905,6 @@ internal fun ChatComposer(
                                                             .focusRequester(draftFocusRequester)
                                                     )
                                                 }
-                                            }
-                                            if (attachInsideField) {
-                                                attachButton(Modifier, 34.dp, 22.dp)
                                             }
                                             IconButton(
                                                 enabled = canSendOutbound,
