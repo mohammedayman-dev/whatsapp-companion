@@ -442,6 +442,34 @@ fun ChatScreen(
     val screenState = rememberSaveable(chatJid, stateSaver = ChatScreenState.Saver) {
         mutableStateOf(ChatScreenState())
     }.value
+    // The composer talks to the app through this, not through the whole view model, so it can be
+    // rendered on its own in a screenshot test.
+    val composerActions = remember(viewModel) {
+        object : ChatComposerActions {
+            override fun saveDraft(chatJid: String, text: String) = viewModel.saveChatDraft(chatJid, text)
+
+            override fun sendText(
+                chatJid: String,
+                text: String,
+                quoted: MessageEntity?,
+                ghostMentionEveryone: Boolean,
+                allowUnsavedColdStart: Boolean,
+                explicitMentionsCsv: String,
+                linkPreview: LinkPreviewData?
+            ) = viewModel.sendText(
+                chatJid = chatJid,
+                text = text,
+                quoted = quoted,
+                ghostMentionEveryone = ghostMentionEveryone,
+                allowUnsavedColdStart = allowUnsavedColdStart,
+                explicitMentionsCsv = explicitMentionsCsv,
+                linkPreview = linkPreview
+            )
+
+            override fun toggleVoiceRecording(chatJid: String, start: Boolean, allowUnsavedColdStart: Boolean) =
+                viewModel.toggleVoiceRecording(chatJid, start, allowUnsavedColdStart = allowUnsavedColdStart)
+        }
+    }
     val mono = LocalWaMonoFamily.current
     val showSeconds = LocalWuppShowSeconds.current
     val use24Hour = LocalWuppUse24Hour.current
@@ -4425,7 +4453,7 @@ fun ChatScreen(
                         }
                         ChatComposer(
                         screenState = screenState,
-                        viewModel = viewModel,
+                        actions = composerActions,
                         chatJid = chatJid,
                         chat = chat,
                         stealthConfig = stealthConfig,
@@ -10510,9 +10538,9 @@ private fun EditMessageDialogHost(
     ExperimentalLayoutApi::class
 )
 @Composable
-private fun ChatComposer(
+internal fun ChatComposer(
     screenState: ChatScreenState,
-    viewModel: MainViewModel,
+    actions: ChatComposerActions,
     chatJid: String,
     chat: ChatEntity?,
     stealthConfig: GlobalStealthConfig,
@@ -10539,7 +10567,7 @@ private fun ChatComposer(
     ) { granted ->
         if (granted) {
             runWithOutboundGuard {
-                viewModel.toggleVoiceRecording(chatJid, true, allowUnsavedColdStart = allowUnsavedColdStartFlag)
+                actions.toggleVoiceRecording(chatJid, true, allowUnsavedColdStart = allowUnsavedColdStartFlag)
             }
         } else {
             Toast.makeText(context, appString(R.string.chat_microphone_permission_required_to_record_voice), Toast.LENGTH_SHORT).show()
@@ -10800,7 +10828,7 @@ private fun ChatComposer(
                                                                 screenState.draft.text,
                                                                 pendingMentions
                                                             )
-                                                            viewModel.sendText(
+                                                            actions.sendText(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
                                                                 quoted = screenState.replyTarget,
@@ -10813,7 +10841,7 @@ private fun ChatComposer(
                                                             screenState.draftLinkPreview = null
                                                             screenState.dismissedLinkUrl = null
                                                             pendingMentions.clear()
-                                                            viewModel.saveChatDraft(chatJid, "")
+                                                            actions.saveDraft(chatJid, "")
                                                             screenState.replyTarget = null
                                                             screenState.ghostMentionEveryone = false
                                                             scope.launch { listState.animateScrollToItem(0) }
@@ -10948,7 +10976,7 @@ private fun ChatComposer(
                                                                 screenState.draft.text,
                                                                 pendingMentions
                                                             )
-                                                            viewModel.sendText(
+                                                            actions.sendText(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
                                                                 quoted = screenState.replyTarget,
@@ -10961,7 +10989,7 @@ private fun ChatComposer(
                                                             screenState.draftLinkPreview = null
                                                             screenState.dismissedLinkUrl = null
                                                             pendingMentions.clear()
-                                                            viewModel.saveChatDraft(chatJid, "")
+                                                            actions.saveDraft(chatJid, "")
                                                             screenState.replyTarget = null
                                                             screenState.ghostMentionEveryone = false
                                                             scope.launch { listState.animateScrollToItem(0) }
@@ -11011,7 +11039,7 @@ private fun ChatComposer(
                                                             ) == PackageManager.PERMISSION_GRANTED
                                                             if (hasMic) {
                                                                 runWithOutboundGuard {
-                                                                    viewModel.toggleVoiceRecording(
+                                                                    actions.toggleVoiceRecording(
                                                                         chatJid,
                                                                         true,
                                                                         allowUnsavedColdStart = allowUnsavedColdStartFlag

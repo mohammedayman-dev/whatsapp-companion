@@ -91,3 +91,26 @@ internal class ChatScreenState {
         )
     }
 }
+
+/**
+ * What the composer asks the app to do, as a small interface rather than the whole view model.
+ *
+ * The composer needs three things from the app: keep the draft, send what is typed, and start or
+ * stop a voice recording. Naming them here lets the composer be rendered, and looked at, without a
+ * view model behind it, which is how its new look gets checked before it reaches a phone.
+ */
+internal interface ChatComposerActions {
+    fun saveDraft(chatJid: String, text: String)
+
+    fun sendText(
+        chatJid: String,
+        text: String,
+        quoted: MessageEntity?,
+        ghostMentionEveryone: Boolean,
+        allowUnsavedColdStart: Boolean,
+        explicitMentionsCsv: String,
+        linkPreview: LinkPreviewData?
+    )
+
+    fun toggleVoiceRecording(chatJid: String, start: Boolean, allowUnsavedColdStart: Boolean)
+}
