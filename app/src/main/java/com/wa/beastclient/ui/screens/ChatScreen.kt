@@ -4678,7 +4678,7 @@ fun ChatScreen(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
                                                                 quoted = screenState.replyTarget,
-                                                                screenState.ghostMentionEveryone = screenState.ghostMentionEveryone,
+                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
                                                                 allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
@@ -4826,7 +4826,7 @@ fun ChatScreen(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
                                                                 quoted = screenState.replyTarget,
-                                                                screenState.ghostMentionEveryone = screenState.ghostMentionEveryone,
+                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
                                                                 allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
