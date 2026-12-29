@@ -4441,7 +4441,13 @@ fun ChatScreen(
                         keyboardController = keyboardController,
                         activeDraftLinkPreview = activeDraftLinkPreview,
                         pendingMentions = pendingMentions,
-                        wallpaperBackdropState = wallpaperBackdropState
+                        wallpaperBackdropState = wallpaperBackdropState,
+                        onOpenCameraOrRequestPermission = { video ->
+                            openCameraOrRequestPermission(video)
+                        },
+                        onKeyboardImage = { uri, mime, release ->
+                            handleKeyboardImage(uri, mime, release)
+                        }
                     )
                     }
                 }
@@ -10497,7 +10503,12 @@ private fun EditMessageDialogHost(
  * send/mic button. Lifted out of ChatScreen's body so that screen stops being one enormous method;
  * it takes the values it draws and the holder that carries the state it writes.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class
+)
 @Composable
 private fun ChatComposer(
     screenState: ChatScreenState,
@@ -10517,7 +10528,9 @@ private fun ChatComposer(
     keyboardController: SoftwareKeyboardController?,
     activeDraftLinkPreview: LinkPreviewData?,
     pendingMentions: MutableMap<String, String>,
-    wallpaperBackdropState: WuppBackdropState
+    wallpaperBackdropState: WuppBackdropState,
+    onOpenCameraOrRequestPermission: (Boolean) -> Unit,
+    onKeyboardImage: (Uri, String, () -> Unit) -> Unit
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
@@ -10592,8 +10605,8 @@ private fun ChatComposer(
                                             .combinedClickable(
                                                 interactionSource = camInteraction,
                                                 indication = null,
-                                                onClick = { openCameraOrRequestPermission() },
-                                                onLongClick = { openCameraOrRequestPermission(video = true) }
+                                                onClick = { onOpenCameraOrRequestPermission(false) },
+                                                onLongClick = { onOpenCameraOrRequestPermission(true) }
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -10809,7 +10822,7 @@ private fun ChatComposer(
                                                 }
                                                 KeyboardImageReceiver(
                                                     enabled = canSendOutbound,
-                                                    onImage = { uri, mime, release -> handleKeyboardImage(uri, mime, release) }
+                                                    onImage = { uri, mime, release -> onKeyboardImage(uri, mime, release) }
                                                 ) {
                                                     BasicTextField(
                                                         value = screenState.draft,
@@ -10846,7 +10859,7 @@ private fun ChatComposer(
                                                                         label = context.getString(R.string.chat_paste_image)
                                                                     ) {
                                                                         clipboardImage(context)?.let { (uri, mime) ->
-                                                                            handleKeyboardImage(uri, mime) {}
+                                                                            onKeyboardImage(uri, mime) {}
                                                                         }
                                                                         close()
                                                                     }
