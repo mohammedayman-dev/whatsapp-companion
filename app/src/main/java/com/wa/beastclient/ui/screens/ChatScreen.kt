@@ -242,6 +242,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -311,6 +312,7 @@ import com.wa.beastclient.domain.translate.TranslationState
 import com.wa.beastclient.domain.stealth.CallBackendMode
 import com.wa.beastclient.domain.stealth.ReadPopupPosition
 import com.wa.beastclient.domain.stealth.GlobalStealthConfig
+import com.wa.beastclient.domain.stealth.ChatTextDirection
 import com.wa.beastclient.domain.stealth.StealthMatrixManager
 import com.wa.beastclient.ui.MainViewModel
 import com.wa.beastclient.ui.QuotedSenderMeta
@@ -362,6 +364,7 @@ import com.wa.beastclient.ui.components.TailBubbleShape
 import com.wa.beastclient.ui.components.styledBubbleShape
 import com.wa.beastclient.ui.components.CallMessageCard
 import com.wa.beastclient.ui.components.parseCallLog
+import com.wa.beastclient.ui.components.WuppBackdropState
 import com.wa.beastclient.ui.components.WuppGlassBottomBar
 import com.wa.beastclient.ui.components.WuppGlassCircleButton
 import com.wa.beastclient.ui.components.WuppGlassContainer
@@ -407,6 +410,7 @@ import com.wa.beastclient.ui.theme.LocalWuppBubbleRadiusDp
 import com.wa.beastclient.ui.theme.LocalWuppShowSeconds
 import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -4419,501 +4423,26 @@ fun ChatScreen(
                                 }
                             }
                         }
-                        WuppGlassBottomBar(
-                            backdropState = wallpaperBackdropState,
-                            classicMode = stealthConfig.classicFlatLook,
-                            fadeBottom = !screenState.showAttachTray && !screenState.showEmojiPicker
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                // #483: the attach (+) and camera buttons can trade places, and the
-                                // attach button can move inside the message field.
-                                val swapCameraAndAttach = stealthConfig.composerSwapCameraAndAttach
-                                val attachInsideField = stealthConfig.composerAttachInsideField
-                                // (+) / keyboard toggle for the attachment tray.
-                                val attachButton: @Composable (Modifier, Dp, Dp) -> Unit = { modifier, boxSize, idleIconSize ->
-                                    val attachInteraction = remember { MutableInteractionSource() }
-                                    Box(
-                                        modifier = modifier
-                                            .size(boxSize)
-                                            .expressivePressScale(attachInteraction, pressedScale = 0.88f)
-                                            .clip(CircleShape)
-                                            .clickable(
-                                                interactionSource = attachInteraction,
-                                                indication = null
-                                            ) {
-                                                if (screenState.showAttachTray) {
-                                                    screenState.showAttachTray = false
-                                                    draftFocusRequester.requestFocus()
-                                                    keyboardController?.show()
-                                                } else {
-                                                    screenState.showEmojiPicker = false
-                                                    screenState.holdDockForIme = false
-                                                    keyboardController?.hide()
-                                                    screenState.showAttachTray = true
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = if (screenState.showAttachTray) Icons.Rounded.Keyboard else Icons.Rounded.Add,
-                                            contentDescription = if (screenState.showAttachTray) appString(R.string.chat_show_keyboard) else appString(R.string.chat_attach),
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(if (screenState.showAttachTray) idleIconSize - 4.dp else idleIconSize)
-                                        )
-                                    }
-                                }
-                                // Camera: tap for a photo, hold for a video.
-                                val cameraButton: @Composable (Modifier) -> Unit = { modifier ->
-                                    val camInteraction = remember { MutableInteractionSource() }
-                                    Box(
-                                        modifier = modifier
-                                            .size(38.dp)
-                                            .expressivePressScale(camInteraction, pressedScale = 0.88f)
-                                            .clip(CircleShape)
-                                            .combinedClickable(
-                                                interactionSource = camInteraction,
-                                                indication = null,
-                                                onClick = { openCameraOrRequestPermission() },
-                                                onLongClick = { openCameraOrRequestPermission(video = true) }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PhotoCamera,
-                                            contentDescription = appString(R.string.chat_camera_photo_or_video),
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                }
-
-                                // Far left: (+) by default, the camera when swapped, nothing when (+) is inside the field.
-                                when {
-                                    swapCameraAndAttach -> cameraButton(Modifier.padding(bottom = 1.dp))
-                                    !attachInsideField -> attachButton(Modifier.padding(bottom = 1.dp), 38.dp, 28.dp)
-                                }
-
-                                // Middle: Smooth Borderless Pill Input (Embedded Quoted Reply + Message + Folded Sticker Icon)
-                                val pillShape = RoundedCornerShape(if (screenState.replyTarget != null) 20.dp else 22.dp)
-                                // Nearly solid so messages scrolling behind the bar don't show through the text.
-                                val pillBg = if (colors.isDark) {
-                                    Color(0xFF262B30).copy(alpha = 0.97f)
-                                } else {
-                                    Color(0xFFE9EDF0)
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(pillShape)
-                                        .background(pillBg)
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        // Embedded Quoted Reply Preview inside top of capsule
-                                        androidx.compose.animation.AnimatedVisibility(visible = screenState.replyTarget != null) {
-                                            screenState.replyTarget?.let { rep ->
-                                                val repTypeUpper = rep.msgType.uppercase()
-                                                val repHasThumb = !rep.localMediaPath.isNullOrBlank() &&
-                                                    (repTypeUpper == "IMAGE" || repTypeUpper == "VIDEO" || repTypeUpper == "GIF" || repTypeUpper == "STICKER")
-                                                val repThumbBmp by produceState<ImageBitmap?>(
-                                                    initialValue = null,
-                                                    key1 = rep.localMediaPath,
-                                                    key2 = repTypeUpper
-                                                ) {
-                                                    value = if (repHasThumb) {
-                                                        withContext(Dispatchers.IO) {
-                                                            decodeQuotedThumbnailBitmap(rep.localMediaPath!!, repTypeUpper == "VIDEO")
-                                                        }
-                                                    } else null
-                                                }
-                                                val replyPreviewText = rep.body.ifBlank {
-                                                    when (repTypeUpper) {
-                                                        "IMAGE" -> appString(R.string.chat_photo)
-                                                        "VIDEO" -> "Video"
-                                                        "PTT", "AUDIO" -> appString(R.string.full_screen_media_viewer_voice_message)
-                                                        "DOCUMENT" -> appString(R.string.contact_info_document)
-                                                        "STICKER" -> appString(R.string.ui_chat_sticker)
-                                                        "GIF" -> "GIF"
-                                                        else -> rep.msgType
-                                                    }
-                                                }
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp)
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .height(IntrinsicSize.Min)
-                                                            .clip(RoundedCornerShape(WuppRadius.Medium))
-                                                            .background(colors.quotedBg),
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .width(3.5.dp)
-                                                                .fillMaxHeight()
-                                                                .background(colors.brightGreen)
-                                                        )
-                                                        Column(
-                                                            modifier = Modifier
-                                                                .weight(1f)
-                                                                .padding(start = 9.dp, end = 28.dp, top = 6.dp, bottom = 6.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = if (rep.isFromMe) "You" else rep.senderName.ifBlank { rep.senderJid.substringBefore("@") },
-                                                                color = colors.brightGreen,
-                                                                fontWeight = FontWeight.SemiBold,
-                                                                fontSize = WuppTextSize.Label,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                            Text(
-                                                                text = replyPreviewText,
-                                                                color = colors.textSecondary,
-                                                                fontSize = WuppTextSize.BodySmall,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                        if (repThumbBmp != null) {
-                                                            Image(
-                                                                bitmap = repThumbBmp!!,
-                                                                contentDescription = replyPreviewText,
-                                                                contentScale = ContentScale.Crop,
-                                                                modifier = Modifier
-                                                                    .width(50.dp)
-                                                                    .fillMaxHeight()
-                                                                    .sizeIn(minHeight = 50.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                    // Top-right translucent circular close badge
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopEnd)
-                                                            .padding(4.dp)
-                                                            .size(21.dp)
-                                                            .clip(CircleShape)
-                                                            .background(Color.Black.copy(alpha = 0.56f))
-                                                            .clickable { screenState.replyTarget = null },
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.Close,
-                                                            contentDescription = appString(R.string.chat_cancel_reply),
-                                                            tint = Color.White,
-                                                            modifier = Modifier.size(13.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        androidx.compose.animation.AnimatedVisibility(visible = activeDraftLinkPreview != null) {
-                                            activeDraftLinkPreview?.let { lp ->
-                                                LinkPreviewCard(
-                                                    url = lp.url,
-                                                    title = lp.title,
-                                                    description = lp.description,
-                                                    thumbnail = rememberLinkThumb(lp.thumbJpeg),
-                                                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
-                                                    onDismiss = { screenState.dismissedLinkUrl = lp.url }
-                                                )
-                                            }
-                                        }
-
-                                        // Text Entry Row: Message input LEFT + Sticker/Emoji icon INSIDE RIGHT
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 40.dp)
-                                                .padding(start = 14.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            if (screenState.ghostMentionEveryone && chat?.isGroup == true) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(colors.pillActiveBg)
-                                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                                ) {
-                                                    Text(stringResource(R.string.ui_chat_all), color = colors.pillActiveText, fontSize = WuppTextSize.Caption, fontWeight = FontWeight.Bold)
-                                                }
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                            }
-                                            Box(modifier = Modifier.weight(1f).padding(vertical = 5.dp)) {
-                                                if (screenState.draft.text.isEmpty()) {
-                                                    Text(
-                                                        text = stringResource(R.string.chat_input_placeholder),
-                                                        color = colors.textSecondary,
-                                                        fontSize = WuppTextSize.Title,
-                                                        // Follow the chat's text direction (right edge for RTL).
-                                                        style = TextStyle(
-                                                            textDirection = when (chatTextDirection) {
-                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.RTL -> TextDirection.Rtl
-                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.LTR -> TextDirection.Ltr
-                                                                else -> TextDirection.Content
-                                                            }
-                                                        ),
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
-                                                }
-                                                val sendCurrentDraft: () -> Unit = {
-                                                    if (screenState.draft.text.isNotBlank()) {
-                                                        runWithOutboundGuard {
-                                                            screenState.scrollToBottomPending = true
-                                                            val (wireText, explicitCsv) = buildOutboundMentionPayload(
-                                                                screenState.draft.text,
-                                                                pendingMentions
-                                                            )
-                                                            viewModel.sendText(
-                                                                chatJid = chatJid,
-                                                                text = wireText,
-                                                                quoted = screenState.replyTarget,
-                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
-                                                                allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                                                                explicitMentionsCsv = explicitCsv,
-                                                                linkPreview = activeDraftLinkPreview
-                                                            )
-                                                            screenState.draft = TextFieldValue("")
-                                                            screenState.draftLinkPreview = null
-                                                            screenState.dismissedLinkUrl = null
-                                                            pendingMentions.clear()
-                                                            viewModel.saveChatDraft(chatJid, "")
-                                                            screenState.replyTarget = null
-                                                            screenState.ghostMentionEveryone = false
-                                                            scope.launch { listState.animateScrollToItem(0) }
-                                                        }
-                                                    }
-                                                }
-                                                KeyboardImageReceiver(
-                                                    enabled = canSendOutbound,
-                                                    onImage = { uri, mime, release -> handleKeyboardImage(uri, mime, release) }
-                                                ) {
-                                                    BasicTextField(
-                                                        value = screenState.draft,
-                                                        onValueChange = { screenState.draft = it },
-                                                        enabled = true,
-                                                        interactionSource = draftInteractionSource,
-                                                        textStyle = TextStyle(
-                                                            color = colors.textPrimary,
-                                                            fontSize = WuppTextSize.Title,
-                                                            lineHeight = 20.5.sp,
-                                                            // Pick LTR/RTL from the first strong character so
-                                                            // Arabic, Hebrew, Persian, Urdu, etc. type right-to-left.
-                                                            textDirection = when (chatTextDirection) {
-                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.RTL -> TextDirection.Rtl
-                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.LTR -> TextDirection.Ltr
-                                                                else -> TextDirection.Content
-                                                            }
-                                                        ),
-                                                        cursorBrush = SolidColor(colors.brightGreen),
-                                                        maxLines = 6,
-                                                        keyboardOptions = KeyboardOptions(
-                                                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
-                                                            imeAction = if (stealthConfig.enterIsSend) ImeAction.Send else ImeAction.Default
-                                                        ),
-                                                        keyboardActions = KeyboardActions(
-                                                            onSend = { sendCurrentDraft() }
-                                                        ),
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .appendTextContextMenuComponents {
-                                                                if (clipboardImage(context) != null) {
-                                                                    item(
-                                                                        key = "wupp_paste_image",
-                                                                        label = context.getString(R.string.chat_paste_image)
-                                                                    ) {
-                                                                        clipboardImage(context)?.let { (uri, mime) ->
-                                                                            handleKeyboardImage(uri, mime) {}
-                                                                        }
-                                                                        close()
-                                                                    }
-                                                                }
-                                                            }
-                                                            .focusRequester(draftFocusRequester)
-                                                    )
-                                                }
-                                            }
-                                            if (attachInsideField) {
-                                                attachButton(Modifier, 34.dp, 22.dp)
-                                            }
-                                            IconButton(
-                                                enabled = canSendOutbound,
-                                                onClick = {
-                                                    if (screenState.showEmojiPicker) {
-                                                        screenState.holdDockForIme = true
-                                                        screenState.showEmojiPicker = false
-                                                        draftFocusRequester.requestFocus()
-                                                        keyboardController?.show()
-                                                    } else {
-                                                        screenState.showAttachTray = false
-                                                        screenState.holdDockForIme = false
-                                                        screenState.showEmojiPicker = true
-                                                        keyboardController?.hide()
-                                                    }
-                                                },
-                                                modifier = Modifier.size(34.dp)
-                                            ) {
-                                                if (screenState.showEmojiPicker) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Keyboard,
-                                                        contentDescription = stringResource(R.string.chat_switch_to_keyboard),
-                                                        tint = colors.brightGreen,
-                                                        modifier = Modifier.size(21.dp)
-                                                    )
-                                                } else {
-                                                    ComposerStickerIcon(
-                                                        tint = colors.textPrimary.copy(alpha = 0.86f),
-                                                        modifier = Modifier.size(21.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Far Right: Borderless Camera + Mic when empty, Green Send circle when typing
-                                val fabMotion = MaterialTheme.motionScheme
-                                AnimatedContent(
-                                    targetState = hasDraftText,
-                                    transitionSpec = {
-                                        (scaleIn(
-                                            animationSpec = fabMotion.fastSpatialSpec(),
-                                            initialScale = 0.78f
-                                        ) + fadeIn(fabMotion.fastEffectsSpec())) togetherWith
-                                            (scaleOut(
-                                                animationSpec = fabMotion.fastEffectsSpec(),
-                                                targetScale = 0.78f
-                                            ) + fadeOut(fabMotion.fastEffectsSpec()))
-                                    },
-                                    label = "composer_right_actions"
-                                ) { typing ->
-                                    if (typing) {
-                                        val sendInteraction = remember { MutableInteractionSource() }
-                                        val sendPressed by sendInteraction.collectIsPressedAsState()
-                                        val sendMorphShape = com.wa.beastclient.ui.components.rememberFabMorphShape(
-                                            active = sendPressed,
-                                            endPolygon = androidx.compose.material3.MaterialShapes.SoftBurst
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(bottom = 1.dp)
-                                                .size(38.dp)
-                                                .expressivePressScale(sendInteraction, pressedScale = 0.88f)
-                                                .clip(sendMorphShape)
-                                                .background(if (canSendOutbound) colors.brightGreen else colors.textSecondary)
-                                                .combinedClickable(
-                                                    enabled = canSendOutbound,
-                                                    interactionSource = sendInteraction,
-                                                    indication = null,
-                                                    onClick = {
-                                                        runWithOutboundGuard {
-                                                            screenState.scrollToBottomPending = true
-                                                            val (wireText, explicitCsv) = buildOutboundMentionPayload(
-                                                                screenState.draft.text,
-                                                                pendingMentions
-                                                            )
-                                                            viewModel.sendText(
-                                                                chatJid = chatJid,
-                                                                text = wireText,
-                                                                quoted = screenState.replyTarget,
-                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
-                                                                allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                                                                explicitMentionsCsv = explicitCsv,
-                                                                linkPreview = activeDraftLinkPreview
-                                                            )
-                                                            screenState.draft = TextFieldValue("")
-                                                            screenState.draftLinkPreview = null
-                                                            screenState.dismissedLinkUrl = null
-                                                            pendingMentions.clear()
-                                                            viewModel.saveChatDraft(chatJid, "")
-                                                            screenState.replyTarget = null
-                                                            screenState.ghostMentionEveryone = false
-                                                            scope.launch { listState.animateScrollToItem(0) }
-                                                        }
-                                                    },
-                                                    onLongClick = {
-                                                        // Typed something: pick a day and time on wheels for it.
-                                                        screenState.editingScheduledMessage = null
-                                                        if (screenState.draft.text.isNotBlank()) screenState.showQuickSchedule = true
-                                                        else screenState.showScheduleDialog = true
-                                                    }
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.Send,
-                                                contentDescription = appString(R.string.chat_sticker_send),
-                                                tint = if (canSendOutbound) colors.brightGreen.contrastingContentColor() else Color.White,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    } else {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            modifier = Modifier.padding(bottom = 1.dp)
-                                        ) {
-                                            // Next to the mic: the camera by default, (+) when swapped.
-                                            when {
-                                                !swapCameraAndAttach -> cameraButton(Modifier)
-                                                !attachInsideField -> attachButton(Modifier, 38.dp, 28.dp)
-                                            }
-                                            val micInteraction = remember { MutableInteractionSource() }
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(38.dp)
-                                                    .expressivePressScale(micInteraction, pressedScale = 0.88f)
-                                                    .clip(CircleShape)
-                                                    .combinedClickable(
-                                                        enabled = canSendOutbound,
-                                                        interactionSource = micInteraction,
-                                                        indication = null,
-                                                        onClick = {
-                                                            val hasMic = ContextCompat.checkSelfPermission(
-                                                                context,
-                                                                Manifest.permission.RECORD_AUDIO
-                                                            ) == PackageManager.PERMISSION_GRANTED
-                                                            if (hasMic) {
-                                                                runWithOutboundGuard {
-                                                                    viewModel.toggleVoiceRecording(
-                                                                        chatJid,
-                                                                        true,
-                                                                        allowUnsavedColdStart = allowUnsavedColdStartFlag
-                                                                    )
-                                                                }
-                                                            } else {
-                                                                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                                            }
-                                                        },
-                                                        onLongClick = {
-                                                            screenState.editingScheduledMessage = null
-                                                            screenState.showScheduleDialog = true
-                                                        }
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Mic,
-                                                    contentDescription = appString(R.string.chat_record_voice_note),
-                                                    tint = if (canSendOutbound) colors.textPrimary else colors.textSecondary,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        ChatComposer(
+                        screenState = screenState,
+                        viewModel = viewModel,
+                        chatJid = chatJid,
+                        chat = chat,
+                        stealthConfig = stealthConfig,
+                        canSendOutbound = canSendOutbound,
+                        allowUnsavedColdStartFlag = allowUnsavedColdStartFlag,
+                        hasDraftText = hasDraftText,
+                        chatTextDirection = chatTextDirection,
+                        listState = listState,
+                        scope = scope,
+                        runWithOutboundGuard = runWithOutboundGuard,
+                        draftFocusRequester = draftFocusRequester,
+                        draftInteractionSource = draftInteractionSource,
+                        keyboardController = keyboardController,
+                        activeDraftLinkPreview = activeDraftLinkPreview,
+                        pendingMentions = pendingMentions,
+                        wallpaperBackdropState = wallpaperBackdropState
+                    )
                     }
                 }
 
@@ -10961,5 +10490,542 @@ private fun EditMessageDialogHost(
                 TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
+}
+
+/**
+ * The message composer: attachment tray, emoji dock, quick pills, the voice-note recorder and the
+ * send/mic button. Lifted out of ChatScreen's body so that screen stops being one enormous method;
+ * it takes the values it draws and the holder that carries the state it writes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatComposer(
+    screenState: ChatScreenState,
+    viewModel: MainViewModel,
+    chatJid: String,
+    chat: ChatEntity?,
+    stealthConfig: GlobalStealthConfig,
+    canSendOutbound: Boolean,
+    allowUnsavedColdStartFlag: Boolean,
+    hasDraftText: Boolean,
+    chatTextDirection: ChatTextDirection,
+    listState: LazyListState,
+    scope: CoroutineScope,
+    runWithOutboundGuard: (() -> Unit) -> Unit,
+    draftFocusRequester: FocusRequester,
+    draftInteractionSource: MutableInteractionSource,
+    keyboardController: SoftwareKeyboardController?,
+    activeDraftLinkPreview: LinkPreviewData?,
+    pendingMentions: MutableMap<String, String>,
+    wallpaperBackdropState: WuppBackdropState
+) {
+    val colors = LocalWaColors.current
+    val context = LocalContext.current
+    val micPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            runWithOutboundGuard {
+                viewModel.toggleVoiceRecording(chatJid, true, allowUnsavedColdStart = allowUnsavedColdStartFlag)
+            }
+        } else {
+            Toast.makeText(context, appString(R.string.chat_microphone_permission_required_to_record_voice), Toast.LENGTH_SHORT).show()
+        }
+    }
+                        WuppGlassBottomBar(
+                            backdropState = wallpaperBackdropState,
+                            classicMode = stealthConfig.classicFlatLook,
+                            fadeBottom = !screenState.showAttachTray && !screenState.showEmojiPicker
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                // #483: the attach (+) and camera buttons can trade places, and the
+                                // attach button can move inside the message field.
+                                val swapCameraAndAttach = stealthConfig.composerSwapCameraAndAttach
+                                val attachInsideField = stealthConfig.composerAttachInsideField
+                                // (+) / keyboard toggle for the attachment tray.
+                                val attachButton: @Composable (Modifier, Dp, Dp) -> Unit = { modifier, boxSize, idleIconSize ->
+                                    val attachInteraction = remember { MutableInteractionSource() }
+                                    Box(
+                                        modifier = modifier
+                                            .size(boxSize)
+                                            .expressivePressScale(attachInteraction, pressedScale = 0.88f)
+                                            .clip(CircleShape)
+                                            .clickable(
+                                                interactionSource = attachInteraction,
+                                                indication = null
+                                            ) {
+                                                if (screenState.showAttachTray) {
+                                                    screenState.showAttachTray = false
+                                                    draftFocusRequester.requestFocus()
+                                                    keyboardController?.show()
+                                                } else {
+                                                    screenState.showEmojiPicker = false
+                                                    screenState.holdDockForIme = false
+                                                    keyboardController?.hide()
+                                                    screenState.showAttachTray = true
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (screenState.showAttachTray) Icons.Rounded.Keyboard else Icons.Rounded.Add,
+                                            contentDescription = if (screenState.showAttachTray) appString(R.string.chat_show_keyboard) else appString(R.string.chat_attach),
+                                            tint = colors.textPrimary,
+                                            modifier = Modifier.size(if (screenState.showAttachTray) idleIconSize - 4.dp else idleIconSize)
+                                        )
+                                    }
+                                }
+                                // Camera: tap for a photo, hold for a video.
+                                val cameraButton: @Composable (Modifier) -> Unit = { modifier ->
+                                    val camInteraction = remember { MutableInteractionSource() }
+                                    Box(
+                                        modifier = modifier
+                                            .size(38.dp)
+                                            .expressivePressScale(camInteraction, pressedScale = 0.88f)
+                                            .clip(CircleShape)
+                                            .combinedClickable(
+                                                interactionSource = camInteraction,
+                                                indication = null,
+                                                onClick = { openCameraOrRequestPermission() },
+                                                onLongClick = { openCameraOrRequestPermission(video = true) }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PhotoCamera,
+                                            contentDescription = appString(R.string.chat_camera_photo_or_video),
+                                            tint = colors.textPrimary,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+
+                                // Far left: (+) by default, the camera when swapped, nothing when (+) is inside the field.
+                                when {
+                                    swapCameraAndAttach -> cameraButton(Modifier.padding(bottom = 1.dp))
+                                    !attachInsideField -> attachButton(Modifier.padding(bottom = 1.dp), 38.dp, 28.dp)
+                                }
+
+                                // Middle: Smooth Borderless Pill Input (Embedded Quoted Reply + Message + Folded Sticker Icon)
+                                val pillShape = RoundedCornerShape(if (screenState.replyTarget != null) 20.dp else 22.dp)
+                                // Nearly solid so messages scrolling behind the bar don't show through the text.
+                                val pillBg = if (colors.isDark) {
+                                    Color(0xFF262B30).copy(alpha = 0.97f)
+                                } else {
+                                    Color(0xFFE9EDF0)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(pillShape)
+                                        .background(pillBg)
+                                ) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        // Embedded Quoted Reply Preview inside top of capsule
+                                        androidx.compose.animation.AnimatedVisibility(visible = screenState.replyTarget != null) {
+                                            screenState.replyTarget?.let { rep ->
+                                                val repTypeUpper = rep.msgType.uppercase()
+                                                val repHasThumb = !rep.localMediaPath.isNullOrBlank() &&
+                                                    (repTypeUpper == "IMAGE" || repTypeUpper == "VIDEO" || repTypeUpper == "GIF" || repTypeUpper == "STICKER")
+                                                val repThumbBmp by produceState<ImageBitmap?>(
+                                                    initialValue = null,
+                                                    key1 = rep.localMediaPath,
+                                                    key2 = repTypeUpper
+                                                ) {
+                                                    value = if (repHasThumb) {
+                                                        withContext(Dispatchers.IO) {
+                                                            decodeQuotedThumbnailBitmap(rep.localMediaPath!!, repTypeUpper == "VIDEO")
+                                                        }
+                                                    } else null
+                                                }
+                                                val replyPreviewText = rep.body.ifBlank {
+                                                    when (repTypeUpper) {
+                                                        "IMAGE" -> appString(R.string.chat_photo)
+                                                        "VIDEO" -> "Video"
+                                                        "PTT", "AUDIO" -> appString(R.string.full_screen_media_viewer_voice_message)
+                                                        "DOCUMENT" -> appString(R.string.contact_info_document)
+                                                        "STICKER" -> appString(R.string.ui_chat_sticker)
+                                                        "GIF" -> "GIF"
+                                                        else -> rep.msgType
+                                                    }
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(IntrinsicSize.Min)
+                                                            .clip(RoundedCornerShape(WuppRadius.Medium))
+                                                            .background(colors.quotedBg),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .width(3.5.dp)
+                                                                .fillMaxHeight()
+                                                                .background(colors.brightGreen)
+                                                        )
+                                                        Column(
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .padding(start = 9.dp, end = 28.dp, top = 6.dp, bottom = 6.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = if (rep.isFromMe) "You" else rep.senderName.ifBlank { rep.senderJid.substringBefore("@") },
+                                                                color = colors.brightGreen,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                fontSize = WuppTextSize.Label,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                            Text(
+                                                                text = replyPreviewText,
+                                                                color = colors.textSecondary,
+                                                                fontSize = WuppTextSize.BodySmall,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                        if (repThumbBmp != null) {
+                                                            Image(
+                                                                bitmap = repThumbBmp!!,
+                                                                contentDescription = replyPreviewText,
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier = Modifier
+                                                                    .width(50.dp)
+                                                                    .fillMaxHeight()
+                                                                    .sizeIn(minHeight = 50.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                    // Top-right translucent circular close badge
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopEnd)
+                                                            .padding(4.dp)
+                                                            .size(21.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color.Black.copy(alpha = 0.56f))
+                                                            .clickable { screenState.replyTarget = null },
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Close,
+                                                            contentDescription = appString(R.string.chat_cancel_reply),
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(13.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        androidx.compose.animation.AnimatedVisibility(visible = activeDraftLinkPreview != null) {
+                                            activeDraftLinkPreview?.let { lp ->
+                                                LinkPreviewCard(
+                                                    url = lp.url,
+                                                    title = lp.title,
+                                                    description = lp.description,
+                                                    thumbnail = rememberLinkThumb(lp.thumbJpeg),
+                                                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+                                                    onDismiss = { screenState.dismissedLinkUrl = lp.url }
+                                                )
+                                            }
+                                        }
+
+                                        // Text Entry Row: Message input LEFT + Sticker/Emoji icon INSIDE RIGHT
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 40.dp)
+                                                .padding(start = 14.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (screenState.ghostMentionEveryone && chat?.isGroup == true) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(colors.pillActiveBg)
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(stringResource(R.string.ui_chat_all), color = colors.pillActiveText, fontSize = WuppTextSize.Caption, fontWeight = FontWeight.Bold)
+                                                }
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                            }
+                                            Box(modifier = Modifier.weight(1f).padding(vertical = 5.dp)) {
+                                                if (screenState.draft.text.isEmpty()) {
+                                                    Text(
+                                                        text = stringResource(R.string.chat_input_placeholder),
+                                                        color = colors.textSecondary,
+                                                        fontSize = WuppTextSize.Title,
+                                                        // Follow the chat's text direction (right edge for RTL).
+                                                        style = TextStyle(
+                                                            textDirection = when (chatTextDirection) {
+                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.RTL -> TextDirection.Rtl
+                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.LTR -> TextDirection.Ltr
+                                                                else -> TextDirection.Content
+                                                            }
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                }
+                                                val sendCurrentDraft: () -> Unit = {
+                                                    if (screenState.draft.text.isNotBlank()) {
+                                                        runWithOutboundGuard {
+                                                            screenState.scrollToBottomPending = true
+                                                            val (wireText, explicitCsv) = buildOutboundMentionPayload(
+                                                                screenState.draft.text,
+                                                                pendingMentions
+                                                            )
+                                                            viewModel.sendText(
+                                                                chatJid = chatJid,
+                                                                text = wireText,
+                                                                quoted = screenState.replyTarget,
+                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
+                                                                allowUnsavedColdStart = allowUnsavedColdStartFlag,
+                                                                explicitMentionsCsv = explicitCsv,
+                                                                linkPreview = activeDraftLinkPreview
+                                                            )
+                                                            screenState.draft = TextFieldValue("")
+                                                            screenState.draftLinkPreview = null
+                                                            screenState.dismissedLinkUrl = null
+                                                            pendingMentions.clear()
+                                                            viewModel.saveChatDraft(chatJid, "")
+                                                            screenState.replyTarget = null
+                                                            screenState.ghostMentionEveryone = false
+                                                            scope.launch { listState.animateScrollToItem(0) }
+                                                        }
+                                                    }
+                                                }
+                                                KeyboardImageReceiver(
+                                                    enabled = canSendOutbound,
+                                                    onImage = { uri, mime, release -> handleKeyboardImage(uri, mime, release) }
+                                                ) {
+                                                    BasicTextField(
+                                                        value = screenState.draft,
+                                                        onValueChange = { screenState.draft = it },
+                                                        enabled = true,
+                                                        interactionSource = draftInteractionSource,
+                                                        textStyle = TextStyle(
+                                                            color = colors.textPrimary,
+                                                            fontSize = WuppTextSize.Title,
+                                                            lineHeight = 20.5.sp,
+                                                            // Pick LTR/RTL from the first strong character so
+                                                            // Arabic, Hebrew, Persian, Urdu, etc. type right-to-left.
+                                                            textDirection = when (chatTextDirection) {
+                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.RTL -> TextDirection.Rtl
+                                                                com.wa.beastclient.domain.stealth.ChatTextDirection.LTR -> TextDirection.Ltr
+                                                                else -> TextDirection.Content
+                                                            }
+                                                        ),
+                                                        cursorBrush = SolidColor(colors.brightGreen),
+                                                        maxLines = 6,
+                                                        keyboardOptions = KeyboardOptions(
+                                                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
+                                                            imeAction = if (stealthConfig.enterIsSend) ImeAction.Send else ImeAction.Default
+                                                        ),
+                                                        keyboardActions = KeyboardActions(
+                                                            onSend = { sendCurrentDraft() }
+                                                        ),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .appendTextContextMenuComponents {
+                                                                if (clipboardImage(context) != null) {
+                                                                    item(
+                                                                        key = "wupp_paste_image",
+                                                                        label = context.getString(R.string.chat_paste_image)
+                                                                    ) {
+                                                                        clipboardImage(context)?.let { (uri, mime) ->
+                                                                            handleKeyboardImage(uri, mime) {}
+                                                                        }
+                                                                        close()
+                                                                    }
+                                                                }
+                                                            }
+                                                            .focusRequester(draftFocusRequester)
+                                                    )
+                                                }
+                                            }
+                                            if (attachInsideField) {
+                                                attachButton(Modifier, 34.dp, 22.dp)
+                                            }
+                                            IconButton(
+                                                enabled = canSendOutbound,
+                                                onClick = {
+                                                    if (screenState.showEmojiPicker) {
+                                                        screenState.holdDockForIme = true
+                                                        screenState.showEmojiPicker = false
+                                                        draftFocusRequester.requestFocus()
+                                                        keyboardController?.show()
+                                                    } else {
+                                                        screenState.showAttachTray = false
+                                                        screenState.holdDockForIme = false
+                                                        screenState.showEmojiPicker = true
+                                                        keyboardController?.hide()
+                                                    }
+                                                },
+                                                modifier = Modifier.size(34.dp)
+                                            ) {
+                                                if (screenState.showEmojiPicker) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Keyboard,
+                                                        contentDescription = stringResource(R.string.chat_switch_to_keyboard),
+                                                        tint = colors.brightGreen,
+                                                        modifier = Modifier.size(21.dp)
+                                                    )
+                                                } else {
+                                                    ComposerStickerIcon(
+                                                        tint = colors.textPrimary.copy(alpha = 0.86f),
+                                                        modifier = Modifier.size(21.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Far Right: Borderless Camera + Mic when empty, Green Send circle when typing
+                                val fabMotion = MaterialTheme.motionScheme
+                                AnimatedContent(
+                                    targetState = hasDraftText,
+                                    transitionSpec = {
+                                        (scaleIn(
+                                            animationSpec = fabMotion.fastSpatialSpec(),
+                                            initialScale = 0.78f
+                                        ) + fadeIn(fabMotion.fastEffectsSpec())) togetherWith
+                                            (scaleOut(
+                                                animationSpec = fabMotion.fastEffectsSpec(),
+                                                targetScale = 0.78f
+                                            ) + fadeOut(fabMotion.fastEffectsSpec()))
+                                    },
+                                    label = "composer_right_actions"
+                                ) { typing ->
+                                    if (typing) {
+                                        val sendInteraction = remember { MutableInteractionSource() }
+                                        val sendPressed by sendInteraction.collectIsPressedAsState()
+                                        val sendMorphShape = com.wa.beastclient.ui.components.rememberFabMorphShape(
+                                            active = sendPressed,
+                                            endPolygon = androidx.compose.material3.MaterialShapes.SoftBurst
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(bottom = 1.dp)
+                                                .size(38.dp)
+                                                .expressivePressScale(sendInteraction, pressedScale = 0.88f)
+                                                .clip(sendMorphShape)
+                                                .background(if (canSendOutbound) colors.brightGreen else colors.textSecondary)
+                                                .combinedClickable(
+                                                    enabled = canSendOutbound,
+                                                    interactionSource = sendInteraction,
+                                                    indication = null,
+                                                    onClick = {
+                                                        runWithOutboundGuard {
+                                                            screenState.scrollToBottomPending = true
+                                                            val (wireText, explicitCsv) = buildOutboundMentionPayload(
+                                                                screenState.draft.text,
+                                                                pendingMentions
+                                                            )
+                                                            viewModel.sendText(
+                                                                chatJid = chatJid,
+                                                                text = wireText,
+                                                                quoted = screenState.replyTarget,
+                                                                ghostMentionEveryone = screenState.ghostMentionEveryone,
+                                                                allowUnsavedColdStart = allowUnsavedColdStartFlag,
+                                                                explicitMentionsCsv = explicitCsv,
+                                                                linkPreview = activeDraftLinkPreview
+                                                            )
+                                                            screenState.draft = TextFieldValue("")
+                                                            screenState.draftLinkPreview = null
+                                                            screenState.dismissedLinkUrl = null
+                                                            pendingMentions.clear()
+                                                            viewModel.saveChatDraft(chatJid, "")
+                                                            screenState.replyTarget = null
+                                                            screenState.ghostMentionEveryone = false
+                                                            scope.launch { listState.animateScrollToItem(0) }
+                                                        }
+                                                    },
+                                                    onLongClick = {
+                                                        // Typed something: pick a day and time on wheels for it.
+                                                        screenState.editingScheduledMessage = null
+                                                        if (screenState.draft.text.isNotBlank()) screenState.showQuickSchedule = true
+                                                        else screenState.showScheduleDialog = true
+                                                    }
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                                contentDescription = appString(R.string.chat_sticker_send),
+                                                tint = if (canSendOutbound) colors.brightGreen.contrastingContentColor() else Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            modifier = Modifier.padding(bottom = 1.dp)
+                                        ) {
+                                            // Next to the mic: the camera by default, (+) when swapped.
+                                            when {
+                                                !swapCameraAndAttach -> cameraButton(Modifier)
+                                                !attachInsideField -> attachButton(Modifier, 38.dp, 28.dp)
+                                            }
+                                            val micInteraction = remember { MutableInteractionSource() }
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .expressivePressScale(micInteraction, pressedScale = 0.88f)
+                                                    .clip(CircleShape)
+                                                    .combinedClickable(
+                                                        enabled = canSendOutbound,
+                                                        interactionSource = micInteraction,
+                                                        indication = null,
+                                                        onClick = {
+                                                            val hasMic = ContextCompat.checkSelfPermission(
+                                                                context,
+                                                                Manifest.permission.RECORD_AUDIO
+                                                            ) == PackageManager.PERMISSION_GRANTED
+                                                            if (hasMic) {
+                                                                runWithOutboundGuard {
+                                                                    viewModel.toggleVoiceRecording(
+                                                                        chatJid,
+                                                                        true,
+                                                                        allowUnsavedColdStart = allowUnsavedColdStartFlag
+                                                                    )
+                                                                }
+                                                            } else {
+                                                                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                                            }
+                                                        },
+                                                        onLongClick = {
+                                                            screenState.editingScheduledMessage = null
+                                                            screenState.showScheduleDialog = true
+                                                        }
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Mic,
+                                                    contentDescription = appString(R.string.chat_record_voice_note),
+                                                    tint = if (canSendOutbound) colors.textPrimary else colors.textSecondary,
+                                                    modifier = Modifier.size(24.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 }
 
