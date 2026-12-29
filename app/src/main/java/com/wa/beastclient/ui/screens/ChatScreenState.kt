@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
+import com.wa.beastclient.core.linkpreview.LinkPreviewData
 import com.wa.beastclient.data.db.MessageEntity
+import com.wa.beastclient.domain.scheduling.ScheduledMessage
 
 /**
  * The chat screen's own transient state: which sheet or dialog is open, and what it is open for.
@@ -52,6 +54,26 @@ internal class ChatScreenState {
 
     /** Whether the composer is being held up for the keyboard to settle. */
     var holdDockForIme by mutableStateOf(false)
+
+    /** The message being replied to, shown above the composer. */
+    var replyTarget by mutableStateOf<MessageEntity?>(null)
+
+    /** The link preview for what is typed, and the URL the user dismissed it for. */
+    var draftLinkPreview by mutableStateOf<LinkPreviewData?>(null)
+    var dismissedLinkUrl by mutableStateOf<String?>(null)
+
+    /** The scheduled message being edited, if any. */
+    var editingScheduledMessage by mutableStateOf<ScheduledMessage?>(null)
+
+    /** Whether the quick-schedule sheet and the full schedule dialog are open. */
+    var showQuickSchedule by mutableStateOf(false)
+    var showScheduleDialog by mutableStateOf(false)
+
+    /** Whether the next send should also mention everyone. */
+    var ghostMentionEveryone by mutableStateOf(false)
+
+    /** Set when something (a send, a jump) should bring the list back to the newest message. */
+    var scrollToBottomPending by mutableStateOf(false)
 
     companion object {
         /**

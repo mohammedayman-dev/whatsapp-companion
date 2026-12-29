@@ -596,7 +596,6 @@ fun ChatScreen(
         runWithGhostGuardOnly(afterGhost)
     }
     // Declared here (not further down) so stickers can be sent as a reply too.
-    var replyTarget by remember { mutableStateOf<MessageEntity?>(null) }
     val sendStickerWithConfirm: (File) -> Unit = { file ->
         if (stealthConfig.confirmStickerSend) {
             pendingStickerConfirmFile = file
@@ -606,9 +605,9 @@ fun ChatScreen(
                     chatJid,
                     file,
                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                    quoted = replyTarget
+                    quoted = screenState.replyTarget
                 )
-                replyTarget = null
+                screenState.replyTarget = null
             }
         }
     }
@@ -796,7 +795,6 @@ fun ChatScreen(
                 prefetchMediaPreviews(pagedItems, (packed ushr 32).toInt(), (packed and 0xFFFFFFFFL).toInt())
             }
     }
-    var scrollToBottomPending by remember(chatJid) { mutableStateOf(false) }
     var highlightedMessageId by remember(chatJid) { mutableStateOf<String?>(null) }
     var activeJumpJob by remember(chatJid) { mutableStateOf<Job?>(null) }
     val quotedNotFoundLabel = stringResource(R.string.chat_quoted_not_found)
@@ -1059,7 +1057,7 @@ fun ChatScreen(
             } else if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
                 listState.scrollToItem(0)
             }
-            scrollToBottomPending = false
+            screenState.scrollToBottomPending = false
         } else if (newest.id != prevId) {
             // Near the newest messages, and not reading inside a long one: someone who scrolled
             // up into a long Meta AI answer isn't pulled back down when another message lands.
@@ -1068,8 +1066,8 @@ fun ChatScreen(
                 firstOffset = listState.firstVisibleItemScrollOffset,
                 viewportHeight = listState.layoutInfo.viewportSize.height
             )
-            if (scrollToBottomPending || newest.isFromMe || nearBottom) {
-                scrollToBottomPending = false
+            if (screenState.scrollToBottomPending || newest.isFromMe || nearBottom) {
+                screenState.scrollToBottomPending = false
                 listState.animateScrollToItem(0)
             }
         }
@@ -1226,23 +1224,20 @@ fun ChatScreen(
             viewModel.saveChatDraft(chatJid, latestDraftText)
         }
     }
-    var ghostMentionEveryone by remember { mutableStateOf(false) }
     // Link preview for the first link in the draft. Fetched from the website itself
     // after a short pause in typing; the user can remove it before sending.
     val draftLinkUrl = remember(screenState.draft.text) { LinkPreviewFetcher.firstUrl(screenState.draft.text) }
-    var draftLinkPreview by remember(chatJid) { mutableStateOf<LinkPreviewData?>(null) }
-    var dismissedLinkUrl by remember(chatJid) { mutableStateOf<String?>(null) }
-    LaunchedEffect(draftLinkUrl, dismissedLinkUrl) {
-        if (draftLinkPreview?.url != draftLinkUrl) draftLinkPreview = null
-        if (draftLinkUrl == null || draftLinkUrl == dismissedLinkUrl) {
-            draftLinkPreview = null
+    LaunchedEffect(draftLinkUrl, screenState.dismissedLinkUrl) {
+        if (screenState.draftLinkPreview?.url != draftLinkUrl) screenState.draftLinkPreview = null
+        if (draftLinkUrl == null || draftLinkUrl == screenState.dismissedLinkUrl) {
+            screenState.draftLinkPreview = null
             return@LaunchedEffect
         }
         delay(700)
-        draftLinkPreview = LinkPreviewFetcher.fetch(draftLinkUrl)
+        screenState.draftLinkPreview = LinkPreviewFetcher.fetch(draftLinkUrl)
     }
-    val activeDraftLinkPreview = draftLinkPreview?.takeIf {
-        it.url == draftLinkUrl && draftLinkUrl != dismissedLinkUrl
+    val activeDraftLinkPreview = screenState.draftLinkPreview?.takeIf {
+        it.url == draftLinkUrl && draftLinkUrl != screenState.dismissedLinkUrl
     }
     val isGroupThread = chat?.isGroup == true || chatJid.endsWith("@g.us")
     val pendingMentions = remember(chatJid) { mutableMapOf<String, String>() }
@@ -1445,10 +1440,7 @@ fun ChatScreen(
             }
         }
     }
-    var showScheduleDialog by remember { mutableStateOf(false) }
-    var showQuickSchedule by remember { mutableStateOf(false) }
     var showScheduledSheet by remember { mutableStateOf(false) }
-    var editingScheduledMessage by remember { mutableStateOf<ScheduledMessage?>(null) }
     var showExactAlarmPrompt by remember { mutableStateOf(false) }
     // Messages still waiting to go out in this chat, soonest first: the strip above the message box
     // shows the next one so a pending message is never confused with a sent one.
@@ -1559,7 +1551,7 @@ fun ChatScreen(
             }
         } else {
             runWithOutboundGuard {
-                scrollToBottomPending = true
+                screenState.scrollToBottomPending = true
                 viewModel.sendPickedMedia(
                     chatJid = chatJid,
                     uri = uri,
@@ -1567,9 +1559,9 @@ fun ChatScreen(
                     caption = screenState.draft.text.trim(),
                     qualityMode = qualityMode,
                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                    quoted = replyTarget
+                    quoted = screenState.replyTarget
                 )
-                replyTarget = null
+                screenState.replyTarget = null
                 screenState.draft = TextFieldValue("")
                 viewModel.saveChatDraft(chatJid, "")
                 scope.launch { listState.animateScrollToItem(0) }
@@ -1585,13 +1577,13 @@ fun ChatScreen(
                 when {
                     // Keyboard stickers come as WebP: send them as real stickers (#300).
                     mime.equals("image/webp", ignoreCase = true) -> {
-                        viewModel.sendKeyboardSticker(chatJid, uri, quoted = replyTarget)
-                        replyTarget = null
+                        viewModel.sendKeyboardSticker(chatJid, uri, quoted = screenState.replyTarget)
+                        screenState.replyTarget = null
                     }
                     // Keyboard GIFs offered as MP4 go out as real looping GIFs.
                     mime.equals("video/mp4", ignoreCase = true) -> {
-                        viewModel.sendKeyboardGifMp4(chatJid, uri, quoted = replyTarget)
-                        replyTarget = null
+                        viewModel.sendKeyboardGifMp4(chatJid, uri, quoted = screenState.replyTarget)
+                        screenState.replyTarget = null
                     }
                     else -> {
                         val staged = viewModel.stageMediaForPreview(uri, mime)
@@ -1709,7 +1701,7 @@ fun ChatScreen(
     // Replying should put the cursor in the message box and bring up the keyboard.
     val replyWindowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
     val startReplyTo: (MessageEntity) -> Unit = { target ->
-        replyTarget = target
+        screenState.replyTarget = target
         if (!isRecordingVoice) {
             screenState.holdDockForIme = screenState.showEmojiPicker || screenState.showAttachTray
             screenState.showAttachTray = false
@@ -4270,15 +4262,15 @@ fun ChatScreen(
                                                 interactionSource = sendVoiceInteraction,
                                                 indication = null
                                             ) {
-                                                scrollToBottomPending = true
+                                                screenState.scrollToBottomPending = true
                                                 viewModel.toggleVoiceRecording(
                                                     chatJid = chatJid,
                                                     hasRecordPermission = true,
                                                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                     isViewOnce = voiceViewOnceEnabled,
-                                                    quoted = replyTarget
+                                                    quoted = screenState.replyTarget
                                                 )
-                                                replyTarget = null
+                                                screenState.replyTarget = null
                                                 scope.launch { listState.animateScrollToItem(0) }
                                             },
                                         contentAlignment = Alignment.Center
@@ -4356,7 +4348,7 @@ fun ChatScreen(
                                                                     displayName = "everyone"
                                                                 )
                                                                 screenState.draft = TextFieldValue(newText, TextRange(newCursor))
-                                                                ghostMentionEveryone = true
+                                                                screenState.ghostMentionEveryone = true
                                                             }
                                                             .padding(horizontal = 14.dp, vertical = 10.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
@@ -4508,7 +4500,7 @@ fun ChatScreen(
                                 }
 
                                 // Middle: Smooth Borderless Pill Input (Embedded Quoted Reply + Message + Folded Sticker Icon)
-                                val pillShape = RoundedCornerShape(if (replyTarget != null) 20.dp else 22.dp)
+                                val pillShape = RoundedCornerShape(if (screenState.replyTarget != null) 20.dp else 22.dp)
                                 // Nearly solid so messages scrolling behind the bar don't show through the text.
                                 val pillBg = if (colors.isDark) {
                                     Color(0xFF262B30).copy(alpha = 0.97f)
@@ -4523,8 +4515,8 @@ fun ChatScreen(
                                 ) {
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         // Embedded Quoted Reply Preview inside top of capsule
-                                        androidx.compose.animation.AnimatedVisibility(visible = replyTarget != null) {
-                                            replyTarget?.let { rep ->
+                                        androidx.compose.animation.AnimatedVisibility(visible = screenState.replyTarget != null) {
+                                            screenState.replyTarget?.let { rep ->
                                                 val repTypeUpper = rep.msgType.uppercase()
                                                 val repHasThumb = !rep.localMediaPath.isNullOrBlank() &&
                                                     (repTypeUpper == "IMAGE" || repTypeUpper == "VIDEO" || repTypeUpper == "GIF" || repTypeUpper == "STICKER")
@@ -4611,7 +4603,7 @@ fun ChatScreen(
                                                             .size(21.dp)
                                                             .clip(CircleShape)
                                                             .background(Color.Black.copy(alpha = 0.56f))
-                                                            .clickable { replyTarget = null },
+                                                            .clickable { screenState.replyTarget = null },
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Icon(
@@ -4633,7 +4625,7 @@ fun ChatScreen(
                                                     description = lp.description,
                                                     thumbnail = rememberLinkThumb(lp.thumbJpeg),
                                                     modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
-                                                    onDismiss = { dismissedLinkUrl = lp.url }
+                                                    onDismiss = { screenState.dismissedLinkUrl = lp.url }
                                                 )
                                             }
                                         }
@@ -4646,7 +4638,7 @@ fun ChatScreen(
                                                 .padding(start = 14.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            if (ghostMentionEveryone && chat?.isGroup == true) {
+                                            if (screenState.ghostMentionEveryone && chat?.isGroup == true) {
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
@@ -4677,7 +4669,7 @@ fun ChatScreen(
                                                 val sendCurrentDraft: () -> Unit = {
                                                     if (screenState.draft.text.isNotBlank()) {
                                                         runWithOutboundGuard {
-                                                            scrollToBottomPending = true
+                                                            screenState.scrollToBottomPending = true
                                                             val (wireText, explicitCsv) = buildOutboundMentionPayload(
                                                                 screenState.draft.text,
                                                                 pendingMentions
@@ -4685,19 +4677,19 @@ fun ChatScreen(
                                                             viewModel.sendText(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
-                                                                quoted = replyTarget,
-                                                                ghostMentionEveryone = ghostMentionEveryone,
+                                                                quoted = screenState.replyTarget,
+                                                                screenState.ghostMentionEveryone = screenState.ghostMentionEveryone,
                                                                 allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
                                                             )
                                                             screenState.draft = TextFieldValue("")
-                                                            draftLinkPreview = null
-                                                            dismissedLinkUrl = null
+                                                            screenState.draftLinkPreview = null
+                                                            screenState.dismissedLinkUrl = null
                                                             pendingMentions.clear()
                                                             viewModel.saveChatDraft(chatJid, "")
-                                                            replyTarget = null
-                                                            ghostMentionEveryone = false
+                                                            screenState.replyTarget = null
+                                                            screenState.ghostMentionEveryone = false
                                                             scope.launch { listState.animateScrollToItem(0) }
                                                         }
                                                     }
@@ -4825,7 +4817,7 @@ fun ChatScreen(
                                                     indication = null,
                                                     onClick = {
                                                         runWithOutboundGuard {
-                                                            scrollToBottomPending = true
+                                                            screenState.scrollToBottomPending = true
                                                             val (wireText, explicitCsv) = buildOutboundMentionPayload(
                                                                 screenState.draft.text,
                                                                 pendingMentions
@@ -4833,27 +4825,27 @@ fun ChatScreen(
                                                             viewModel.sendText(
                                                                 chatJid = chatJid,
                                                                 text = wireText,
-                                                                quoted = replyTarget,
-                                                                ghostMentionEveryone = ghostMentionEveryone,
+                                                                quoted = screenState.replyTarget,
+                                                                screenState.ghostMentionEveryone = screenState.ghostMentionEveryone,
                                                                 allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                 explicitMentionsCsv = explicitCsv,
                                                                 linkPreview = activeDraftLinkPreview
                                                             )
                                                             screenState.draft = TextFieldValue("")
-                                                            draftLinkPreview = null
-                                                            dismissedLinkUrl = null
+                                                            screenState.draftLinkPreview = null
+                                                            screenState.dismissedLinkUrl = null
                                                             pendingMentions.clear()
                                                             viewModel.saveChatDraft(chatJid, "")
-                                                            replyTarget = null
-                                                            ghostMentionEveryone = false
+                                                            screenState.replyTarget = null
+                                                            screenState.ghostMentionEveryone = false
                                                             scope.launch { listState.animateScrollToItem(0) }
                                                         }
                                                     },
                                                     onLongClick = {
                                                         // Typed something: pick a day and time on wheels for it.
-                                                        editingScheduledMessage = null
-                                                        if (screenState.draft.text.isNotBlank()) showQuickSchedule = true
-                                                        else showScheduleDialog = true
+                                                        screenState.editingScheduledMessage = null
+                                                        if (screenState.draft.text.isNotBlank()) screenState.showQuickSchedule = true
+                                                        else screenState.showScheduleDialog = true
                                                     }
                                                 ),
                                             contentAlignment = Alignment.Center
@@ -4904,8 +4896,8 @@ fun ChatScreen(
                                                             }
                                                         },
                                                         onLongClick = {
-                                                            editingScheduledMessage = null
-                                                            showScheduleDialog = true
+                                                            screenState.editingScheduledMessage = null
+                                                            screenState.showScheduleDialog = true
                                                         }
                                                     ),
                                                 contentAlignment = Alignment.Center
@@ -4961,8 +4953,8 @@ fun ChatScreen(
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     screenState.showAttachTray = false
-                                    editingScheduledMessage = null
-                                    showScheduleDialog = true
+                                    screenState.editingScheduledMessage = null
+                                    screenState.showScheduleDialog = true
                                 }
                             )
                             // Pill 2: Media Quality toggle (HD / Original / Standard)
@@ -4994,13 +4986,13 @@ fun ChatScreen(
                             if (chat?.isGroup == true) {
                                 ComposerQuickPill(
                                     icon = Icons.Rounded.AlternateEmail,
-                                    iconTint = if (ghostMentionEveryone) colors.accentGreen else AttachTint.Idle,
+                                    iconTint = if (screenState.ghostMentionEveryone) colors.accentGreen else AttachTint.Idle,
                                     label = appString(R.string.chat_silent_everyone),
                                     pillBg = tileBg,
-                                    pillBorder = if (ghostMentionEveryone) colors.accentGreen.copy(alpha = 0.50f) else tileBorder,
+                                    pillBorder = if (screenState.ghostMentionEveryone) colors.accentGreen.copy(alpha = 0.50f) else tileBorder,
                                     labelColor = labelColor,
                                     modifier = Modifier.weight(1f),
-                                    onClick = { ghostMentionEveryone = !ghostMentionEveryone }
+                                    onClick = { screenState.ghostMentionEveryone = !screenState.ghostMentionEveryone }
                                 )
                             } else {
                                 ComposerQuickPill(
@@ -5368,20 +5360,20 @@ fun ChatScreen(
         )
     }
 
-    if (showScheduleDialog) {
+    if (screenState.showScheduleDialog) {
         val resolvedTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         ScheduleMessageDialog(
             chatJid = chatJid,
             chatTitle = resolvedTitle,
-            initialMessage = editingScheduledMessage,
-            initialText = if (editingScheduledMessage == null) screenState.draft.text else "",
+            initialMessage = screenState.editingScheduledMessage,
+            initialText = if (screenState.editingScheduledMessage == null) screenState.draft.text else "",
             colors = colors,
             onDismiss = {
-                showScheduleDialog = false
-                editingScheduledMessage = null
+                screenState.showScheduleDialog = false
+                screenState.editingScheduledMessage = null
             },
             onSave = { msg ->
-                if (editingScheduledMessage != null) {
+                if (screenState.editingScheduledMessage != null) {
                     viewModel.updateScheduledMessage(msg)
                 } else {
                     viewModel.scheduleMessage(msg)
@@ -5390,17 +5382,17 @@ fun ChatScreen(
                     }
                 }
                 if (!ScheduledAlarmPolicy.canUseExactAlarms(context)) showExactAlarmPrompt = true
-                showScheduleDialog = false
-                editingScheduledMessage = null
+                screenState.showScheduleDialog = false
+                screenState.editingScheduledMessage = null
             }
         )
     }
 
-    if (showQuickSchedule) {
+    if (screenState.showQuickSchedule) {
         val resolvedTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         QuickScheduleSheet(
             colors = colors,
-            onDismiss = { showQuickSchedule = false },
+            onDismiss = { screenState.showQuickSchedule = false },
             onSchedule = { epochMs ->
                 val text = screenState.draft.text.trim()
                 if (text.isNotEmpty()) {
@@ -5430,7 +5422,7 @@ fun ChatScreen(
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                showQuickSchedule = false
+                screenState.showQuickSchedule = false
             }
         )
     }
@@ -5443,12 +5435,12 @@ fun ChatScreen(
             colors = colors,
             onDismiss = { showScheduledSheet = false },
             onOpenComposer = { _, _ ->
-                editingScheduledMessage = null
-                showScheduleDialog = true
+                screenState.editingScheduledMessage = null
+                screenState.showScheduleDialog = true
             },
             onEditMessage = { msg ->
-                editingScheduledMessage = msg
-                showScheduleDialog = true
+                screenState.editingScheduledMessage = msg
+                screenState.showScheduleDialog = true
             },
             onPauseMessage = { viewModel.pauseScheduledMessage(it) },
             onResumeMessage = { viewModel.resumeScheduledMessage(it) },
@@ -5489,7 +5481,7 @@ fun ChatScreen(
             onSend = { confirmedContact ->
                 pendingShareContact = null
                 runWithOutboundGuard {
-                    scrollToBottomPending = true
+                    screenState.scrollToBottomPending = true
                     val phones = if (confirmedContact.allPhones.isNotEmpty()) {
                         val chosen = confirmedContact.allPhones.firstOrNull { it.first == confirmedContact.phoneNumber }
                         val rest = confirmedContact.allPhones.filter { it.first != confirmedContact.phoneNumber }
@@ -5505,10 +5497,10 @@ fun ChatScreen(
                         displayName = confirmedContact.displayName,
                         phoneNumber = confirmedContact.phoneNumber,
                         vcard = vcard,
-                        quoted = replyTarget,
+                        quoted = screenState.replyTarget,
                         allowUnsavedColdStart = allowUnsavedColdStartFlag
                     )
-                    replyTarget = null
+                    screenState.replyTarget = null
                     screenState.draft = androidx.compose.ui.text.input.TextFieldValue("")
                     scope.launch { listState.animateScrollToItem(0) }
                 }
@@ -5807,17 +5799,17 @@ fun ChatScreen(
                 showShareLocationSheet = false
                 runWithOutboundGuard {
                     val allowUnsaved = !isKnownChatOrContact && coldStartConfirmed
-                    scrollToBottomPending = true
+                    screenState.scrollToBottomPending = true
                     viewModel.sendLocationMessage(
                         chatJid = chatJid,
                         latitude = lat,
                         longitude = lng,
                         name = name,
                         address = address,
-                        quoted = replyTarget,
+                        quoted = screenState.replyTarget,
                         allowUnsavedColdStart = allowUnsaved
                     )
-                    replyTarget = null
+                    screenState.replyTarget = null
                     scope.launch { listState.animateScrollToItem(0) }
                 }
             }
@@ -6215,16 +6207,16 @@ fun ChatScreen(
                 pendingOutboundPreviews = emptyList()
                 qualityMode = chosenQuality
                 runWithOutboundGuard {
-                    scrollToBottomPending = true
+                    screenState.scrollToBottomPending = true
                     viewModel.sendStagedMediaBatch(
                         chatJid = chatJid,
                         items = items,
                         qualityMode = chosenQuality,
                         isViewOnce = isViewOnce,
                         allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                        quoted = replyTarget
+                        quoted = screenState.replyTarget
                     )
-                    replyTarget = null
+                    screenState.replyTarget = null
                     screenState.draft = TextFieldValue("")
                     viewModel.saveChatDraft(chatJid, "")
                     scope.launch { listState.animateScrollToItem(0) }
@@ -6320,9 +6312,9 @@ fun ChatScreen(
                                 chatJid,
                                 stickerFile,
                                 allowUnsavedColdStart = allowUnsavedColdStartFlag,
-                                quoted = replyTarget
+                                quoted = screenState.replyTarget
                             )
-                            replyTarget = null
+                            screenState.replyTarget = null
                         }
                     }
                 ) {
