@@ -11023,11 +11023,18 @@ internal fun ChatComposer(
                                                 !attachInsideField -> attachButton(Modifier, 38.dp, 28.dp)
                                             }
                                             val micInteraction = remember { MutableInteractionSource() }
+                                            // The mic sits in a filled circle, the same shape the send button
+                                            // takes once there is something to send: the composer's right-hand
+                                            // action is always one solid circle, whichever it is.
                                             Box(
                                                 modifier = Modifier
                                                     .size(38.dp)
                                                     .expressivePressScale(micInteraction, pressedScale = 0.88f)
                                                     .clip(CircleShape)
+                                                    .background(
+                                                        if (canSendOutbound) colors.brightGreen else colors.elevatedBar,
+                                                        CircleShape
+                                                    )
                                                     .combinedClickable(
                                                         enabled = canSendOutbound,
                                                         interactionSource = micInteraction,
@@ -11059,8 +11066,12 @@ internal fun ChatComposer(
                                                 Icon(
                                                     imageVector = Icons.Rounded.Mic,
                                                     contentDescription = appString(R.string.chat_record_voice_note),
-                                                    tint = if (canSendOutbound) colors.textPrimary else colors.textSecondary,
-                                                    modifier = Modifier.size(24.dp)
+                                                    tint = if (canSendOutbound) {
+                                                        colors.brightGreen.contrastingContentColor()
+                                                    } else {
+                                                        colors.textSecondary
+                                                    },
+                                                    modifier = Modifier.size(22.dp)
                                                 )
                                             }
                                         }

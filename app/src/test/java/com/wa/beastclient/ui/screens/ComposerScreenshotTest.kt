@@ -79,7 +79,10 @@ class ComposerScreenshotTest(private val dark: Boolean) {
             ) {
                 val colors = LocalWaColors.current
                 val scope = rememberCoroutineScope()
-                Box(modifier = Modifier.fillMaxSize().background(colors.chatCanvas)) {
+                Box(
+                        modifier = Modifier.fillMaxSize().background(colors.chatCanvas),
+                        contentAlignment = androidx.compose.ui.Alignment.BottomCenter
+                    ) {
                     ChatComposer(
                         screenState = state,
                         actions = actions,
