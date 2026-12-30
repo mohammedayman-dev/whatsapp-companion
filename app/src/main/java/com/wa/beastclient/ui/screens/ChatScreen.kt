@@ -1404,13 +1404,10 @@ fun ChatScreen(
         }
     }
 
-    var showSearchInChat by remember { mutableStateOf(false) }
     var inChatQuery by remember { mutableStateOf("") }
     var inChatMatches by remember { mutableStateOf<List<MessageEntity>>(emptyList()) }
-    var showOverflow by remember { mutableStateOf(false) }
     var showSelectionOverflow by remember { mutableStateOf(false) }
 
-    var showGhostOverrideSheet by remember { mutableStateOf(false) }
     var showStickerStudioDialog by remember { mutableStateOf(false) }
     var showChatHistorySheet by remember { mutableStateOf(false) }
     var groupReceiptsTarget by remember { mutableStateOf<MessageEntity?>(null) }
@@ -1428,7 +1425,6 @@ fun ChatScreen(
     var pendingOutboundPreviews by remember { mutableStateOf<List<StagedOutboundMedia>>(emptyList()) }
     var showProfilePhotoLightbox by remember { mutableStateOf(false) }
     var participantAvatarTarget by remember { mutableStateOf<Triple<String, String, String?>?>(null) }
-    var showWallpaperDialog by remember { mutableStateOf(false) }
     var showShareLocationSheet by remember { mutableStateOf(false) }
     var showCreatePollDialog by remember { mutableStateOf(false) }
     var callMessageActionTarget by remember { mutableStateOf<MessageEntity?>(null) }
@@ -1472,7 +1468,6 @@ fun ChatScreen(
             }
         }
     }
-    var showScheduledSheet by remember { mutableStateOf(false) }
     var showExactAlarmPrompt by remember { mutableStateOf(false) }
     // Messages still waiting to go out in this chat, soonest first: the strip above the message box
     // shows the next one so a pending message is never confused with a sent one.
@@ -1503,8 +1498,8 @@ fun ChatScreen(
         }
     }
 
-    BackHandler(enabled = showSearchInChat) {
-        showSearchInChat = false
+    BackHandler(enabled = screenState.showSearchInChat) {
+        screenState.showSearchInChat = false
         inChatQuery = ""
     }
 
@@ -1716,8 +1711,8 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(inChatQuery, showSearchInChat) {
-        inChatMatches = if (showSearchInChat && inChatQuery.trim().length >= 2) {
+    LaunchedEffect(inChatQuery, screenState.showSearchInChat) {
+        inChatMatches = if (screenState.showSearchInChat && inChatQuery.trim().length >= 2) {
             viewModel.searchInChat(chatJid, inChatQuery)
         } else emptyList()
     }
@@ -2480,7 +2475,7 @@ fun ChatScreen(
                                         .clickable(
                                             interactionSource = moreInteraction,
                                             indication = null,
-                                            onClick = { showOverflow = true }
+                                            onClick = { screenState.showOverflow = true }
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -2491,20 +2486,20 @@ fun ChatScreen(
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
-                                DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                                DropdownMenu(expanded = screenState.showOverflow, onDismissRequest = { screenState.showOverflow = false }) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ui_chat_quick_controls_privacy)) },
                                         leadingIcon = { Icon(Icons.Rounded.Shield, null) },
                                         onClick = {
-                                            showOverflow = false
-                                            showGhostOverrideSheet = true
+                                            screenState.showOverflow = false
+                                            screenState.showGhostOverrideSheet = true
                                         }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ui_chat_view_contact_info)) },
                                         leadingIcon = { Icon(Icons.Rounded.Person, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             onOpenContactInfo(chatJid)
                                         }
                                     )
@@ -2512,15 +2507,15 @@ fun ChatScreen(
                                         text = { Text(stringResource(R.string.ui_home_appearance_search)) },
                                         leadingIcon = { Icon(Icons.Rounded.Search, null) },
                                         onClick = {
-                                            showOverflow = false
-                                            showSearchInChat = !showSearchInChat
+                                            screenState.showOverflow = false
+                                            screenState.showSearchInChat = !screenState.showSearchInChat
                                         }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(appString(R.string.chat_translate_chat)) },
                                         leadingIcon = { Icon(Icons.Rounded.Translate, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             startChatTranslation()
                                         }
                                     )
@@ -2529,7 +2524,7 @@ fun ChatScreen(
                                             text = { Text(appString(R.string.chat_translate_hide)) },
                                             leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
                                             onClick = {
-                                                showOverflow = false
+                                                screenState.showOverflow = false
                                                 MessageTranslationManager.hideAllTranslations()
                                             }
                                         )
@@ -2538,7 +2533,7 @@ fun ChatScreen(
                                         text = { Text(stringResource(R.string.chat_peek_mark_read)) },
                                         leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             viewModel.markChatReadExplicitly(chatJid)
                                         }
                                     )
@@ -2551,7 +2546,7 @@ fun ChatScreen(
                                         },
                                         leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             chat?.let { viewModel.togglePinChat(it) }
                                         }
                                     )
@@ -2564,7 +2559,7 @@ fun ChatScreen(
                                         },
                                         leadingIcon = { Icon(if (chat?.isMuted == true) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             viewModel.muteChats(listOf(chatJid), chat?.isMuted != true)
                                         }
                                     )
@@ -2572,7 +2567,7 @@ fun ChatScreen(
                                         text = { Text(if (chat?.isFavorite == true) appString(R.string.chat_peek_remove_favorite) else appString(R.string.chat_peek_add_favorite)) },
                                         leadingIcon = { Icon(if (chat?.isFavorite == true) Icons.Rounded.Star else Icons.Rounded.StarBorder, null) },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             chat?.let { viewModel.toggleFavoriteChat(it) }
                                         }
                                     )
@@ -2580,16 +2575,16 @@ fun ChatScreen(
                                         text = { Text(stringResource(R.string.ui_chat_chat_wallpaper)) },
                                         leadingIcon = { Icon(Icons.Rounded.Image, null) },
                                         onClick = {
-                                            showOverflow = false
-                                            showWallpaperDialog = true
+                                            screenState.showOverflow = false
+                                            screenState.showWallpaperDialog = true
                                         }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ui_chat_scheduled_messages)) },
                                         leadingIcon = { Icon(Icons.Rounded.Schedule, null) },
                                         onClick = {
-                                            showOverflow = false
-                                            showScheduledSheet = true
+                                            screenState.showOverflow = false
+                                            screenState.showScheduledSheet = true
                                         }
                                     )
                                     val privacyModeBothActive = stealthConfig.hidesNamesIn(chatJid) &&
@@ -2608,7 +2603,7 @@ fun ChatScreen(
                                             )
                                         },
                                         onClick = {
-                                            showOverflow = false
+                                            screenState.showOverflow = false
                                             val next = !privacyModeBothActive
                                             // Only this chat (#388). If the global switch is what hides
                                             // them, showing them here turns that switch off.
@@ -2623,7 +2618,7 @@ fun ChatScreen(
                 } // end when(barState)
                 } // end AnimatedContent
 
-                AnimatedVisibility(visible = showSearchInChat && actionMenuTarget == null) {
+                AnimatedVisibility(visible = screenState.showSearchInChat && actionMenuTarget == null) {
                     var inChatMatchIndex by remember(inChatMatches) { mutableStateOf(0) }
                     LaunchedEffect(inChatMatches, inChatMatchIndex) {
                         inChatMatches.getOrNull(inChatMatchIndex)?.let { match ->
@@ -2660,7 +2655,7 @@ fun ChatScreen(
                                             Icon(Icons.Rounded.KeyboardArrowDown, appString(R.string.chat_newer_match))
                                         }
                                     }
-                                    IconButton(onClick = { showSearchInChat = false; inChatQuery = "" }) {
+                                    IconButton(onClick = { screenState.showSearchInChat = false; inChatQuery = "" }) {
                                         Icon(Icons.Rounded.Close, appString(R.string.common_close))
                                     }
                                 }
@@ -4038,7 +4033,7 @@ fun ChatScreen(
                     PendingScheduledMessages(
                         items = pendingScheduledHere,
                         colors = colors,
-                        onClick = { showScheduledSheet = true }
+                        onClick = { screenState.showScheduledSheet = true }
                     )
                 }
                 if (isGroupComposerBlocked && !isChannel) {
@@ -4568,7 +4563,7 @@ fun ChatScreen(
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         screenState.showAttachTray = false
-                                        showScheduledSheet = true
+                                        screenState.showScheduledSheet = true
                                     }
                                 )
                             }
@@ -4619,11 +4614,11 @@ fun ChatScreen(
                             },
                             ComposerAttachItem(WuppGlyphs.AttachWallpaper, appString(R.string.ui_per_chat_quick_controls_wallpaper), AttachTint.Wallpaper) {
                                 screenState.showAttachTray = false
-                                showWallpaperDialog = true
+                                screenState.showWallpaperDialog = true
                             },
                             ComposerAttachItem(WuppGlyphs.AttachPrivacy, appString(R.string.chat_privacy), AttachTint.Privacy) {
                                 screenState.showAttachTray = false
-                                showGhostOverrideSheet = true
+                                screenState.showGhostOverrideSheet = true
                             }
                         )
                         attachItems.chunked(ATTACH_TILES_PER_ROW).forEach { rowItems ->
@@ -4736,7 +4731,7 @@ fun ChatScreen(
     }
 
     // Per-Chat Quick Controls & Privacy Sheet
-    if (showGhostOverrideSheet) {
+    if (screenState.showGhostOverrideSheet) {
         val chatSavedCount = remember(deletedHistory, editedHistory, chatJid) {
             (deletedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id } +
                 editedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id }).toSet().size
@@ -4758,7 +4753,7 @@ fun ChatScreen(
             onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
             onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
             onToggleLock = { chat?.let { viewModel.setChatLock(it.jid, !it.isLocked) } },
-            onOpenWallpaper = { showWallpaperDialog = true },
+            onOpenWallpaper = { screenState.showWallpaperDialog = true },
             onPickSound = { openChatSoundPicker(chatJid) },
             soundChannelMuted = soundChannelMuted,
             onOpenChatHistory = { showChatHistorySheet = true },
@@ -4767,7 +4762,7 @@ fun ChatScreen(
             onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },
             onSetHideChatNamesAndDps = { enabled -> viewModel.setChatHideNamesAndDps(chatJid, enabled) },
             onSetKeepHistory = { keep -> viewModel.setChatKeepsHistory(chatJid, keep) },
-            onDismiss = { showGhostOverrideSheet = false }
+            onDismiss = { screenState.showGhostOverrideSheet = false }
         )
     }
 
@@ -4891,7 +4886,7 @@ fun ChatScreen(
         )
     }
 
-    if (showWallpaperDialog) {
+    if (screenState.showWallpaperDialog) {
         val chatTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         WallpaperPickerDialog(
             currentUri = stealthConfig.chatWallpaperUri,
@@ -4905,7 +4900,7 @@ fun ChatScreen(
             onDimChange = { viewModel.setChatWallpaperDim(it) },
             onToggleDoodle = { viewModel.setChatWallpaperShowDoodle(it) },
             onPositionChange = { scale, ox, oy -> viewModel.setChatWallpaperPosition(scale, ox, oy) },
-            onDismiss = { showWallpaperDialog = false },
+            onDismiss = { screenState.showWallpaperDialog = false },
             chatTitle = chatTitle,
             hasChatOverride = hasChatWallpaperOverride,
             chatUri = effectiveWallpaper.uri,
@@ -4990,13 +4985,13 @@ fun ChatScreen(
         )
     }
 
-    if (showScheduledSheet) {
+    if (screenState.showScheduledSheet) {
         val resolvedTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         ScheduledMessagesSheet(
             filterChatJid = chatJid,
             filterChatTitle = resolvedTitle,
             colors = colors,
-            onDismiss = { showScheduledSheet = false },
+            onDismiss = { screenState.showScheduledSheet = false },
             onOpenComposer = { _, _ ->
                 screenState.editingScheduledMessage = null
                 screenState.showScheduleDialog = true

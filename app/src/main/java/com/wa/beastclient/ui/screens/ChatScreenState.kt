@@ -75,6 +75,15 @@ internal class ChatScreenState {
     /** Set when something (a send, a jump) should bring the list back to the newest message. */
     var scrollToBottomPending by mutableStateOf(false)
 
+    /** Whether the overflow menu, in-chat search, scheduled messages and wallpaper sheets are open. */
+    var showOverflow by mutableStateOf(false)
+    var showSearchInChat by mutableStateOf(false)
+    var showScheduledSheet by mutableStateOf(false)
+    var showWallpaperDialog by mutableStateOf(false)
+
+    /** Whether the ghost-mode override sheet is open. */
+    var showGhostOverrideSheet by mutableStateOf(false)
+
     companion object {
         /**
          * Only the draft has to survive process death, exactly as it did when it was a
