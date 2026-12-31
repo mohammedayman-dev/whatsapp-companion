@@ -214,6 +214,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.gestures.scrollBy
@@ -2086,534 +2087,31 @@ fun ChatScreen(
                     )
                     }
                     0 -> {
-                    WuppGlassTopBar(
-                        backdropState = wallpaperBackdropState,
-                        classicMode = stealthConfig.classicFlatLook,
-                        showBottomDivider = false,
-                        height = 56.dp,
-                        leading = {
-                            val backInteraction = remember { MutableInteractionSource() }
-                            Row(
-                                modifier = Modifier
-                                    .expressivePressScale(backInteraction, pressedScale = 0.90f)
-                                    .clip(RoundedCornerShape(WuppRadius.Medium))
-                                    .clickable(
-                                        interactionSource = backInteraction,
-                                        indication = null,
-                                        onClick = onBack
-                                    )
-                                    .padding(vertical = 6.dp, horizontal = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = appString(R.string.full_screen_status_viewer_back),
-                                    tint = colors.textPrimary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                if (unreadChatsCount > 0) {
-                                    Text(
-                                        text = if (unreadChatsCount > 99) "99+" else unreadChatsCount.toString(),
-                                        color = colors.textPrimary,
-                                        fontSize = WuppTextSize.Title,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(
-                                    start = 6.dp,
-                                    end = if (isChannel) 82.dp else 118.dp
-                                )
-                            ) {
-                                Box(
-                                    modifier = Modifier.clickable {
-                                        if (stealthConfig.hidesDpsIn(chatJid)) {
-                                            Toast.makeText(
-                                                context,
-                                                appString(R.string.chat_profile_pictures_hidden_in_privacy_mode),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            showProfilePhotoLightbox = true
-                                        }
-                                    }
-                                ) {
-                                    ContactAvatar(
-                                        jid = chatJid,
-                                        avatarPath = if (stealthConfig.hidesDpsIn(chatJid)) null else chat?.avatarPath,
-                                        isGroup = chat?.isGroup == true,
-                                        size = 38.dp,
-                                        initialChar = if (stealthConfig.hidesDpsIn(chatJid) || stealthConfig.hidesNamesIn(chatJid)) {
-                                            null
-                                        } else {
-                                            extractAvatarInitialChar(chat?.name.orEmpty())
-                                        },
-                                        hideAvatar = stealthConfig.hidesDpsIn(chatJid)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f, fill = false)
-                                        .clickable { onOpenContactInfo(chatJid) }
-                                ) {
-                                    val isSelfChat = remember(chatJid, bridgeStatus.ownJid) {
-                                        StealthMatrixManager.isSelfChatJid(chatJid, bridgeStatus.ownJid)
-                                    }
-                                    val displayChatTitle = remember(
-                                        chat?.name,
-                                        chatJid,
-                                        isSelfChat,
-                                        isChannel,
-                                        stealthConfig.hidesNamesIn(chatJid)
-                                    ) {
-                                        val base = chat?.name?.ifBlank { chatJid.substringBefore("@") }
-                                            ?: chatJid.substringBefore("@")
-                                        val rawTitle = if (isSelfChat && !base.contains("(You)", ignoreCase = true)) "$base (You)" else base
-                                        StealthMatrixManager.maskChatTitleIfHidden(
-                                            rawTitle = rawTitle,
-                                            isGroup = chat?.isGroup == true,
-                                            isChannel = isChannel,
-                                            hideNames = stealthConfig.hidesNamesIn(chatJid)
-                                        )
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = displayChatTitle,
-                                            color = colors.textPrimary,
-                                            fontSize = WuppTextSize.Title,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        // Same small verified mark as on Home (Wupp's own Material icon).
-                                        if (isMetaAiChat) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Verified,
-                                                contentDescription = appString(R.string.home_verified_badge),
-                                                tint = colors.blueTick,
-                                                modifier = Modifier
-                                                    .padding(start = 4.dp)
-                                                    .size(16.dp)
-                                            )
-                                        }
-                                    }
-                                    val effectiveAbout = remember(chat?.aboutText, contact?.aboutText) {
-                                        chat?.aboutText?.takeIf { it.isNotBlank() } ?: contact?.aboutText.orEmpty()
-                                    }
-                                    // Only this group's own members. participantMeta is a cache shared by every chat
-                                    // you open, so listing all of it showed people from other groups and from
-                                    // private chats you had visited.
-                                    // Built off the UI thread: big groups have hundreds of members, and this
-                                    // re-runs whenever any chat or name changes. The old text stays shown meanwhile.
-                                    val headerIsGroup = chat?.isGroup == true
-                                    val headerHidesNames = stealthConfig.hidesNamesIn(chatJid)
-                                    val buildGroupMembersSubtitle: () -> String = {
-                                        val members = groupMembers
-                                            .map { ParticipantDisplayResolver.stripDevice(it) }
-                                            .filter { it.isNotBlank() }
-                                            .distinct()
-                                        // Index members' alternate ids once instead of scanning participantMeta per member.
-                                        val metaByAlt = HashMap<String, ResolvedParticipantUi>()
-                                        participantMeta.values.forEach { m ->
-                                            if (m.altJid.isNotEmpty()) metaByAlt.putIfAbsent(m.altJid, m)
-                                        }
-                                        fun metaFor(jid: String): ResolvedParticipantUi? =
-                                            participantMeta[jid] ?: metaByAlt[jid]
-                                        fun isSelfMember(jid: String): Boolean {
-                                            val meta = metaFor(jid)
-                                            return meta?.isSelf == true ||
-                                                ParticipantDisplayResolver.isSelfParticipant(
-                                                    rawJid = jid,
-                                                    altJid = meta?.altJid.orEmpty(),
-                                                    ownJid = bridgeStatus.ownJid,
-                                                    ownLid = bridgeStatus.ownLid,
-                                                    lidToPn = WaRealtimeService.persistedLidToPn
-                                                )
-                                        }
-                                        if (!headerIsGroup || isChannel || members.isEmpty()) {
-                                            ""
-                                        } else if (headerHidesNames) {
-                                            appString(R.string.chat_participants, members.size)
-                                        } else {
-                                            val others = members
-                                                .asSequence()
-                                                .filter { !isSelfMember(it) }
-                                                .map { jid ->
-                                                    val p = metaFor(jid)
-                                                    resolveSenderDisplayInfo(
-                                                        rawJidOrText = jid,
-                                                        explicitName = p?.let { it.savedName.ifBlank { it.pushName } }.orEmpty(),
-                                                        isSelf = false,
-                                                        participantMeta = participantMeta,
-                                                        chatsByJid = chatsByJid,
-                                                        senderPushByJid = senderPushByJid
-                                                    ).primary.trim()
-                                                }
-                                                // Full names, one per member: two people can share a first
-                                                // name or even a whole name, so names are never merged. The
-                                                // header scrolls, so every member is listed.
-                                                // Like WhatsApp: saved contacts first, then unsaved people
-                                                // by their WhatsApp name ("~ Name"), then bare numbers.
-                                                .filter { it.isNotBlank() && !it.startsWith("~ User") }
-                                                .sortedWith(
-                                                    compareBy<String>(
-                                                        { name ->
-                                                            when {
-                                                                name.startsWith("~") -> 1
-                                                                name.startsWith("+") -> 2
-                                                                else -> 0
-                                                            }
-                                                        },
-                                                        { it.lowercase(Locale.getDefault()) }
-                                                    )
-                                                )
-                                                .toList()
-                                            val hasSelf = members.any { isSelfMember(it) }
-                                            val allNames = if (hasSelf) others + appString(R.string.ui_call_you) else others
-                                            allNames.joinToString(", ")
-                                        }
-                                    }
-                                    // Last built line for this group, so reopening it shows the names at once.
-                                    val groupMembersSubtitle by produceState(
-                                        initialValue = remember(chatJid) { GroupSubtitleCache.get(chatJid).orEmpty() },
-                                        headerIsGroup,
-                                        headerHidesNames,
-                                        isChannel,
-                                        groupMembers,
-                                        participantMeta,
-                                        chatsByJid,
-                                        senderPushByJid,
-                                        bridgeStatus.ownJid,
-                                        bridgeStatus.ownLid
-                                    ) {
-                                        val built = withContext(Dispatchers.Default) { buildGroupMembersSubtitle() }
-                                        // Don't swap a known line for a blank one while members are still loading.
-                                        if (built.isNotBlank() || value.isBlank()) value = built
-                                        if (built.isNotBlank()) GroupSubtitleCache.put(chatJid, built)
-                                    }
-                                    // Groups and channels always have a second line. Keep its space from the
-                                    // first frame so the name doesn't sit centred and then jump up.
-                                    val reserveSubtitleLine = isChannel || chatJid.endsWith("@g.us")
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        val presence = chat?.chatPresence.orEmpty()
-                                        if (presence.isNotBlank()) {
-                                            TypingDots(
-                                                color = colors.brightGreen,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = typingStatusLabel(presence, typingSenderNameState.value),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontSize = WuppTextSize.BodySmall,
-                                                color = colors.brightGreen
-                                            )
-                                        } else {
-                                            val sub = when {
-                                                isChannel -> appString(R.string.chat_public_channel)
-                                                chat?.isGroup == true && groupMembersSubtitle.isNotBlank() -> groupMembersSubtitle
-                                                chat?.isOnline == true -> stringResource(R.string.chat_status_online)
-                                                (chat?.lastSeen ?: 0L) > 0L -> appString(
-                                                    R.string.chat_last_seen,
-                                                    formatLastSeenWhen(chat!!.lastSeen, includeSeconds = showSeconds, use24Hour = use24Hour)
-                                                )
-                                                effectiveAbout.isNotBlank() -> effectiveAbout
-                                                else -> ""
-                                            }
-                                            if (sub.isBlank() && reserveSubtitleLine) {
-                                                Text(
-                                                    text = " ",
-                                                    fontSize = WuppTextSize.BodySmall,
-                                                    maxLines = 1
-                                                )
-                                            } else if (sub.isNotBlank()) {
-                                                // Too long for the space next to the call buttons (e.g. "last seen
-                                                // today at 9:12 AM"): scroll sideways like WhatsApp instead of
-                                                // cutting it off, and keep going (the default stops after 3 passes)
-                                                // with a pause between passes. Short text that fits doesn't move.
-                                                // Soft edges only when it really scrolls, so short text isn't faded.
-                                                var subBoxWidthPx by remember { mutableIntStateOf(0) }
-                                                var subTextWidthPx by remember { mutableIntStateOf(0) }
-                                                val subScrolls = subBoxWidthPx > 0 && subTextWidthPx > subBoxWidthPx
-                                                Text(
-                                                    text = sub,
-                                                    fontSize = WuppTextSize.BodySmall,
-                                                    color = if (chat?.isOnline == true && !isChannel && chat?.isGroup != true) colors.brightGreen else colors.textSecondary,
-                                                    maxLines = 1,
-                                                    onTextLayout = { subTextWidthPx = it.size.width },
-                                                    modifier = Modifier
-                                                        .onSizeChanged { subBoxWidthPx = it.width }
-                                                        .marqueeEdgeFade(enabled = subScrolls)
-                                                        .basicMarquee(
-                                                            iterations = Int.MAX_VALUE,
-                                                            initialDelayMillis = 1_200,
-                                                            repeatDelayMillis = 2_000,
-                                                            // The default gap is a third of the space, which read as a blank hole.
-                                                            spacing = androidx.compose.foundation.MarqueeSpacing(28.dp)
-                                                        )
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (stealthConfig.alwaysShowContactBio &&
-                                        !stealthConfig.hidesNamesIn(chatJid) &&
-                                        effectiveAbout.isNotBlank() &&
-                                        !isChannel &&
-                                        !chatJid.endsWith("@g.us") &&
-                                        (chat?.isOnline == true || (chat?.lastSeen ?: 0L) > 0L || !chat?.chatPresence.isNullOrBlank())
-                                    ) {
-                                        Text(
-                                            text = effectiveAbout,
-                                            fontSize = WuppTextSize.Caption,
-                                            color = colors.textSecondary.copy(alpha = 0.85f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        trailing = {
-                            if (isChannel) {
-                                val muteInteraction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .expressivePressScale(muteInteraction, pressedScale = 0.88f)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = muteInteraction,
-                                            indication = null,
-                                            onClick = { viewModel.toggleChannelMute(chatJid, chat?.isMuted == true) }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (chat?.isMuted == true) Icons.Rounded.NotificationsOff else Icons.Rounded.Notifications,
-                                        contentDescription = if (chat?.isMuted == true) appString(R.string.chat_unmute_channel) else appString(R.string.chat_mute_channel),
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            } else if (!isBotChat) {
-                                // Bots like Meta AI can't take WhatsApp calls, so no call buttons.
-                                val videoInteraction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .expressivePressScale(videoInteraction, pressedScale = 0.88f)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = videoInteraction,
-                                            indication = null,
-                                            onClick = { initiateCall(true) }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Videocam,
-                                        contentDescription = appString(R.string.chat_video_call),
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                                val voiceInteraction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .expressivePressScale(voiceInteraction, pressedScale = 0.88f)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = voiceInteraction,
-                                            indication = null,
-                                            onClick = { initiateCall(false) }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Call,
-                                        contentDescription = appString(R.string.chat_voice_call),
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                            val translateInteraction = remember { MutableInteractionSource() }
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .expressivePressScale(translateInteraction, pressedScale = 0.88f)
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        interactionSource = translateInteraction,
-                                        indication = null,
-                                        onClick = { startChatTranslation() }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Translate,
-                                    contentDescription = appString(R.string.chat_translate_chat),
-                                    tint = if (translationStates.isEmpty()) colors.textPrimary else colors.brightGreen,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Box {
-                                val moreInteraction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .expressivePressScale(moreInteraction, pressedScale = 0.88f)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = moreInteraction,
-                                            indication = null,
-                                            onClick = { screenState.showOverflow = true }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MoreVert,
-                                        contentDescription = appString(R.string.full_screen_status_viewer_more),
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                DropdownMenu(expanded = screenState.showOverflow, onDismissRequest = { screenState.showOverflow = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ui_chat_quick_controls_privacy)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Shield, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            screenState.showGhostOverrideSheet = true
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ui_chat_view_contact_info)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Person, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            onOpenContactInfo(chatJid)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ui_home_appearance_search)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            screenState.showSearchInChat = !screenState.showSearchInChat
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(appString(R.string.chat_translate_chat)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Translate, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            startChatTranslation()
-                                        }
-                                    )
-                                    if (translationStates.isNotEmpty()) {
-                                        DropdownMenuItem(
-                                            text = { Text(appString(R.string.chat_translate_hide)) },
-                                            leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
-                                            onClick = {
-                                                screenState.showOverflow = false
-                                                MessageTranslationManager.hideAllTranslations()
-                                            }
-                                        )
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.chat_peek_mark_read)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            viewModel.markChatReadExplicitly(chatJid)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (chat?.isPinned == true) stringResource(R.string.chat_action_unpin)
-                                                else stringResource(R.string.chat_action_pin)
-                                            )
-                                        },
-                                        leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            chat?.let { viewModel.togglePinChat(it) }
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (chat?.isMuted == true) stringResource(R.string.chat_action_unmute)
-                                                else stringResource(R.string.chat_action_mute)
-                                            )
-                                        },
-                                        leadingIcon = { Icon(if (chat?.isMuted == true) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            viewModel.muteChats(listOf(chatJid), chat?.isMuted != true)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(if (chat?.isFavorite == true) appString(R.string.chat_peek_remove_favorite) else appString(R.string.chat_peek_add_favorite)) },
-                                        leadingIcon = { Icon(if (chat?.isFavorite == true) Icons.Rounded.Star else Icons.Rounded.StarBorder, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            chat?.let { viewModel.toggleFavoriteChat(it) }
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ui_chat_chat_wallpaper)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Image, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            screenState.showWallpaperDialog = true
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ui_chat_scheduled_messages)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Schedule, null) },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            screenState.showScheduledSheet = true
-                                        }
-                                    )
-                                    val privacyModeBothActive = stealthConfig.hidesNamesIn(chatJid) &&
-                                        stealthConfig.hidesDpsIn(chatJid)
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (privacyModeBothActive) appString(R.string.chat_show_names_amp_dps)
-                                                else appString(R.string.chat_hide_names_amp_dps)
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                if (privacyModeBothActive) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                                null
-                                            )
-                                        },
-                                        onClick = {
-                                            screenState.showOverflow = false
-                                            val next = !privacyModeBothActive
-                                            // Only this chat (#388). If the global switch is what hides
-                                            // them, showing them here turns that switch off.
-                                            viewModel.setChatHideNamesAndDps(chatJid, next)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    )
+ChatTopBar(
+                            chatJid = chatJid,
+                            chat = chat,
+                            stealthConfig = stealthConfig,
+                            bridgeStatus = bridgeStatus,
+                            participantMeta = participantMeta,
+                            chatsByJid = chatsByJid,
+                            senderPushByJid = senderPushByJid,
+                            typingSenderNameState = typingSenderNameState,
+                            translationStates = translationStates,
+                            unreadChatsCount = unreadChatsCount,
+                            isChannel = isChannel,
+                            isMetaAiChat = isMetaAiChat,
+                            isBotChat = isBotChat,
+                            showSeconds = showSeconds,
+                            use24Hour = use24Hour,
+                            wallpaperBackdropState = wallpaperBackdropState,
+                            showProfilePhotoLightbox = showProfilePhotoLightbox,
+                            initiateCall = initiateCall,
+                            startChatTranslation = startChatTranslation,
+                            onShowProfilePhoto = onShowProfilePhoto,
+                            onBack = onBack,
+                            onOpenContactInfo = onOpenContactInfo,
+                            screenState = screenState
+                        )
                     } // end 0 ->
                 } // end when(barState)
                 } // end AnimatedContent
@@ -5331,7 +4829,7 @@ fun ChatScreen(
             jid = chatJid,
             title = avatarTitle,
             avatarPath = chat?.avatarPath,
-            onDismiss = { showProfilePhotoLightbox = false },
+            onDismiss = { onShowProfilePhoto(false) },
             onRequestFullAvatar = { viewModel.requestFullProfilePicture(chatJid) },
             onSaveAvatar = {
                 viewModel.exportMediaToGallery(chat?.avatarPath, "${avatarTitle}_avatar.jpg", "image/jpeg")
@@ -11080,5 +10578,569 @@ internal fun ChatComposer(
                                 }
                             }
                         }
+}
+
+/**
+ * The chat's top bar: back with the unread count, the avatar and title, the status line, the call
+ * actions and the overflow menu. Lifted out of ChatScreen's body so the bar can be rendered on its
+ * own in English and Arabic, and reshaped into the floating form his reference shows.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChatTopBar(
+    chatJid: String,
+    chat: ChatEntity?,
+    stealthConfig: GlobalStealthConfig,
+    bridgeStatus: BridgeStatus,
+    participantMeta: Map<String, ResolvedParticipantUi>,
+    chatsByJid: Map<String, ChatEntity>,
+    senderPushByJid: Map<String, String>,
+    typingSenderNameState: State<String>,
+    translationStates: State<Map<String, TranslationState>>,
+    unreadChatsCount: Int,
+    isChannel: Boolean,
+    isMetaAiChat: Boolean,
+    isBotChat: Boolean,
+    showSeconds: Boolean,
+    use24Hour: Boolean,
+    wallpaperBackdropState: WuppBackdropState,
+    showProfilePhotoLightbox: Boolean,
+    initiateCall: (Boolean) -> Unit,
+    startChatTranslation: () -> Unit,
+    onShowProfilePhoto: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onOpenContactInfo: (String) -> Unit,
+    screenState: ChatScreenState
+) {
+    val colors = LocalWaColors.current
+    val context = LocalContext.current
+                    WuppGlassTopBar(
+                        backdropState = wallpaperBackdropState,
+                        classicMode = stealthConfig.classicFlatLook,
+                        showBottomDivider = false,
+                        height = 56.dp,
+                        leading = {
+                            val backInteraction = remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .expressivePressScale(backInteraction, pressedScale = 0.90f)
+                                    .clip(RoundedCornerShape(WuppRadius.Medium))
+                                    .clickable(
+                                        interactionSource = backInteraction,
+                                        indication = null,
+                                        onClick = onBack
+                                    )
+                                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = appString(R.string.full_screen_status_viewer_back),
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                if (unreadChatsCount > 0) {
+                                    Text(
+                                        text = if (unreadChatsCount > 99) "99+" else unreadChatsCount.toString(),
+                                        color = colors.textPrimary,
+                                        fontSize = WuppTextSize.Title,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(
+                                    start = 6.dp,
+                                    end = if (isChannel) 82.dp else 118.dp
+                                )
+                            ) {
+                                Box(
+                                    modifier = Modifier.clickable {
+                                        if (stealthConfig.hidesDpsIn(chatJid)) {
+                                            Toast.makeText(
+                                                context,
+                                                appString(R.string.chat_profile_pictures_hidden_in_privacy_mode),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else {
+                                            onShowProfilePhoto(true)
+                                        }
+                                    }
+                                ) {
+                                    ContactAvatar(
+                                        jid = chatJid,
+                                        avatarPath = if (stealthConfig.hidesDpsIn(chatJid)) null else chat?.avatarPath,
+                                        isGroup = chat?.isGroup == true,
+                                        size = 38.dp,
+                                        initialChar = if (stealthConfig.hidesDpsIn(chatJid) || stealthConfig.hidesNamesIn(chatJid)) {
+                                            null
+                                        } else {
+                                            extractAvatarInitialChar(chat?.name.orEmpty())
+                                        },
+                                        hideAvatar = stealthConfig.hidesDpsIn(chatJid)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .clickable { onOpenContactInfo(chatJid) }
+                                ) {
+                                    val isSelfChat = remember(chatJid, bridgeStatus.ownJid) {
+                                        StealthMatrixManager.isSelfChatJid(chatJid, bridgeStatus.ownJid)
+                                    }
+                                    val displayChatTitle = remember(
+                                        chat?.name,
+                                        chatJid,
+                                        isSelfChat,
+                                        isChannel,
+                                        stealthConfig.hidesNamesIn(chatJid)
+                                    ) {
+                                        val base = chat?.name?.ifBlank { chatJid.substringBefore("@") }
+                                            ?: chatJid.substringBefore("@")
+                                        val rawTitle = if (isSelfChat && !base.contains("(You)", ignoreCase = true)) "$base (You)" else base
+                                        StealthMatrixManager.maskChatTitleIfHidden(
+                                            rawTitle = rawTitle,
+                                            isGroup = chat?.isGroup == true,
+                                            isChannel = isChannel,
+                                            hideNames = stealthConfig.hidesNamesIn(chatJid)
+                                        )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = displayChatTitle,
+                                            color = colors.textPrimary,
+                                            fontSize = WuppTextSize.Title,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        // Same small verified mark as on Home (Wupp's own Material icon).
+                                        if (isMetaAiChat) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Verified,
+                                                contentDescription = appString(R.string.home_verified_badge),
+                                                tint = colors.blueTick,
+                                                modifier = Modifier
+                                                    .padding(start = 4.dp)
+                                                    .size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    val effectiveAbout = remember(chat?.aboutText, contact?.aboutText) {
+                                        chat?.aboutText?.takeIf { it.isNotBlank() } ?: contact?.aboutText.orEmpty()
+                                    }
+                                    // Only this group's own members. participantMeta is a cache shared by every chat
+                                    // you open, so listing all of it showed people from other groups and from
+                                    // private chats you had visited.
+                                    // Built off the UI thread: big groups have hundreds of members, and this
+                                    // re-runs whenever any chat or name changes. The old text stays shown meanwhile.
+                                    val headerIsGroup = chat?.isGroup == true
+                                    val headerHidesNames = stealthConfig.hidesNamesIn(chatJid)
+                                    val buildGroupMembersSubtitle: () -> String = {
+                                        val members = groupMembers
+                                            .map { ParticipantDisplayResolver.stripDevice(it) }
+                                            .filter { it.isNotBlank() }
+                                            .distinct()
+                                        // Index members' alternate ids once instead of scanning participantMeta per member.
+                                        val metaByAlt = HashMap<String, ResolvedParticipantUi>()
+                                        participantMeta.values.forEach { m ->
+                                            if (m.altJid.isNotEmpty()) metaByAlt.putIfAbsent(m.altJid, m)
+                                        }
+                                        fun metaFor(jid: String): ResolvedParticipantUi? =
+                                            participantMeta[jid] ?: metaByAlt[jid]
+                                        fun isSelfMember(jid: String): Boolean {
+                                            val meta = metaFor(jid)
+                                            return meta?.isSelf == true ||
+                                                ParticipantDisplayResolver.isSelfParticipant(
+                                                    rawJid = jid,
+                                                    altJid = meta?.altJid.orEmpty(),
+                                                    ownJid = bridgeStatus.ownJid,
+                                                    ownLid = bridgeStatus.ownLid,
+                                                    lidToPn = WaRealtimeService.persistedLidToPn
+                                                )
+                                        }
+                                        if (!headerIsGroup || isChannel || members.isEmpty()) {
+                                            ""
+                                        } else if (headerHidesNames) {
+                                            appString(R.string.chat_participants, members.size)
+                                        } else {
+                                            val others = members
+                                                .asSequence()
+                                                .filter { !isSelfMember(it) }
+                                                .map { jid ->
+                                                    val p = metaFor(jid)
+                                                    resolveSenderDisplayInfo(
+                                                        rawJidOrText = jid,
+                                                        explicitName = p?.let { it.savedName.ifBlank { it.pushName } }.orEmpty(),
+                                                        isSelf = false,
+                                                        participantMeta = participantMeta,
+                                                        chatsByJid = chatsByJid,
+                                                        senderPushByJid = senderPushByJid
+                                                    ).primary.trim()
+                                                }
+                                                // Full names, one per member: two people can share a first
+                                                // name or even a whole name, so names are never merged. The
+                                                // header scrolls, so every member is listed.
+                                                // Like WhatsApp: saved contacts first, then unsaved people
+                                                // by their WhatsApp name ("~ Name"), then bare numbers.
+                                                .filter { it.isNotBlank() && !it.startsWith("~ User") }
+                                                .sortedWith(
+                                                    compareBy<String>(
+                                                        { name ->
+                                                            when {
+                                                                name.startsWith("~") -> 1
+                                                                name.startsWith("+") -> 2
+                                                                else -> 0
+                                                            }
+                                                        },
+                                                        { it.lowercase(Locale.getDefault()) }
+                                                    )
+                                                )
+                                                .toList()
+                                            val hasSelf = members.any { isSelfMember(it) }
+                                            val allNames = if (hasSelf) others + appString(R.string.ui_call_you) else others
+                                            allNames.joinToString(", ")
+                                        }
+                                    }
+                                    // Last built line for this group, so reopening it shows the names at once.
+                                    val groupMembersSubtitle by produceState(
+                                        initialValue = remember(chatJid) { GroupSubtitleCache.get(chatJid).orEmpty() },
+                                        headerIsGroup,
+                                        headerHidesNames,
+                                        isChannel,
+                                        groupMembers,
+                                        participantMeta,
+                                        chatsByJid,
+                                        senderPushByJid,
+                                        bridgeStatus.ownJid,
+                                        bridgeStatus.ownLid
+                                    ) {
+                                        val built = withContext(Dispatchers.Default) { buildGroupMembersSubtitle() }
+                                        // Don't swap a known line for a blank one while members are still loading.
+                                        if (built.isNotBlank() || value.isBlank()) value = built
+                                        if (built.isNotBlank()) GroupSubtitleCache.put(chatJid, built)
+                                    }
+                                    // Groups and channels always have a second line. Keep its space from the
+                                    // first frame so the name doesn't sit centred and then jump up.
+                                    val reserveSubtitleLine = isChannel || chatJid.endsWith("@g.us")
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        val presence = chat?.chatPresence.orEmpty()
+                                        if (presence.isNotBlank()) {
+                                            TypingDots(
+                                                color = colors.brightGreen,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = typingStatusLabel(presence, typingSenderNameState.value),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontSize = WuppTextSize.BodySmall,
+                                                color = colors.brightGreen
+                                            )
+                                        } else {
+                                            val sub = when {
+                                                isChannel -> appString(R.string.chat_public_channel)
+                                                chat?.isGroup == true && groupMembersSubtitle.isNotBlank() -> groupMembersSubtitle
+                                                chat?.isOnline == true -> stringResource(R.string.chat_status_online)
+                                                (chat?.lastSeen ?: 0L) > 0L -> appString(
+                                                    R.string.chat_last_seen,
+                                                    formatLastSeenWhen(chat!!.lastSeen, includeSeconds = showSeconds, use24Hour = use24Hour)
+                                                )
+                                                effectiveAbout.isNotBlank() -> effectiveAbout
+                                                else -> ""
+                                            }
+                                            if (sub.isBlank() && reserveSubtitleLine) {
+                                                Text(
+                                                    text = " ",
+                                                    fontSize = WuppTextSize.BodySmall,
+                                                    maxLines = 1
+                                                )
+                                            } else if (sub.isNotBlank()) {
+                                                // Too long for the space next to the call buttons (e.g. "last seen
+                                                // today at 9:12 AM"): scroll sideways like WhatsApp instead of
+                                                // cutting it off, and keep going (the default stops after 3 passes)
+                                                // with a pause between passes. Short text that fits doesn't move.
+                                                // Soft edges only when it really scrolls, so short text isn't faded.
+                                                var subBoxWidthPx by remember { mutableIntStateOf(0) }
+                                                var subTextWidthPx by remember { mutableIntStateOf(0) }
+                                                val subScrolls = subBoxWidthPx > 0 && subTextWidthPx > subBoxWidthPx
+                                                Text(
+                                                    text = sub,
+                                                    fontSize = WuppTextSize.BodySmall,
+                                                    color = if (chat?.isOnline == true && !isChannel && chat?.isGroup != true) colors.brightGreen else colors.textSecondary,
+                                                    maxLines = 1,
+                                                    onTextLayout = { subTextWidthPx = it.size.width },
+                                                    modifier = Modifier
+                                                        .onSizeChanged { subBoxWidthPx = it.width }
+                                                        .marqueeEdgeFade(enabled = subScrolls)
+                                                        .basicMarquee(
+                                                            iterations = Int.MAX_VALUE,
+                                                            initialDelayMillis = 1_200,
+                                                            repeatDelayMillis = 2_000,
+                                                            // The default gap is a third of the space, which read as a blank hole.
+                                                            spacing = androidx.compose.foundation.MarqueeSpacing(28.dp)
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (stealthConfig.alwaysShowContactBio &&
+                                        !stealthConfig.hidesNamesIn(chatJid) &&
+                                        effectiveAbout.isNotBlank() &&
+                                        !isChannel &&
+                                        !chatJid.endsWith("@g.us") &&
+                                        (chat?.isOnline == true || (chat?.lastSeen ?: 0L) > 0L || !chat?.chatPresence.isNullOrBlank())
+                                    ) {
+                                        Text(
+                                            text = effectiveAbout,
+                                            fontSize = WuppTextSize.Caption,
+                                            color = colors.textSecondary.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        trailing = {
+                            if (isChannel) {
+                                val muteInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .expressivePressScale(muteInteraction, pressedScale = 0.88f)
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            interactionSource = muteInteraction,
+                                            indication = null,
+                                            onClick = { viewModel.toggleChannelMute(chatJid, chat?.isMuted == true) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (chat?.isMuted == true) Icons.Rounded.NotificationsOff else Icons.Rounded.Notifications,
+                                        contentDescription = if (chat?.isMuted == true) appString(R.string.chat_unmute_channel) else appString(R.string.chat_mute_channel),
+                                        tint = colors.textPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            } else if (!isBotChat) {
+                                // Bots like Meta AI can't take WhatsApp calls, so no call buttons.
+                                val videoInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .expressivePressScale(videoInteraction, pressedScale = 0.88f)
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            interactionSource = videoInteraction,
+                                            indication = null,
+                                            onClick = { initiateCall(true) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Videocam,
+                                        contentDescription = appString(R.string.chat_video_call),
+                                        tint = colors.textPrimary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                val voiceInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .expressivePressScale(voiceInteraction, pressedScale = 0.88f)
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            interactionSource = voiceInteraction,
+                                            indication = null,
+                                            onClick = { initiateCall(false) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Call,
+                                        contentDescription = appString(R.string.chat_voice_call),
+                                        tint = colors.textPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            val translateInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .expressivePressScale(translateInteraction, pressedScale = 0.88f)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = translateInteraction,
+                                        indication = null,
+                                        onClick = { startChatTranslation() }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = appString(R.string.chat_translate_chat),
+                                    tint = if (translationStates.isEmpty()) colors.textPrimary else colors.brightGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Box {
+                                val moreInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .expressivePressScale(moreInteraction, pressedScale = 0.88f)
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            interactionSource = moreInteraction,
+                                            indication = null,
+                                            onClick = { screenState.showOverflow = true }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MoreVert,
+                                        contentDescription = appString(R.string.full_screen_status_viewer_more),
+                                        tint = colors.textPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                DropdownMenu(expanded = screenState.showOverflow, onDismissRequest = { screenState.showOverflow = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ui_chat_quick_controls_privacy)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Shield, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            screenState.showGhostOverrideSheet = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ui_chat_view_contact_info)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Person, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            onOpenContactInfo(chatJid)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ui_home_appearance_search)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            screenState.showSearchInChat = !screenState.showSearchInChat
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appString(R.string.chat_translate_chat)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Translate, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            startChatTranslation()
+                                        }
+                                    )
+                                    if (translationStates.isNotEmpty()) {
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.chat_translate_hide)) },
+                                            leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                                            onClick = {
+                                                screenState.showOverflow = false
+                                                MessageTranslationManager.hideAllTranslations()
+                                            }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.chat_peek_mark_read)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            viewModel.markChatReadExplicitly(chatJid)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (chat?.isPinned == true) stringResource(R.string.chat_action_unpin)
+                                                else stringResource(R.string.chat_action_pin)
+                                            )
+                                        },
+                                        leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            chat?.let { viewModel.togglePinChat(it) }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (chat?.isMuted == true) stringResource(R.string.chat_action_unmute)
+                                                else stringResource(R.string.chat_action_mute)
+                                            )
+                                        },
+                                        leadingIcon = { Icon(if (chat?.isMuted == true) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            viewModel.muteChats(listOf(chatJid), chat?.isMuted != true)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (chat?.isFavorite == true) appString(R.string.chat_peek_remove_favorite) else appString(R.string.chat_peek_add_favorite)) },
+                                        leadingIcon = { Icon(if (chat?.isFavorite == true) Icons.Rounded.Star else Icons.Rounded.StarBorder, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            chat?.let { viewModel.toggleFavoriteChat(it) }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ui_chat_chat_wallpaper)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            screenState.showWallpaperDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ui_chat_scheduled_messages)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Schedule, null) },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            screenState.showScheduledSheet = true
+                                        }
+                                    )
+                                    val privacyModeBothActive = stealthConfig.hidesNamesIn(chatJid) &&
+                                        stealthConfig.hidesDpsIn(chatJid)
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (privacyModeBothActive) appString(R.string.chat_show_names_amp_dps)
+                                                else appString(R.string.chat_hide_names_amp_dps)
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                if (privacyModeBothActive) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                                null
+                                            )
+                                        },
+                                        onClick = {
+                                            screenState.showOverflow = false
+                                            val next = !privacyModeBothActive
+                                            // Only this chat (#388). If the global switch is what hides
+                                            // them, showing them here turns that switch off.
+                                            viewModel.setChatHideNamesAndDps(chatJid, next)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    )
 }
 
