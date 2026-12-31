@@ -438,6 +438,19 @@ fun ChatScreen(
     onNavigateToChat: (String) -> Unit = {}
 ) {
     val colors = LocalWaColors.current
+    val topBarActions = remember(viewModel) {
+        object : ChatTopBarActions {
+            override fun toggleChannelMute(chatJid: String, currentlyMuted: Boolean) =
+                viewModel.toggleChannelMute(chatJid, currentlyMuted)
+            override fun markRead(chatJid: String) = viewModel.markChatReadExplicitly(chatJid)
+            override fun togglePin(chat: ChatEntity) = viewModel.togglePinChat(chat)
+            override fun toggleFavorite(chat: ChatEntity) = viewModel.toggleFavoriteChat(chat)
+            override fun setMuted(chatJid: String, muted: Boolean) =
+                viewModel.muteChats(listOf(chatJid), muted)
+            override fun setHideNames(chatJid: String, hide: Boolean) =
+                viewModel.setChatHideNamesAndDps(chatJid, hide)
+        }
+    }
     // The screen's transient state (open sheets and dialogs) lives in one holder so its
     // sections can be composables over it instead of one enormous method.
     val screenState = rememberSaveable(chatJid, stateSaver = ChatScreenState.Saver) {
@@ -2088,7 +2101,7 @@ fun ChatScreen(
                     }
                     0 -> {
 ChatTopBar(
-                            viewModel = viewModel,
+                            actions = topBarActions,
                             chatJid = chatJid,
                             chat = chat,
                             contact = contact,
@@ -4250,9 +4263,9 @@ ChatTopBar(
             onSetGalleryVisibility = { overrideVisible ->
                 viewModel.setChatMediaVisibility(chatJid, overrideVisible)
             },
-            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
+            onTogglePin = { chat?.let { actions.togglePin(it) } },
             onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
-            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
+            onToggleFavorite = { chat?.let { actions.toggleFavorite(it) } },
             onToggleLock = { chat?.let { viewModel.setChatLock(it.jid, !it.isLocked) } },
             onOpenWallpaper = { screenState.showWallpaperDialog = true },
             onPickSound = { openChatSoundPicker(chatJid) },
@@ -10590,8 +10603,17 @@ internal fun ChatComposer(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal interface ChatTopBarActions {
+    fun toggleChannelMute(chatJid: String, currentlyMuted: Boolean)
+    fun markRead(chatJid: String)
+    fun togglePin(chat: ChatEntity)
+    fun toggleFavorite(chat: ChatEntity)
+    fun setMuted(chatJid: String, muted: Boolean)
+    fun setHideNames(chatJid: String, hide: Boolean)
+}
+
 internal fun ChatTopBar(
-    viewModel: MainViewModel,
+    actions: ChatTopBarActions,
     chatJid: String,
     chat: ChatEntity?,
     contact: ContactEntity?,
@@ -10925,7 +10947,7 @@ internal fun ChatTopBar(
                                         .clickable(
                                             interactionSource = muteInteraction,
                                             indication = null,
-                                            onClick = { viewModel.toggleChannelMute(chatJid, chat?.isMuted == true) }
+                                            onClick = { actions.toggleChannelMute(chatJid, chat?.isMuted == true) }
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -11068,7 +11090,7 @@ internal fun ChatTopBar(
                                         leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
                                         onClick = {
                                             screenState.showOverflow = false
-                                            viewModel.markChatReadExplicitly(chatJid)
+                                            actions.markRead(chatJid)
                                         }
                                     )
                                     DropdownMenuItem(
@@ -11094,7 +11116,7 @@ internal fun ChatTopBar(
                                         leadingIcon = { Icon(if (chat?.isMuted == true) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
                                         onClick = {
                                             screenState.showOverflow = false
-                                            viewModel.muteChats(listOf(chatJid), chat?.isMuted != true)
+                                            actions.setMuted(chatJid, chat?.isMuted != true)
                                         }
                                     )
                                     DropdownMenuItem(
@@ -11141,7 +11163,7 @@ internal fun ChatTopBar(
                                             val next = !privacyModeBothActive
                                             // Only this chat (#388). If the global switch is what hides
                                             // them, showing them here turns that switch off.
-                                            viewModel.setChatHideNamesAndDps(chatJid, next)
+                                            actions.setHideNames(chatJid, next)
                                         }
                                     )
                                 }

@@ -75,6 +75,14 @@ class ChatTopBarScreenshotTest(private val dark: Boolean, private val arabic: Bo
                     contentAlignment = androidx.compose.ui.Alignment.TopCenter
                 ) {
                     ChatTopBar(
+                        actions = object : ChatTopBarActions {
+                            override fun toggleChannelMute(chatJid: String, currentlyMuted: Boolean) = Unit
+                            override fun markRead(chatJid: String) = Unit
+                            override fun togglePin(chat: ChatEntity) = Unit
+                            override fun toggleFavorite(chat: ChatEntity) = Unit
+                            override fun setMuted(chatJid: String, muted: Boolean) = Unit
+                            override fun setHideNames(chatJid: String, hide: Boolean) = Unit
+                        },
                         chatJid = chat.jid,
                         chat = chat,
                         contact = null,
