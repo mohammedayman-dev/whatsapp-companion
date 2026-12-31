@@ -10694,10 +10694,7 @@ Box(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(
-                        start = 6.dp,
-                        end = if (isChannel) 82.dp else 118.dp
-                    )
+                    modifier = Modifier.weight(1f).padding(start = 6.dp, end = 4.dp)
                 ) {
                     Box(
                         modifier = Modifier.clickable {
@@ -10728,7 +10725,7 @@ Box(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(
                         modifier = Modifier
-                            .weight(1f, fill = false)
+                            .weight(1f)
                             .clickable { onOpenContactInfo(chatJid) }
                     ) {
                         val isSelfChat = remember(chatJid, bridgeStatus.ownJid) {
