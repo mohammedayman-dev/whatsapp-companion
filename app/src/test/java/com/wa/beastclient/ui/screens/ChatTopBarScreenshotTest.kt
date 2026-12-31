@@ -36,24 +36,36 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class)
-class ChatTopBarScreenshotTest(private val dark: Boolean, private val arabic: Boolean) {
+class ChatTopBarScreenshotTest(
+    private val dark: Boolean,
+    private val arabic: Boolean,
+    private val longName: Boolean
+) {
     @get:Rule
     val composeRule = createComposeRule()
 
     companion object {
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "dark={0}, arabic={1}")
+        @ParameterizedRobolectricTestRunner.Parameters(name = "dark={0}, arabic={1}, long={2}")
         fun params(): List<Array<Any>> = listOf(
-            arrayOf<Any>(true, false),
-            arrayOf<Any>(false, false),
-            arrayOf<Any>(true, true),
-            arrayOf<Any>(false, true)
+            arrayOf<Any>(true, false, false),
+            arrayOf<Any>(false, false, false),
+            arrayOf<Any>(true, true, false),
+            arrayOf<Any>(false, true, false),
+            // A full name on a 360dp screen, the worst case for the bar's title.
+            arrayOf<Any>(false, false, true),
+            arrayOf<Any>(false, true, true)
         )
     }
 
     private fun sampleChat() = ChatEntity(
         jid = "201000000000@s.whatsapp.net",
-        name = if (arabic) "مريم عبد الرحمن" else "Mariam Abdelrahman",
+        name = when {
+            arabic && longName -> "عبد الرحمن محمد الحسن الطيب"
+            arabic -> "مريم عبد الرحمن"
+            longName -> "Abdulrahman Mohammed Al-Hassan"
+            else -> "Mariam Abdelrahman"
+        },
         aboutText = if (arabic) "متاحة" else "Available",
         isGroup = false
     )
@@ -119,7 +131,7 @@ class ChatTopBarScreenshotTest(private val dark: Boolean, private val arabic: Bo
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage(
             "build/outputs/roborazzi/topbar_${if (dark) "dark" else "light"}_" +
-                "${if (arabic) "ar" else "en"}.png"
+                "${if (arabic) "ar" else "en"}${if (longName) "_long" else ""}.png"
         )
     }
 }

@@ -3392,6 +3392,7 @@ ChatTopBar(
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -10648,12 +10649,32 @@ Box(
                             .statusBarsPadding()
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
+                        val pillShape = RoundedCornerShape(28.dp)
+                        // A visible surface sits under the glass. In dark the bar tint alone is close to
+                        // the background, so the pill needs its own tone and a hairline rim to read as
+                        // floating rather than as icons on black.
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(pillShape)
+                                .background(if (colors.isDark) colors.elevatedBar else colors.appSurface)
+                                .border(
+                                    width = 0.8.dp,
+                                    color = if (colors.isDark) Color.White.copy(alpha = 0.12f) else colors.divider,
+                                    shape = pillShape
+                                )
+                        )
+                        WuppGlassContainer(
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = pillShape,
+                            backdropState = wallpaperBackdropState,
+                            classicMode = stealthConfig.classicFlatLook,
+                            elevation = 8.dp,
+                            contentAlignment = Alignment.CenterStart
+                        ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(colors.appSurface.copy(alpha = 0.94f))
                                 .padding(horizontal = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -10954,7 +10975,7 @@ Box(
                     val muteInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(34.dp)
                             .expressivePressScale(muteInteraction, pressedScale = 0.88f)
                             .clip(CircleShape)
                             .clickable(
@@ -10976,7 +10997,7 @@ Box(
                     val videoInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(32.dp)
                             .expressivePressScale(videoInteraction, pressedScale = 0.88f)
                             .clip(CircleShape)
                             .clickable(
@@ -10996,7 +11017,7 @@ Box(
                     val voiceInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(32.dp)
                             .expressivePressScale(voiceInteraction, pressedScale = 0.88f)
                             .clip(CircleShape)
                             .clickable(
@@ -11017,7 +11038,7 @@ Box(
                 val translateInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(32.dp)
                         .expressivePressScale(translateInteraction, pressedScale = 0.88f)
                         .clip(CircleShape)
                         .clickable(
@@ -11038,7 +11059,7 @@ Box(
                     val moreInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(32.dp)
                             .expressivePressScale(moreInteraction, pressedScale = 0.88f)
                             .clip(CircleShape)
                             .clickable(
