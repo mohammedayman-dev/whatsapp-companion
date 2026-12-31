@@ -2088,6 +2088,7 @@ fun ChatScreen(
                     }
                     0 -> {
 ChatTopBar(
+                            viewModel = viewModel,
                             chatJid = chatJid,
                             chat = chat,
                             contact = contact,
@@ -2109,7 +2110,7 @@ ChatTopBar(
                             showProfilePhotoLightbox = showProfilePhotoLightbox,
                             initiateCall = initiateCall,
                             startChatTranslation = startChatTranslation,
-                            onShowProfilePhoto = onShowProfilePhoto,
+                            onShowProfilePhoto = { showProfilePhotoLightbox = it },
                             onBack = onBack,
                             onOpenContactInfo = onOpenContactInfo,
                             screenState = screenState
@@ -10038,8 +10039,6 @@ internal fun ChatComposer(
     actions: ChatComposerActions,
     chatJid: String,
     chat: ChatEntity?,
-    contact: ContactEntity?,
-    groupMembers: List<String>,
     stealthConfig: GlobalStealthConfig,
     canSendOutbound: Boolean,
     allowUnsavedColdStartFlag: Boolean,
@@ -10592,6 +10591,7 @@ internal fun ChatComposer(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatTopBar(
+    viewModel: MainViewModel,
     chatJid: String,
     chat: ChatEntity?,
     contact: ContactEntity?,
