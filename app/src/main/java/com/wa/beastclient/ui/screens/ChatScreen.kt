@@ -3392,7 +3392,6 @@ ChatTopBar(
                                 }
                             }
                         }
-                        }
                     }
                 }
 
@@ -10650,9 +10649,9 @@ Box(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         val pillShape = RoundedCornerShape(28.dp)
-                        // A visible surface sits under the glass. In dark the bar tint alone is close to
-                        // the background, so the pill needs its own tone and a hairline rim to read as
-                        // floating rather than as icons on black.
+                        // A visible surface sits under the glass. In dark the bar tint alone is close
+                        // to the background, so the pill needs its own tone and a hairline rim to read
+                        // as floating rather than as icons on black.
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
@@ -11203,6 +11202,7 @@ Box(
                     }
                 }
             
+                        }
                         }
                     }
 }
