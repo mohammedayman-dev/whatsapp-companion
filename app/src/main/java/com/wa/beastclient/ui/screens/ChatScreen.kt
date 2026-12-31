@@ -4263,9 +4263,9 @@ ChatTopBar(
             onSetGalleryVisibility = { overrideVisible ->
                 viewModel.setChatMediaVisibility(chatJid, overrideVisible)
             },
-            onTogglePin = { chat?.let { actions.togglePin(it) } },
+            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
             onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
-            onToggleFavorite = { chat?.let { actions.toggleFavorite(it) } },
+            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
             onToggleLock = { chat?.let { viewModel.setChatLock(it.jid, !it.isLocked) } },
             onOpenWallpaper = { screenState.showWallpaperDialog = true },
             onPickSound = { openChatSoundPicker(chatJid) },
@@ -10601,8 +10601,6 @@ internal fun ChatComposer(
  * actions and the overflow menu. Lifted out of ChatScreen's body so the bar can be rendered on its
  * own in English and Arabic, and reshaped into the floating form his reference shows.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 internal interface ChatTopBarActions {
     fun toggleChannelMute(chatJid: String, currentlyMuted: Boolean)
     fun markRead(chatJid: String)
@@ -10612,6 +10610,8 @@ internal interface ChatTopBarActions {
     fun setHideNames(chatJid: String, hide: Boolean)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 internal fun ChatTopBar(
     actions: ChatTopBarActions,
     chatJid: String,
@@ -11103,7 +11103,7 @@ internal fun ChatTopBar(
                                         leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
                                         onClick = {
                                             screenState.showOverflow = false
-                                            chat?.let { viewModel.togglePinChat(it) }
+                                            chat?.let { actions.togglePin(it) }
                                         }
                                     )
                                     DropdownMenuItem(
@@ -11124,7 +11124,7 @@ internal fun ChatTopBar(
                                         leadingIcon = { Icon(if (chat?.isFavorite == true) Icons.Rounded.Star else Icons.Rounded.StarBorder, null) },
                                         onClick = {
                                             screenState.showOverflow = false
-                                            chat?.let { viewModel.toggleFavoriteChat(it) }
+                                            chat?.let { actions.toggleFavorite(it) }
                                         }
                                     )
                                     DropdownMenuItem(
