@@ -2090,6 +2090,8 @@ fun ChatScreen(
 ChatTopBar(
                             chatJid = chatJid,
                             chat = chat,
+                            contact = contact,
+                            groupMembers = groupMembers,
                             stealthConfig = stealthConfig,
                             bridgeStatus = bridgeStatus,
                             participantMeta = participantMeta,
@@ -4829,7 +4831,7 @@ ChatTopBar(
             jid = chatJid,
             title = avatarTitle,
             avatarPath = chat?.avatarPath,
-            onDismiss = { onShowProfilePhoto(false) },
+            onDismiss = { showProfilePhotoLightbox = false },
             onRequestFullAvatar = { viewModel.requestFullProfilePicture(chatJid) },
             onSaveAvatar = {
                 viewModel.exportMediaToGallery(chat?.avatarPath, "${avatarTitle}_avatar.jpg", "image/jpeg")
@@ -10036,6 +10038,8 @@ internal fun ChatComposer(
     actions: ChatComposerActions,
     chatJid: String,
     chat: ChatEntity?,
+    contact: ContactEntity?,
+    groupMembers: List<String>,
     stealthConfig: GlobalStealthConfig,
     canSendOutbound: Boolean,
     allowUnsavedColdStartFlag: Boolean,
@@ -10590,13 +10594,15 @@ internal fun ChatComposer(
 internal fun ChatTopBar(
     chatJid: String,
     chat: ChatEntity?,
+    contact: ContactEntity?,
+    groupMembers: List<String>,
     stealthConfig: GlobalStealthConfig,
     bridgeStatus: BridgeStatus,
     participantMeta: Map<String, ResolvedParticipantUi>,
     chatsByJid: Map<String, ChatEntity>,
     senderPushByJid: Map<String, String>,
     typingSenderNameState: State<String>,
-    translationStates: State<Map<String, TranslationState>>,
+    translationStates: Map<String, TranslationState>,
     unreadChatsCount: Int,
     isChannel: Boolean,
     isMetaAiChat: Boolean,
